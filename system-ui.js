@@ -81,7 +81,7 @@
           if (result) {
             result.classList.add("show");
             var wa = "https://wa.me/201000000000?text=" + encodeURIComponent(
-              "طلب استشارة — مكتب مكتب المحاماة للمحاماة\nرقم الطلب: " + n + "\nالاسم: " + name
+              "طلب استشارة — مكتب المحاماة والاستشارات القانونية\nرقم الطلب: " + n + "\nالاسم: " + name
             );
             result.innerHTML =
               '<h3>تم تسجيل طلبك</h3>' +
