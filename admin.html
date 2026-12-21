@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة المكتب | مكتب المحاماة والاستشارات القانونية</title>
+<meta name="description" content="لوحة متابعة طلبات الاستشارة (نسخة تجريبية).">
+<meta name="theme-color" content="#0d1b31">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="product.css?v=a476b1e8">
+</head>
+<body class="p-app">
+<div class="gate-wrap" id="gate">
+    <div class="gate">
+      <span class="p-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M7 21h10"/><path d="M5 7h14"/><path d="M5 7 2 14h6L5 7Z"/><path d="M19 7l-3 7h6l-3-7Z"/></svg></span>
+      <h1>دخول لوحة المكتب</h1>
+      <p>الطلبات، الحالات، والمواعيد.</p>
+      <form id="gateForm">
+        <div class="field">
+          <label for="code">رمز الدخول</label>
+          <input class="p-in" id="code" type="password" autocomplete="off" dir="ltr" placeholder="OFFICE-2026">
+        </div>
+        <button class="p-btn p-btn-primary" style="width:100%" type="submit">دخول</button>
+        <div class="err" id="gateErr"></div>
+      </form>
+      <div class="hintline">رمز العرض التجريبي: <strong dir="ltr">OFFICE-2026</strong> — حماية بسيطة للعرض، مش حماية حقيقية.</div>
+      <p style="text-align:center;margin:14px 0 0"><a class="small" href="index.html">رجوع للموقع</a></p>
+    </div>
+  </div>
+
+  <div class="dash" id="dash" style="display:none">
+    <aside class="dash-side">
+      <div class="dash-brand">
+        <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M7 21h10"/><path d="M5 7h14"/><path d="M5 7 2 14h6L5 7Z"/><path d="M19 7l-3 7h6l-3-7Z"/></svg></i>
+        <span><b>مكتب المحاماة</b><small>لوحة المكتب</small></span>
+      </div>
+      <a class="dash-link on" href="#requests"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg> الطلبات</a>
+      <a class="dash-link" href="#agendaPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg> الأجندة</a>
+      <a class="dash-link" href="consultation.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5"/><path d="M9 13h6M9 17h4"/></svg> صفحة العميل</a>
+      <a class="dash-link" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></svg> الموقع</a>
+      <div class="dash-note">نسخة تجريبية: بيانات وهمية، ومفيش أي مبالغ بتتحصل.</div>
+    </aside>
+    <div class="dash-main">
+      <div class="dash-top">
+        <h1>الطلبات</h1>
+        <span class="small muted" id="lastSync"></span>
+        <div class="who">
+          <span>مكتب المحاماة والاستشارات القانونية</span>
+          <span class="avatar">م</span>
+          <button class="btn-mini" id="logoutBtn" type="button">خروج</button>
+        </div>
+      </div>
+      <div class="dash-body">
+<div class="demo-banner"><strong>لوحة تجريبية:</strong> كل البيانات هنا وهمية (عميل تجريبي 1، 2، 3…)، ومفيش أي بيانات عملاء حقيقية. الحماية برمز دخول بسيط للعرض فقط — مش حماية حقيقية، وأي حد يعرف الرابط والرمز يقدر يدخل. رمز العرض: <strong dir="ltr">OFFICE-2026</strong>.</div>
+        <div class="kpis" id="kpis"></div>
+
+        <div class="panel" id="requests">
+          <div class="panel-head">
+            <h2>قائمة الطلبات</h2>
+            <span class="small muted" id="reqCount"></span>
+            <div class="tools">
+              <input class="p-in" id="q" type="search" placeholder="ابحث بالرقم أو الاسم أو الموبايل">
+              <button class="chip on" type="button" data-filter="all">الكل</button>
+              <button class="chip" type="button" data-filter="جديد">جديد</button>
+              <button class="chip" type="button" data-filter="قيد المراجعة">قيد المراجعة</button>
+              <button class="chip" type="button" data-filter="محدد له ميعاد">محدد له ميعاد</button>
+              <button class="chip" type="button" data-filter="مكتمل">مكتمل</button>
+            </div>
+          </div>
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead>
+                <tr><th>رقم الطلب</th><th>العميل</th><th>نوع الملف</th><th>الحالة</th><th>الميعاد</th><th>الدفع</th></tr>
+              </thead>
+              <tbody id="reqBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel" id="agendaPanel">
+          <div class="panel-head">
+            <h2>أجندة المواعيد</h2>
+            <span class="small muted">مرتبة بالتاريخ</span>
+          </div>
+          <div class="agenda" id="agenda"></div>
+        </div>
+
+        <p class="small muted" style="margin-top:14px">المواعيد بتتقرأ وتتكتب في بيانات النظام. مفيش مزامنة مع جوجل كالندر في النسخة التجريبية — ده بيتربط بحساب المكتب بعد التخصيص.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script src="system.js?v=885e28f1"></script>
+<script src="dash.js?v=ac793a01"></script>
+<script>document.getElementById("year")&&(document.getElementById("year").textContent=new Date().getFullYear());</script>
+</body>
+</html>
