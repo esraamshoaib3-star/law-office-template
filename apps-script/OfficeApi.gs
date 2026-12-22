@@ -98,8 +98,13 @@ function rows_(sh) {
   var list = [];
   for (var i = 0; i < vals.length; i++) {
     var o = { _row: i + 2 };
-    for (var j = 0; j < head.length; j++) if (head[j]) o[head[j]] = vals[i][j];
-    if (String(o[C_REQ.number] == null ? '' : o[C_REQ.number]).trim()) list.push(o);
+    var any = false;
+    for (var j = 0; j < head.length; j++) {
+      if (!head[j]) continue;
+      o[head[j]] = vals[i][j];
+      if (String(vals[i][j] == null ? '' : vals[i][j]).trim()) any = true;
+    }
+    if (any) list.push(o);
   }
   return list;
 }
