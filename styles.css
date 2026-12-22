@@ -69,14 +69,19 @@ li{margin-bottom:.4em}
 .brand-name{font-family:var(--serif);font-size:1.22rem;color:var(--ink);line-height:1.15;display:block}
 .brand-sub{display:block;font-size:.7rem;letter-spacing:.06em;color:var(--muted);margin-top:2px}
 .nav{margin-inline-start:auto;display:flex;align-items:center;gap:4px}
-.nav a{padding:9px 11px;border-radius:9px;font-size:.93rem;color:var(--body);font-weight:600;transition:background .18s,color .18s}
+.nav a{padding:9px 11px;border-radius:9px;font-size:.93rem;color:var(--body);font-weight:600;white-space:nowrap;transition:background .18s,color .18s}
 .nav a:hover{background:var(--cream);color:var(--ink)}
 .nav a[aria-current="page"]{color:var(--navy);background:var(--gold-soft)}
 .nav .nav-cta{display:none}
 .header-cta{flex:none;margin-inline-start:8px}
 .nav-toggle{display:none;flex:none;margin-inline-start:auto;width:44px;height:44px;border:1px solid var(--line-2);background:var(--paper);border-radius:11px;align-items:center;justify-content:center;cursor:pointer}
 .nav-toggle svg{width:22px;height:22px;stroke:var(--navy);stroke-width:2}
-@media(max-width:980px){
+/* شريط التنقل فيه 10 عناصر: بينزل لقائمة الموبايل بدري بدل ما يلتف على سطرين */
+@media(min-width:1201px) and (max-width:1400px){
+  .nav{gap:2px}
+  .nav a{padding:8px 7px;font-size:.86rem}
+}
+@media(max-width:1200px){
   .nav{position:fixed;inset:106px 0 auto 0;margin:0;flex-direction:column;align-items:stretch;gap:2px;background:var(--paper);border-bottom:1px solid var(--line);padding:12px 16px 18px;box-shadow:0 18px 40px rgba(11,23,40,.12);display:none;max-height:calc(100vh - 106px);overflow:auto}
   .nav.open{display:flex}
   .nav a{padding:12px 12px;font-size:1rem;border-radius:10px}
