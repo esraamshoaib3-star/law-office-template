@@ -662,7 +662,7 @@
         var main = '<tr class="' + (isNext ? "next-row" : "") + '" data-session="' + esc(h.id) + '">' +
           '<td data-label="الجلسة السابقة" dir="ltr">' + esc(prev ? prev.date : (c.filedAt || "—")) + '</td>' +
           '<td data-label="رول الجلسة"><b>' + esc(h.roll || "—") + '</b>' +
-            '<small dir="ltr">جلسة ' + esc(h.date) + '</small>' +
+            '<small dir="ltr">' + esc(h.date) + (h.time ? ' · ' + esc(h.time) : '') + '</small>' +
             (isNext ? ' <span class="pill pill-booked">الجلسة الجاية</span>' : "") +
             (isLast ? ' <span class="pill pill-warn">آخر جلسة</span>' : "") + '</td>' +
           '<td data-label="رقم الدعوى" dir="ltr">' + esc(h.caseNo || c.caseNo || "—") + '</td>' +
