@@ -6,10 +6,11 @@
 //   POST {action:'track',  site, number, phone}
 //   POST {action:'pay',    site, number, phone, ref}
 //   POST {action:'admin',  site, code, op:'list'|'setStatus'|'setAppointment'|'confirmPay'|'addNote', ...}
-//   GET  ?action=ping            -> {ok:true, service:'law-office', v:1}
+//   GET  ?action=ping            -> {ok:true, service:'law-office', v:1, store:'sheet'|'props'}
 //   GET  ?action=list&site=..&code=..
 //
-// الشيت بيتعمل لوحده أول مرة، وبيتحفظ في Script Properties.
+// التخزين: شيت جوجل لو السكريبت معاه صلاحية الشيتات (الوضع الطبيعي)،
+// وإلا خصائص السكريبت نفسها، عشان النسخة تشتغل من غير أي خطوة زيادة.
 // كل صف فيه عمود «النسخة» (site) — ده اللي بيفصل بيانات كل نسخة عن التانية.
 // =====================================================================
 var VERSION = 1;
@@ -30,6 +31,8 @@ var C_REQ = {
   payRef: 'مرجع التحويل', payStatus: 'حالة التحويل', note: 'ملاحظات', updatedAt: 'آخر تحديث'
 };
 
+var _backend = '';
+
 function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -46,6 +49,18 @@ function site_(v) {
 function text_(v) {
   if (v instanceof Date) return Utilities.formatDate(v, 'Africa/Cairo', 'yyyy-MM-dd HH:mm');
   return v == null ? '' : String(v).trim();
+}
+
+/* ---------- اختيار المخزن ---------- */
+function backend_() {
+  if (_backend) return _backend;
+  try {
+    book_();
+    _backend = 'sheet';
+  } catch (err) {
+    _backend = 'props';
+  }
+  return _backend;
 }
 
 /* ---------- الشيت ---------- */
@@ -74,7 +89,37 @@ function book_() {
   head_(ss.getSheetByName(SH_APP), HEAD_APP);
   head_(ss.getSheetByName(SH_SET), HEAD_SET);
   props.setProperty(PROP_SHEET, ss.getId());
+  migrateProps_(ss);   // لو كان فيه بيانات محفوظة في خصائص السكريبت، بننقلها للشيت مرة واحدة
   return ss;
+}
+
+/* نقل بيانات «خصائص السكريبت» للشيت أول ما صلاحية الشيتات تتوفر */
+function migrateProps_(ss) {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var all = props.getProperties();
+    var sites = {};
+    for (var k in all) {
+      if (k.indexOf('I:') === 0) sites[k.slice(2)] = true;
+    }
+    for (var site in sites) {
+      var db = propsDb_(site);
+      for (var i = 0; i < db.requests.length; i++) {
+        var r = db.requests[i];
+        ss.getSheetByName(SH_REQ).appendRow([site, r.number, r.createdAt, r.name, r.phone, r.type,
+          r.details, r.status, r.appointment, r.payRef, r.payStatus, r.note, r.updatedAt]);
+      }
+      for (var j = 0; j < db.appointments.length; j++) {
+        var a = db.appointments[j];
+        ss.getSheetByName(SH_APP).appendRow([site, a.number, a.name, a.at, a.kind, a.state]);
+      }
+      props.deleteProperty('I:' + site);
+      props.deleteProperty('A:' + site);
+      for (var m = 0; m < db.requests.length; m++) props.deleteProperty(pKey_(site, db.requests[m].number));
+    }
+  } catch (err) {
+    // النقل مش حرج: لو فشل بنكمل عادي
+  }
 }
 
 function sheet_(name, cols) {
@@ -133,32 +178,24 @@ function colOf_(sh, name) {
   return 0;
 }
 
-function findRow_(site, number) {
-  var sh = sheet_(SH_REQ, HEAD_REQ);
-  var all = rows_(sh);
-  var n = String(number == null ? '' : number).trim().toUpperCase();
-  for (var i = 0; i < all.length; i++) {
-    if (site_(all[i][C_REQ.site]) !== site) continue;
-    if (text_(all[i][C_REQ.number]).toUpperCase() === n) return all[i];
-  }
-  return null;
-}
-
-function appointments_(site) {
-  var sh = sheet_(SH_APP, HEAD_APP);
-  return rows_(sh).filter(function (o) {
-    return site_(o['النسخة']) === site;
-  }).map(function (o) {
-    return {
-      number: text_(o['رقم الطلب']), name: text_(o['الاسم']), at: text_(o['الميعاد']),
-      kind: text_(o['النوع']), state: text_(o['الحالة'])
-    };
+function sheetRows_(site) {
+  return rows_(sheet_(SH_REQ, HEAD_REQ)).filter(function (o) {
+    return site_(o[C_REQ.site]) === site;
   });
 }
 
 function settings_(site) {
-  var sh = sheet_(SH_SET, HEAD_SET);
-  var all = rows_(sh);
+  if (backend_() === 'props') {
+    var raw = PropertiesService.getScriptProperties().getProperty('SET:' + site);
+    if (!raw) return { name: '', code: '' };
+    try {
+      var s = JSON.parse(raw);
+      return { name: text_(s.name), code: text_(s.code) };
+    } catch (e) {
+      return { name: '', code: '' };
+    }
+  }
+  var all = rows_(sheet_(SH_SET, HEAD_SET));
   for (var i = 0; i < all.length; i++) {
     if (site_(all[i]['النسخة']) === site) {
       return { name: text_(all[i]['اسم المكتب']), code: text_(all[i]['رمز الدخول']) };
@@ -167,66 +204,176 @@ function settings_(site) {
   return { name: '', code: '' };
 }
 
+/* ---------- خصائص السكريبت (بديل لما الشيتات مش مسموحة) ---------- */
+function pKey_(site, number) { return 'R:' + site + ':' + number; }
+
+function propsDb_(site) {
+  var props = PropertiesService.getScriptProperties();
+  var idx = [];
+  try {
+    idx = JSON.parse(props.getProperty('I:' + site) || '[]');
+  } catch (e) { idx = []; }
+  var requests = [];
+  for (var i = 0; i < idx.length; i++) {
+    var raw = props.getProperty(pKey_(site, idx[i]));
+    if (!raw) continue;
+    try { requests.push(JSON.parse(raw)); } catch (e2) {}
+  }
+  var appointments = [];
+  try {
+    appointments = JSON.parse(props.getProperty('A:' + site) || '[]');
+  } catch (e3) { appointments = []; }
+  return { requests: requests, appointments: appointments };
+}
+
+function propsSave_(site, db) {
+  var props = PropertiesService.getScriptProperties();
+  var idx = [];
+  for (var i = 0; i < db.requests.length; i++) {
+    var r = db.requests[i];
+    props.setProperty(pKey_(site, r.number), JSON.stringify(r));
+    idx.push(r.number);
+  }
+  props.setProperty('I:' + site, JSON.stringify(idx));
+  props.setProperty('A:' + site, JSON.stringify(db.appointments || []));
+}
+
+/* ---------- واجهة موحدة للتخزين ---------- */
+function dbList(site) {
+  if (backend_() === 'props') {
+    var db = propsDb_(site);
+    var list = db.requests.slice().reverse();
+    return { requests: list, appointments: db.appointments };
+  }
+  var all = sheetRows_(site).map(reqObj_);
+  all.reverse();
+  var appts = rows_(sheet_(SH_APP, HEAD_APP)).filter(function (o) {
+    return site_(o['النسخة']) === site;
+  }).map(function (o) {
+    return {
+      number: text_(o['رقم الطلب']), name: text_(o['الاسم']), at: text_(o['الميعاد']),
+      kind: text_(o['النوع']), state: text_(o['الحالة'])
+    };
+  });
+  return { requests: all, appointments: appts };
+}
+
+function dbFind(site, number) {
+  var n = String(number == null ? '' : number).trim().toUpperCase();
+  if (!n) return null;
+  var list = dbList(site).requests;
+  for (var i = 0; i < list.length; i++) {
+    if (String(list[i].number).toUpperCase() === n) return list[i];
+  }
+  return null;
+}
+
+function dbCreate(site, data) {
+  var number;
+  var row = {
+    createdAt: today_(), name: String(data.name || '').trim(), phone: String(data.phone || '').trim(),
+    type: String(data.type || 'غير محدد').trim(), details: String(data.details || '').trim(),
+    status: 'جديد', appointment: '', payRef: '', payStatus: 'لا يوجد', note: '', updatedAt: now_()
+  };
+  var ymd = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyMMdd');
+  if (backend_() === 'props') {
+    var db = propsDb_(site);
+    number = 'AL-' + ymd + '-' + (1001 + db.requests.length);
+    row.number = number;
+    db.requests.push(row);
+    propsSave_(site, db);
+    return { ok: true, number: number, request: row };
+  }
+  var sh = sheet_(SH_REQ, HEAD_REQ);
+  number = 'AL-' + ymd + '-' + (1001 + sheetRows_(site).length);
+  row.number = number;
+  sh.appendRow([site, number, row.createdAt, row.name, row.phone, row.type, row.details,
+    row.status, row.appointment, row.payRef, row.payStatus, row.note, row.updatedAt]);
+  var phoneCol = colOf_(sh, C_REQ.phone);
+  if (phoneCol) sh.getRange(sh.getLastRow(), phoneCol).setNumberFormat('@').setValue(row.phone);
+  return { ok: true, number: number, request: row };
+}
+
+function dbUpdate(site, number, fields) {
+  if (backend_() === 'props') {
+    var db = propsDb_(site);
+    for (var i = 0; i < db.requests.length; i++) {
+      if (String(db.requests[i].number).toUpperCase() === String(number).toUpperCase()) {
+        for (var k in fields) if (Object.prototype.hasOwnProperty.call(fields, k)) db.requests[i][k] = fields[k];
+        db.requests[i].updatedAt = now_();
+        propsSave_(site, db);
+        return true;
+      }
+    }
+    return false;
+  }
+  var sh = sheet_(SH_REQ, HEAD_REQ);
+  var all = rows_(sh);
+  var target = null;
+  for (var j = 0; j < all.length; j++) {
+    if (site_(all[j][C_REQ.site]) === site &&
+      text_(all[j][C_REQ.number]).toUpperCase() === String(number).toUpperCase()) {
+      target = all[j];
+      break;
+    }
+  }
+  if (!target) return false;
+  for (var key in fields) {
+    if (!Object.prototype.hasOwnProperty.call(fields, key)) continue;
+    var col = colOf_(sh, C_REQ[key]);
+    if (col) sh.getRange(target._row, col).setValue(fields[key]);
+  }
+  sh.getRange(target._row, colOf_(sh, C_REQ.updatedAt)).setValue(now_());
+  return true;
+}
+
+function dbAddAppointment(site, appt) {
+  if (backend_() === 'props') {
+    var db = propsDb_(site);
+    db.appointments.push(appt);
+    propsSave_(site, db);
+    return;
+  }
+  sheet_(SH_APP, HEAD_APP).appendRow([site, appt.number, appt.name, appt.at, appt.kind, appt.state]);
+}
+
 /* ---------- العمليات ---------- */
 function create_(site, data) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    var sh = sheet_(SH_REQ, HEAD_REQ);
-    var mine = rows_(sh).filter(function (o) { return site_(o[C_REQ.site]) === site; });
-    var seq = 1000 + mine.length + 1;
-    var ymd = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyMMdd');
-    var number = 'AL-' + ymd + '-' + seq;
-    var row = {
-      createdAt: today_(), name: String(data.name || '').trim(), phone: String(data.phone || '').trim(),
-      type: String(data.type || 'غير محدد').trim(), details: String(data.details || '').trim(),
-      status: 'جديد', appointment: '', payRef: '', payStatus: 'لا يوجد', note: '', updatedAt: now_()
-    };
-    sh.appendRow([site, number, row.createdAt, row.name, row.phone, row.type, row.details,
-      row.status, row.appointment, row.payRef, row.payStatus, row.note, row.updatedAt]);
-    // الهاتف نص مش رقم، عشان الصفر اللي في الأول ما يضيعش
-    var phoneCol = colOf_(sh, C_REQ.phone);
-    if (phoneCol) sh.getRange(sh.getLastRow(), phoneCol).setNumberFormat('@').setValue(row.phone);
-    row.number = number;
-    return { ok: true, number: number, request: row };
+    return dbCreate(site, data);
   } finally {
     lock.releaseLock();
   }
 }
 
 function track_(site, number, phone) {
-  var r = findRow_(site, number);
-  if (!r) return { ok: false, error: 'مفيش طلب بالرقم والموبايل دول.' };
-  if (text_(r[C_REQ.phone]) !== String(phone == null ? '' : phone).trim()) {
+  var r = dbFind(site, number);
+  if (!r || String(r.phone) !== String(phone == null ? '' : phone).trim()) {
     return { ok: false, error: 'مفيش طلب بالرقم والموبايل دول.' };
   }
-  return { ok: true, request: reqObj_(r) };
+  return { ok: true, request: r };
 }
 
 function pay_(site, number, phone, ref) {
-  var r = findRow_(site, number);
-  if (!r || text_(r[C_REQ.phone]) !== String(phone == null ? '' : phone).trim()) {
+  var r = dbFind(site, number);
+  if (!r || String(r.phone) !== String(phone == null ? '' : phone).trim()) {
     return { ok: false, error: 'مفيش طلب بالرقم والموبايل دول.' };
   }
-  var sh = sheet_(SH_REQ, HEAD_REQ);
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    sh.getRange(r._row, colOf_(sh, C_REQ.payRef)).setValue(String(ref || ''));
-    sh.getRange(r._row, colOf_(sh, C_REQ.payStatus)).setValue('بانتظار تأكيد التحويل');
-    sh.getRange(r._row, colOf_(sh, C_REQ.updatedAt)).setValue(now_());
+    dbUpdate(site, r.number, { payRef: String(ref || ''), payStatus: 'بانتظار تأكيد التحويل' });
   } finally {
     lock.releaseLock();
   }
-  return { ok: true, request: reqObj_(findRow_(site, number)) };
+  return { ok: true, request: dbFind(site, r.number) };
 }
 
 function list_(site) {
-  var all = rows_(sheet_(SH_REQ, HEAD_REQ)).filter(function (o) {
-    return site_(o[C_REQ.site]) === site;
-  }).map(reqObj_);
-  all.reverse();
-  return { ok: true, requests: all, appointments: appointments_(site) };
+  var data = dbList(site);
+  return { ok: true, requests: data.requests, appointments: data.appointments };
 }
 
 function admin_(body) {
@@ -239,33 +386,32 @@ function admin_(body) {
   var op = String(body.op || '');
   if (op === 'list') return list_(site);
 
-  var r = findRow_(site, body.number);
+  var r = dbFind(site, body.number);
   if (!r) return { ok: false, error: 'الطلب مش موجود.' };
 
-  var sh = sheet_(SH_REQ, HEAD_REQ);
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     if (op === 'setStatus') {
-      sh.getRange(r._row, colOf_(sh, C_REQ.status)).setValue(String(body.status || 'جديد'));
+      dbUpdate(site, r.number, { status: String(body.status || 'جديد') });
     } else if (op === 'setAppointment') {
       var at = String(body.at || '').trim();
-      sh.getRange(r._row, colOf_(sh, C_REQ.appointment)).setValue(at);
-      if (at && text_(r[C_REQ.status]) === 'جديد') {
-        sh.getRange(r._row, colOf_(sh, C_REQ.status)).setValue('محدد له ميعاد');
-      }
+      var patch = { appointment: at };
+      if (at && r.status === 'جديد') patch.status = 'محدد له ميعاد';
+      dbUpdate(site, r.number, patch);
       if (at) {
-        sheet_(SH_APP, HEAD_APP).appendRow([site, text_(r[C_REQ.number]), text_(r[C_REQ.name]), at,
-          String(body.kind || 'استشارة في المكتب'), 'مؤقت']);
+        dbAddAppointment(site, {
+          number: r.number, name: r.name, at: at,
+          kind: String(body.kind || 'استشارة في المكتب'), state: 'مؤقت'
+        });
       }
     } else if (op === 'confirmPay') {
-      sh.getRange(r._row, colOf_(sh, C_REQ.payStatus)).setValue('مؤكد');
+      dbUpdate(site, r.number, { payStatus: 'مؤكد' });
     } else if (op === 'addNote') {
-      sh.getRange(r._row, colOf_(sh, C_REQ.note)).setValue(String(body.note || ''));
+      dbUpdate(site, r.number, { note: String(body.note || '') });
     } else {
       return { ok: false, error: 'op غير معروف' };
     }
-    sh.getRange(r._row, colOf_(sh, C_REQ.updatedAt)).setValue(now_());
   } finally {
     lock.releaseLock();
   }
@@ -297,7 +443,9 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   var action = String(p.action || 'ping');
   try {
-    if (action === 'ping') return out_({ ok: true, service: 'law-office', v: VERSION });
+    if (action === 'ping') {
+      return out_({ ok: true, service: 'law-office', v: VERSION, store: backend_() });
+    }
     if (action === 'list') {
       var site = site_(p.site);
       var set = settings_(site);

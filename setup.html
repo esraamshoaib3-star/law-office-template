@@ -79,6 +79,7 @@ pre.code::selection,.code-sel{background:#2f6bff;color:#fff}
 var CODE_URL = 'https://esraamshoaib3-star.github.io/law-office-template/apps-script/OfficeApi.gs';
 function doGet(e) { return boot_(e); }
 function doPost(e) { return boot_(e); }
+function perms_() { return SpreadsheetApp.getActiveSpreadsheet ? 'sheets' : ''; }
 function boot_(e) {
   var src = UrlFetchApp.fetch(CODE_URL + '?t=' + Date.now(), { muteHttpExceptions: true }).getContentText();
   if (!src || src.indexOf('function doPost') &lt; 0) {
@@ -93,7 +94,7 @@ function boot_(e) {
     </div>
     <div class="done" id="copyDone"></div>
     <div class="count" id="count"></div>
-    <div class="note">الطريقة التانية: «حددي الكود» بيعلّم الكود كله على الشاشة. على الموبايل اضغطي مطوّلاً جوه الكود واختاري «نسخ»، وعلى الكمبيوتر Ctrl+C.</div>
+    <div class="note">الطريقة التانية: «حددي الكود» بيعلّم الكود كله على الشاشة. على الموبايل اضغطي مطوّلاً جوه الكود واختاري «نسخ»، وعلى الكمبيوتر Ctrl+C.<br>سطر <span class="mono" dir="ltr">perms_</span> اللي جوه الكود بيخلّي جوجل تطلب صلاحية الشيتات وقت الموافقة، فالطلبات بتتحفظ في شيت. لو الصلاحية مش متوفرة، الطلبات بتتحفظ في سجل السكريبت نفسه، وبتنقل للشيت لوحدها لما الصلاحية تتوفر.</div>
   </div>
 
   <div class="card">
