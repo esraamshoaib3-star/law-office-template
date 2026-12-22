@@ -27,7 +27,7 @@
   };
   var STATUSES = (window.SYSTEM && SYSTEM.statuses) || ["جديد", "قيد المراجعة", "محدد له ميعاد", "مكتمل"];
 
-  var state = { code: "", token: "", ownerLogin: "", staffActivity: [], requests: [], appointments: [], cases: [], hearings: [], deadlines: [], clients: [], accounts: [], staff: [], reqAssign: {}, reminder: null, reminderTrigger: null, notify: null, events: [], totals: { fee: 0, paid: 0, balance: 0 }, q: "", filter: "all" };
+  var state = { code: "", token: "", ownerLogin: "", staffActivity: [], requests: [], appointments: [], cases: [], hearings: [], deadlines: [], documents: [], clients: [], accounts: [], staff: [], reqAssign: {}, reminder: null, reminderTrigger: null, notify: null, events: [], totals: { fee: 0, paid: 0, balance: 0 }, q: "", filter: "all" };
 
   function pillClass(status) {
     return { "جديد": "pill-new", "قيد المراجعة": "pill-review", "محدد له ميعاد": "pill-booked", "مكتمل": "pill-done" }[status] || "pill-none";
@@ -62,6 +62,7 @@
       state.cases = res.cases || [];
       state.hearings = res.hearings || [];
       state.deadlines = res.deadlines || [];
+      state.documents = res.documents || [];
       state.clients = res.clients || [];
       state.accounts = res.accounts || [];
       state.staff = res.staff || [];
@@ -517,6 +518,7 @@
         '<td>' + esc(c.status || "") + '</td>' +
         '<td>' + hs.length + (next ? '<br><span class="small muted">' + esc(next.date + " " + (next.time || "")) + '</span>' : "") + '</td>' +
         '<td><div class="row-actions">' +
+        '<button class="btn-mini" data-act="docs" data-case="' + esc(c.id) + '" type="button">مستندات (' + docsCount(c.id) + ')</button>' +
         '<button class="btn-mini" data-act="hnew" data-case="' + esc(c.id) + '" type="button">جلسة</button>' +
         '<button class="btn-mini" data-act="cedit" data-case="' + esc(c.id) + '" type="button">تعديل</button>' +
         '<button class="btn-mini danger" data-act="cdel" data-case="' + esc(c.id) + '" type="button">حذف</button>' +
@@ -570,6 +572,138 @@
       $("printRange").textContent = "من " + list[0].date + " إلى " + list[list.length - 1].date +
         " · " + list.length + " جلسة · مطبوعة " + todayStr();
     }
+  }
+
+  /* ---------- مستندات القضايا ---------- */
+  function docsCount(caseId) {
+    return (state.documents || []).filter(function (d) { return String(d.caseId) === String(caseId); }).length;
+  }
+
+  function ensureDocsModal() {
+    if ($("docsModal")) return;
+    var div = document.createElement("div");
+    div.className = "modal";
+    div.id = "docsModal";
+    div.hidden = true;
+    div.innerHTML = '<div class="modal-box wide" role="dialog" aria-modal="true" aria-labelledby="docsTitle">' +
+      '<h3 id="docsTitle">مستندات القضية</h3>' +
+      '<p class="small muted" id="docsCase" style="margin:0 0 10px"></p>' +
+      '<div id="docsList"></div>' +
+      '<div class="field" style="margin-top:12px"><label for="docsFile">ارفع مستند (أقصى 10 ميجا)</label>' +
+        '<input class="p-in" id="docsFile" type="file"></div>' +
+      '<div class="field"><label for="docsNote">ملاحظة على المستند</label>' +
+        '<input class="p-in" id="docsNote" type="text" placeholder="اختياري"></div>' +
+      '<p class="small muted" style="margin:6px 0 0">الملف بيتحفظ في فولدر مستندات المكتب على درايف المكتب. أول مرة جوجل هتطلب صلاحية درايف.</p>' +
+      '<div class="modal-actions"><button class="btn-mini primary" id="docsUpload" type="button">ارفع المستند</button>' +
+      '<button class="btn-mini" id="docsClose" type="button">إغلاق</button></div></div>';
+    document.body.appendChild(div);
+    div.addEventListener("click", function (e) { if (e.target === div) closeDocs(); });
+    $("docsClose").addEventListener("click", closeDocs);
+    $("docsUpload").addEventListener("click", uploadDoc);
+    $("docsList").addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-doc]") : null;
+      if (!b) return;
+      var id = b.getAttribute("data-doc");
+      if (b.getAttribute("data-docact") === "del") deleteDoc(id);
+      else downloadDoc(id);
+    });
+  }
+
+  var docsCaseId = "";
+
+  function renderDocsList() {
+    var list = (state.documents || []).filter(function (d) { return String(d.caseId) === String(docsCaseId); })
+      .sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+    if (!list.length) {
+      $("docsList").innerHTML = '<div class="empty">مفيش مستندات على القضية دي لسه.</div>';
+      return;
+    }
+    $("docsList").innerHTML = '<div class="tbl-wrap"><table class="tbl docs-tbl"><thead><tr><th>الملف</th><th>الحجم</th><th>اترفع</th><th>إجراء</th></tr></thead><tbody>' +
+      list.map(function (d) {
+        return '<tr><td class="client"><b><bdi>' + esc(d.name) + '</bdi></b><small>' + esc(d.mime || "") + (d.note ? " · " + esc(d.note) : "") + '</small></td>' +
+          '<td dir="ltr"><bdi>' + esc(sizeLabel(d.size)) + '</bdi></td>' +
+          '<td dir="ltr"><span class="small">' + esc(d.at || "") + '</span></td>' +
+          '<td><div class="row-actions">' +
+          '<button class="btn-mini" data-docact="get" data-doc="' + esc(d.id) + '" type="button">تنزيل</button>' +
+          '<button class="btn-mini danger" data-docact="del" data-doc="' + esc(d.id) + '" type="button">حذف</button>' +
+          '</div></td></tr>';
+      }).join("") + '</tbody></table></div>';
+  }
+
+  function sizeLabel(n) {
+    var v = Number(n || 0);
+    if (!v) return "—";
+    if (v < 1024) return v + " بايت";
+    if (v < 1024 * 1024) return (v / 1024).toFixed(0) + " ك.ب";
+    return (v / (1024 * 1024)).toFixed(1) + " م.ب";
+  }
+
+  function openDocs(caseId) {
+    ensureDocsModal();
+    var c = caseById(caseId) || {};
+    docsCaseId = caseId;
+    $("docsCase").textContent = (c.name ? c.name + " — " : "") + (c.title || "");
+    if ($("docsFile")) $("docsFile").value = "";
+    if ($("docsNote")) $("docsNote").value = "";
+    renderDocsList();
+    $("docsModal").hidden = false;
+  }
+
+  function closeDocs() { if ($("docsModal")) $("docsModal").hidden = true; docsCaseId = ""; }
+
+  function uploadDoc() {
+    var input = $("docsFile");
+    var f = input && input.files && input.files[0];
+    if (!f) { toast("اختار الملف الأول."); return; }
+    if (f.size > 10 * 1024 * 1024) { toast("أقصى حجم للملف 10 ميجا."); return; }
+    var btn = $("docsUpload");
+    btn.disabled = true;
+    btn.textContent = "بيرفع…";
+    var reader = new FileReader();
+    reader.onload = function () {
+      var b64 = String(reader.result || "").split(",")[1] || "";
+      refreshAfter(api({
+        code: state.code, op: "docUpload", caseId: docsCaseId,
+        name: f.name, mime: f.type || "application/octet-stream",
+        data: b64, note: ($("docsNote").value || "").trim(), by: "المكتب"
+      })).then(function () {
+        btn.disabled = false; btn.textContent = "ارفع المستند";
+        if ($("docsFile")) $("docsFile").value = "";
+        if ($("docsNote")) $("docsNote").value = "";
+        renderDocsList();
+      });
+    };
+    reader.onerror = function () {
+      btn.disabled = false; btn.textContent = "ارفع المستند";
+      toast("مش قادرين نقرا الملف.");
+    };
+    reader.readAsDataURL(f);
+  }
+
+  function downloadDoc(id) {
+    var d = (state.documents || []).filter(function (x) { return String(x.id) === String(id); })[0] || {};
+    api({ code: state.code, op: "docDownload", id: id }).then(function (res) {
+      if (!res || !res.ok) { toast((res && res.error) || "مش قادرين ننزّل الملف."); return; }
+      try {
+        var bin = atob(res.data);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        var blob = new Blob([bytes], { type: res.mime || "application/octet-stream" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = res.name || d.name || "document";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      } catch (e) { toast("الملف اتحمّل بس مش قادرين نجهزه للتنزيل."); }
+    });
+  }
+
+  function deleteDoc(id) {
+    if (!window.confirm("تحذف المستند ده؟ الملف بيروح سلة درايف.")) return;
+    refreshAfter(api({ code: state.code, op: "docDelete", id: id })).then(renderDocsList);
   }
 
   /* ---------- المواعيد القانونية ---------- */
@@ -934,6 +1068,7 @@
       state.cases = res.cases || state.cases;
       state.hearings = res.hearings || state.hearings;
       state.deadlines = res.deadlines || state.deadlines;
+      state.documents = res.documents || state.documents;
       state.clients = res.clients || state.clients;
       state.staff = res.staff || state.staff;
       state.staffActivity = res.staffActivity || state.staffActivity;
@@ -1190,6 +1325,7 @@
       else if (act === "ddone") toggleDeadline(b.getAttribute("data-dl"));
       else if (act === "dedit") openDeadline(b.getAttribute("data-dl"));
       else if (act === "ddel") askDeleteDeadline(b.getAttribute("data-dl"));
+      else if (act === "docs") openDocs(b.getAttribute("data-case"));
       else if (act === "stedit") openStaff(b.getAttribute("data-staff"));
       else if (act === "stpw") openSpw(b.getAttribute("data-staff"));
       else if (act === "stdel") {
@@ -1261,7 +1397,7 @@
     if ($("hCancel")) $("hCancel").addEventListener("click", closeHearing);
     if ($("pwSave")) $("pwSave").addEventListener("click", savePw);
     if ($("pwCancel")) $("pwCancel").addEventListener("click", closePw);
-    ["caseModal", "hearingModal", "pwModal", "payModal", "feeModal", "stmtModal", "revModal", "staffModal", "spwModal", "clientModal", "deadlineModal"].forEach(function (id) {
+    ["caseModal", "hearingModal", "pwModal", "payModal", "feeModal", "stmtModal", "revModal", "staffModal", "spwModal", "clientModal", "deadlineModal", "docsModal"].forEach(function (id) {
       var m = $(id);
       if (m) m.addEventListener("click", function (e) { if (e.target === m) m.hidden = true; });
     });

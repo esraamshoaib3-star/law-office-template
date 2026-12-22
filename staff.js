@@ -9,7 +9,7 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   };
-  var state = { token: "", me: null, cases: [], hearings: [], requests: [], team: [] , deadlines: []};
+  var state = { token: "", me: null, cases: [], hearings: [], requests: [], team: [] , deadlines: [], documents: []};
 
   function toast(msg) {
     var t = $("toast");
@@ -49,6 +49,7 @@
       state.hearings = res.hearings || [];
       state.requests = res.requests || [];
       state.deadlines = res.deadlines || [];
+      state.documents = res.documents || [];
       state.team = res.team || [];
       render();
       return res;
@@ -129,6 +130,44 @@
     $("work").innerHTML = html;
   }
 
+  function docsBlock(caseId) {
+    var list = (state.documents || []).filter(function (d) { return String(d.caseId) === String(caseId); });
+    if (!list.length) return "";
+    return '<div class="staff-hearings" style="margin-top:8px"><p class="small muted" style="margin:0 0 6px">مستندات الملف</p>' +
+      list.map(function (d) {
+        return '<div class="ag-item"><span><b><bdi>' + esc(d.name || "") + "</bdi></b> " +
+          '<span class="small muted" dir="ltr"><bdi>' + esc(sizeLabel(d.size)) + "</bdi></span></span>" +
+          '<span class="sp"><button class="btn-mini" data-act="docget" data-doc="' + esc(d.id) + '" type="button">تنزيل</button></span></div>';
+      }).join("") + "</div>";
+  }
+
+  function sizeLabel(n) {
+    var v = Number(n || 0);
+    if (!v) return "";
+    if (v < 1024) return v + " بايت";
+    if (v < 1024 * 1024) return (v / 1024).toFixed(0) + " ك.ب";
+    return (v / (1024 * 1024)).toFixed(1) + " م.ب";
+  }
+
+  function downloadDoc(id, btn) {
+    if (btn) { btn.disabled = true; btn.textContent = "بينزّل…"; }
+    Store.staffAdd({ token: state.token, op: "docDownload", id: id }).then(function (res) {
+      if (btn) { btn.disabled = false; btn.textContent = "تنزيل"; }
+      if (!res || !res.ok) { toast((res && res.error) || "مش قادرين ننزّل الملف."); return; }
+      try {
+        var bin = atob(res.data);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        var blob = new Blob([bytes], { type: res.mime || "application/octet-stream" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = res.name || "document";
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      } catch (e) { toast("الملف اتحمّل بس مش قادرين نجهزه للتنزيل."); }
+    });
+  }
+
   function caseCard(c) {
     var hearings = (c.hearings || []).map(function (h) {
       return '<div class="ag-item court"><time dir="ltr">' + esc(h.time || "") + "</time><span><b>" + esc(h.date) + "</b> " +
@@ -151,6 +190,7 @@
       (c.court ? " · " + esc(c.court) : "") + (c.caseNo ? " · قضية " + esc(c.caseNo) : "") + "</p>" +
       (hearings ? '<div class="staff-hearings">' + hearings + "</div>" : '<p class="small muted">مفيش جلسات مسجلة.</p>') +
       (log ? '<ul class="log-list">' + log + "</ul>" : "") +
+      docsBlock(c.id) +
       '<div class="note-form">' +
       '<textarea class="p-in" rows="2" data-note="' + esc(c.id) + '" placeholder="أضف ملاحظة على الملف (تظهر للمكتب)"></textarea>' +
       '<div class="row-actions" style="margin-top:8px">' +
@@ -230,6 +270,7 @@
       if (act === "note") addNote(b.getAttribute("data-case"), b);
       else if (act === "hearing") addHearing(b.getAttribute("data-case"), b);
       else if (act === "handover") handover(b.getAttribute("data-case"), b);
+      else if (act === "docget") downloadDoc(b.getAttribute("data-doc"), b);
       else if (act === "ddone") {
         var dl = (state.deadlines || []).filter(function (x) { return String(x.id) === String(b.getAttribute("data-dl")); })[0] || {};
         b.disabled = true;

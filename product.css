@@ -370,3 +370,10 @@ table.tbl{width:100%;border-collapse:collapse;min-width:820px}
 /* فاصل واضح بين الأبواب التلاتة */
 .portal-strip-actions .btn{box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
 .portal-strip-actions .btn:not(:first-child){margin-top:12px}
+
+/* جدول مستندات القضية جوه النافذة: مايطلعش بره الصندوق */
+table.docs-tbl{width:100%;min-width:0;table-layout:fixed}
+.docs-tbl th,.docs-tbl td{word-break:break-word;overflow-wrap:anywhere}
+.docs-tbl th:nth-child(2),.docs-tbl td:nth-child(2){width:88px}
+.docs-tbl th:nth-child(3),.docs-tbl td:nth-child(3){width:132px}
+.docs-tbl th:nth-child(4),.docs-tbl td:nth-child(4){width:150px}
