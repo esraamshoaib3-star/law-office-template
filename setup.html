@@ -10,7 +10,8 @@
 <link rel="stylesheet" href="product.css">
 <style>
 .setup{max-width:760px;margin:0 auto;padding:26px 20px 70px}
-.setup h1{font-size:1.45rem;margin:14px 0 6px;line-height:1.5}
+.setup h1{font-size:1.45rem;margin:4px 0 6px;line-height:1.5}
+.kicker{display:inline-block;color:#a9812f;font-size:.8rem;font-weight:600;letter-spacing:.04em;margin-top:18px}
 .setup .lead{color:var(--mut);font-size:.95rem;margin:0 0 18px}
 .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-top:16px;box-shadow:0 6px 18px rgba(13,27,49,.05)}
 .card h2{font-size:1.02rem;margin:0 0 10px}
@@ -34,7 +35,7 @@ pre.code::selection,.code-sel{background:#2f6bff;color:#fff}
 .test{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .test input{flex:1 1 300px;min-width:0;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;font-size:.85rem;direction:ltr;text-align:left}
 .test input:focus{outline:2px solid rgba(47,107,255,.25);border-color:#9db9ff}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;direction:ltr;display:inline-block;font-size:.82rem}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;direction:ltr;display:inline-block;font-size:.82rem;white-space:nowrap;unicode-bidi:isolate}
 </style>
 </head>
 <body class="p-app">
@@ -50,7 +51,8 @@ pre.code::selection,.code-sel{background:#2f6bff;color:#fff}
 </div></nav>
 
 <main class="setup">
-  <h1>تشغيل السجل المشترك: لصقة واحدة بس</h1>
+  <span class="kicker">لصقة واحدة بس</span>
+  <h1>تشغيل السجل المشترك</h1>
   <p class="lead">نسخة العرض بتحفظ الطلبات في متصفح الزائر، فبتضيع لما يقفل الصفحة أو يفتح من جهاز تاني. اللصقة اللي تحت بتخلي الطلبات تتحفظ في سجل واحد على حسابك في جوجل، وتفضل موجودة من أي جهاز. نشر واحد بيخدم كل نسخ القالب، وكل نسخة بياناتها منفصلة لوحدها.</p>
 
   <div class="card">
@@ -64,9 +66,9 @@ pre.code::selection,.code-sel{background:#2f6bff;color:#fff}
       <li>في المحرر: اختاري الكل (Ctrl+A) وامسحي اللي فيه.</li>
       <li>اضغطي «انسخ الكود» تحت. لو النسخ مش مظبوط، استخدمي «حددي الكود» وانسخيه بإيدك.</li>
       <li>اتأكدي إن أول سطر بقى <code>// LAW-OFFICE-API v1</code>، وبعدين احفظي (💾).</li>
-      <li>Deploy ← New deployment ← النوع: <strong>Web app</strong>.</li>
-      <li>Execute as: <strong>Me</strong>، Who has access: <strong>Anyone</strong>.</li>
-      <li>Deploy ← Authorize access ← Advanced ← Go to … (unsafe) ← Allow.</li>
+      <li>من <span class="mono" dir="ltr">Deploy</span> اختاري <span class="mono" dir="ltr">New deployment</span>، والنوع <strong>Web app</strong>.</li>
+      <li><span class="mono" dir="ltr">Execute as: Me</span> و<span class="mono" dir="ltr">Who has access: Anyone</span>.</li>
+      <li>بعدين <span class="mono" dir="ltr">Deploy</span> ← <span class="mono" dir="ltr">Authorize access</span> ← <span class="mono" dir="ltr">Advanced</span> ← <span class="mono" dir="ltr">Go to … (unsafe)</span> ← <span class="mono" dir="ltr">Allow</span>.</li>
       <li>هيظهرلك رابط بينتهي بـ <code>/exec</code>. الصقيه في الخانة اللي تحت واضغطي «اختبر الرابط».</li>
       <li>لو ظهر <code>{"ok":true}</code> يبقى شغال: ابعتيلي الرابط وأنا أركبه في الموقع.</li>
     </ol>
@@ -138,26 +140,40 @@ function copyFallback() {
     var good = document.execCommand('copy');
     if (good) { say('اتنسخ (' + CODE.length + ' حرف). اتأكدي إن أول سطر // LAW-OFFICE-API v1'); return; }
   } catch (e) {}
-  say('مقدرناش ننسخ لوحدنا. الكود اتحدد على الشاشة: اضغطي مطوّلاً واختاري «نسخ».', true);
+  say('مقدرناش ننسخ لوحدنا. الكود اتحدد على الشاشة (' + CODE.length + ' حرف): اضغطي مطوّلاً واختاري «نسخ».', true);
 }
 
 document.getElementById('copyBtn').addEventListener('click', function () {
+  var text = CODE;
   if (!navigator.clipboard || !navigator.clipboard.writeText) { copyFallback(); return; }
-  navigator.clipboard.writeText(CODE).then(function () {
+  navigator.clipboard.writeText(text).then(function () {
+    say('اتنسخ ' + text.length + ' حرف. بنتأكد من الحافظة…');
     if (!navigator.clipboard.readText) {
-      say('اتنسخ. اتأكدي إن أول سطر // LAW-OFFICE-API v1');
+      say('اتنسخ ' + text.length + ' حرف. اتأكدي إن أول سطر // LAW-OFFICE-API v1');
       return;
     }
+    var settled = false;
+    var timer = setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      say('اتنسخ ' + text.length + ' حرف. المتصفح مش سامح لنا نتأكد من الحافظة، فلو اللصق طلع فاضي أو ناقص استخدمي «حددي الكود».');
+    }, 1800);
     navigator.clipboard.readText().then(function (back) {
-      if (back === CODE) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (back === text) {
         say('اتنسخ ✓ واتأكدنا من الحافظة: ' + back.length + ' حرف، أول سطر // LAW-OFFICE-API v1');
       } else if (!back) {
         say('الحافظة رجعت فاضية، فالنسخ مش مضمون. استخدمي «حددي الكود» وانسخيه بإيدك.', true);
       } else {
-        say('الحافظة ناقصة: ' + back.length + ' حرف من ' + CODE.length + '. استخدمي «حددي الكود» وانسخيه بإيدك.', true);
+        say('الحافظة ناقصة: ' + back.length + ' حرف من ' + text.length + '. استخدمي «حددي الكود» وانسخيه بإيدك.', true);
       }
     }, function () {
-      say('اتنسخ، بس المتصفح مش سامح لنا نقرا الحافظة نتأكد. راجعي إن أول سطر // LAW-OFFICE-API v1');
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      say('اتنسخ ' + text.length + ' حرف. المتصفح مش سامح لنا نتأكد من الحافظة، فلو اللصق طلع فاضي أو ناقص استخدمي «حددي الكود».');
     });
   }, copyFallback);
 });
