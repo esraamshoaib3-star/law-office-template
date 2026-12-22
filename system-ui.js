@@ -17,11 +17,12 @@
   };
 
   function modeBanner() {
-    var el = document.querySelector("[data-mode]");
-    if (!el) return;
-    el.textContent = Store.online()
-      ? "متصل: الطلبات بتتحفظ في شيت جوجل."
-      : "وضع تجريبي محلي: البيانات بتتحفظ في المتصفح ده بس، وبتتحول لشيت جوجل أول ما سكريبت المكتب يترفع.";
+    var els = document.querySelectorAll("[data-mode]");
+    if (!els.length) return;
+    var text = Store.online()
+      ? "متصل بالسجل المشترك: الطلبات بتتحفظ في سجل المكتب، وبتفضل موجودة من أي جهاز."
+      : "وضع تجريبي محلي: البيانات بتتحفظ في المتصفح ده بس. لما السجل المشترك يتشغّل، الطلبات بتفضل موجودة من أي جهاز.";
+    for (var i = 0; i < els.length; i++) els[i].textContent = text;
   }
 
   function pill(status) {
@@ -96,7 +97,7 @@
           }
           if (status) {
             status.className = "form-status show ok";
-            status.textContent = "اتسجل الطلب برقم " + n + ".";
+            status.textContent = "اتسجل الطلب برقم " + n + "." + (res.warning ? " " + res.warning : "");
           }
         })
         .catch(function () {
@@ -171,9 +172,13 @@
     if (qs2.get("n")) pNumber.value = qs2.get("n");
     if (qs2.get("p")) pPhone.value = qs2.get("p");
     var dep = document.querySelectorAll("[data-deposit]");
-    for (var i = 0; i < dep.length; i++) dep[i].textContent = SYSTEM.deposit + " ج.م";
     var vf = document.querySelectorAll("[data-vodafone]");
-    for (var j = 0; j < vf.length; j++) vf[j].textContent = SYSTEM.vodafone;
+    var applyPayConfig = function () {
+      for (var i = 0; i < dep.length; i++) dep[i].textContent = SYSTEM.deposit + " ج.م";
+      for (var j = 0; j < vf.length; j++) vf[j].textContent = SYSTEM.vodafone;
+    };
+    applyPayConfig();
+    Store.ready().then(applyPayConfig);
 
     payForm.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -334,5 +339,5 @@
     if (code) load(code); else { gate.style.display = ""; if (board) board.style.display = "none"; }
   }
 
-  modeBanner();
+  Store.ready().then(modeBanner);
 })();

@@ -1,10 +1,17 @@
 /* نظام طلبات الاستشارة — طبقة البيانات
    وضعان:
-   1) متصل: SYSTEM.endpoint فيه رابط سكريبت جوجل → كل حاجة بتتحفظ في الشيت.
-   2) محلي (افتراضي لحد ما السكريبت يترفع): نفس السلوك بالظبط، والتخزين في المتصفح.
+   1) متصل: SYSTEM.endpoint فيه رابط سكريبت جوجل (/exec) → كل حاجة بتتحفظ في السجل المشترك،
+      فبتفضل موجودة بعد ما تقفل الصفحة، وبتظهر من أي جهاز.
+   2) محلي (افتراضي لحد ما السجل يترفع): نفس السلوك بالظبط، والتخزين في المتصفح.
+
+   السجل المشترك: نشر واحد بيخدم كل نسخ القالب، وكل نسخة ليها «اسم موقع» (site)
+   بيتحدد من رابط الصفحة، فالبيانات بتفضل منفصلة.
 */
 var SYSTEM = {
-  endpoint: "",                       // ← رابط /exec بعد نشر Apps Script
+  endpoint: "",                       // ← رابط /exec بعد النشر (أو من office.json)
+  siteId: "",                         // ← اسم النسخة في السجل المشترك (فاضي = من رابط الصفحة)
+  adminCode: "OFFICE-2026",
+  storageKey: "template_system_v1",   // ← مساحة التخزين المحلي في المتصفح
   sheetId: "1NgFt_SpbnyvyHlZHckNvme4uZkqrbUKb_XkyII0tvMc",
   sheetUrl: "https://docs.google.com/spreadsheets/d/1NgFt_SpbnyvyHlZHckNvme4uZkqrbUKb_XkyII0tvMc/edit",
   vodafone: "01000000000",
@@ -14,9 +21,8 @@ var SYSTEM = {
 };
 
 var Store = (function () {
-  var KEY = "template_system_v1";
-
-  function online() { return !!SYSTEM.endpoint; }
+  var TIMEOUT = 25000;
+  var configPromise = null;
 
   function pad(n) { return (n < 10 ? "0" : "") + n; }
 
@@ -30,6 +36,52 @@ var Store = (function () {
     return today() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
   }
 
+  /* اسم النسخة في السجل المشترك: من office.json لو محدد، وإلا من رابط الصفحة.
+     كده كل نسخة من القالب (لينك مختلف) ليها بيانات منفصلة لوحدها. */
+  function siteName() {
+    if (SYSTEM.siteId) return String(SYSTEM.siteId).trim();
+    try {
+      var host = location.host || "";
+      var path = (location.pathname || "").replace(/\/[^\/]*$/, "").replace(/\/+$/, "");
+      var raw = (host + path).toLowerCase();
+      if (raw) return raw.replace(/[^a-z0-9.\-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 120);
+    } catch (e) {}
+    return SYSTEM.storageKey;
+  }
+
+  /* إعدادات المكتب بتتقرأ من office.json وقت التشغيل: تغيير واحد في الملف بيكفي. */
+  function ready() {
+    if (configPromise) return configPromise;
+    configPromise = new Promise(function (resolve) {
+      var done = false;
+      var finish = function () { if (!done) { done = true; resolve(SYSTEM); } };
+      if (typeof fetch !== "function") { finish(); return; }
+      var timer = setTimeout(finish, 6000);
+      fetch("office.json?t=" + Date.now(), { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (cfg) {
+          if (cfg) {
+            if (typeof cfg.endpoint === "string") SYSTEM.endpoint = cfg.endpoint.trim();
+            if (cfg.site_id) SYSTEM.siteId = String(cfg.site_id).trim();
+            if (cfg.admin_code) SYSTEM.adminCode = String(cfg.admin_code);
+            if (cfg.storage_key) SYSTEM.storageKey = String(cfg.storage_key);
+            if (cfg.vodafone) SYSTEM.vodafone = String(cfg.vodafone);
+            if (cfg.deposit != null && !isNaN(Number(cfg.deposit))) SYSTEM.deposit = Number(cfg.deposit);
+            if (cfg.sheet_url) SYSTEM.sheetUrl = String(cfg.sheet_url);
+            if (cfg.sheet_id) SYSTEM.sheetId = String(cfg.sheet_id);
+          }
+          clearTimeout(timer);
+          finish();
+          try { document.dispatchEvent(new Event("system:config")); } catch (e) {}
+        })
+        .catch(function () { clearTimeout(timer); finish(); });
+    });
+    return configPromise;
+  }
+
+  function online() { return !!SYSTEM.endpoint; }
+
+  /* ---------- التخزين المحلي (نفس السلوك القديم بالظبط) ---------- */
   function seed() {
     var base = [
       ["AL-261220-1001", "2026-12-20", "عميل تجريبي 1", "01000000001", "عقارية أو إيجار", "نزاع إيجار منتهي — بيانات تجريبية", "جديد", "", "", "لا يوجد", ""],
@@ -52,20 +104,20 @@ var Store = (function () {
 
   function read() {
     try {
-      var raw = localStorage.getItem(KEY);
-      if (!raw) { var s = seed(); localStorage.setItem(KEY, JSON.stringify(s)); return s; }
+      var raw = localStorage.getItem(SYSTEM.storageKey);
+      if (!raw) { var s = seed(); localStorage.setItem(SYSTEM.storageKey, JSON.stringify(s)); return s; }
       var db = JSON.parse(raw);
       if (!db || !Array.isArray(db.requests)) throw new Error("bad");
       return db;
     } catch (e) {
       var fresh = seed();
-      try { localStorage.setItem(KEY, JSON.stringify(fresh)); } catch (e2) {}
+      try { localStorage.setItem(SYSTEM.storageKey, JSON.stringify(fresh)); } catch (e2) {}
       return fresh;
     }
   }
 
   function write(db) {
-    try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {}
+    try { localStorage.setItem(SYSTEM.storageKey, JSON.stringify(db)); } catch (e) {}
   }
 
   function nextNumber(db) {
@@ -74,21 +126,15 @@ var Store = (function () {
     return "AL-" + String(d.getFullYear()).slice(2) + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + db.seq;
   }
 
-  function post(payload) {
-    return fetch(SYSTEM.endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload),
-      redirect: "follow"
-    }).then(function (r) { return r.json(); });
+  function find(db, number, phone) {
+    return db.requests.filter(function (r) {
+      return String(r.number).toUpperCase() === String(number).toUpperCase() && String(r.phone) === String(phone);
+    })[0];
   }
 
-  return {
-    online: online,
-    reset: function () { try { localStorage.removeItem(KEY); } catch (e) {} },
-
+  /* ---------- المحلي ---------- */
+  var local = {
     create: function (data) {
-      if (online()) { return post({ action: "create", data: data }); }
       var db = read();
       var number = nextNumber(db);
       var req = {
@@ -98,36 +144,25 @@ var Store = (function () {
       };
       db.requests.unshift(req);
       write(db);
-      return Promise.resolve({ ok: true, number: number, request: req });
+      return { ok: true, number: number, request: req };
     },
-
     track: function (number, phone) {
-      if (online()) { return post({ action: "track", number: number, phone: phone }); }
-      var db = read();
-      var req = db.requests.filter(function (r) {
-        return String(r.number).toUpperCase() === String(number).toUpperCase() && String(r.phone) === String(phone);
-      })[0];
-      return Promise.resolve(req ? { ok: true, request: req } : { ok: false, error: "مفيش طلب بالرقم والموبايل دول." });
+      var req = find(read(), number, phone);
+      return req ? { ok: true, request: req } : { ok: false, error: "مفيش طلب بالرقم والموبايل دول." };
     },
-
     pay: function (number, phone, ref) {
-      if (online()) { return post({ action: "pay", number: number, phone: phone, ref: ref }); }
       var db = read();
-      var req = db.requests.filter(function (r) {
-        return String(r.number).toUpperCase() === String(number).toUpperCase() && String(r.phone) === String(phone);
-      })[0];
-      if (!req) return Promise.resolve({ ok: false, error: "مفيش طلب بالرقم والموبايل دول." });
+      var req = find(db, number, phone);
+      if (!req) return { ok: false, error: "مفيش طلب بالرقم والموبايل دول." };
       req.payRef = ref;
       req.payStatus = "بانتظار تأكيد التحويل";
       req.updatedAt = stamp();
       write(db);
-      return Promise.resolve({ ok: true, request: req });
+      return { ok: true, request: req };
     },
-
     admin: function (payload) {
-      if (online()) { return post(payload); }
       var db = read();
-      if (payload.code !== "OFFICE-2026") return Promise.resolve({ ok: false, error: "رمز الدخول غلط." });
+      if (payload.code !== SYSTEM.adminCode) return { ok: false, error: "رمز الدخول غلط." };
       var req;
       if (payload.op === "setStatus") {
         req = db.requests.filter(function (r) { return r.number === payload.number; })[0];
@@ -150,7 +185,67 @@ var Store = (function () {
         if (req) { req.note = payload.note; req.updatedAt = stamp(); }
       }
       write(db);
-      return Promise.resolve({ ok: true, requests: db.requests, appointments: db.appointments });
+      return { ok: true, requests: db.requests, appointments: db.appointments };
+    }
+  };
+
+  /* ---------- المتصل ---------- */
+  function post(payload) {
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, TIMEOUT) : null;
+    var body = {};
+    for (var k in payload) if (Object.prototype.hasOwnProperty.call(payload, k)) body[k] = payload[k];
+    body.site = siteName();
+    return fetch(SYSTEM.endpoint, {
+      method: "POST",
+      mode: "cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(body),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      if (timer) clearTimeout(timer);
+      return r.text();
+    }).then(function (txt) {
+      var data = null;
+      try { data = JSON.parse(txt); } catch (e) { data = null; }
+      if (!data || typeof data.ok !== "boolean") throw new Error("رد غير مفهوم من السجل");
+      return data;
+    });
+  }
+
+  /* لو الشبكة وقعت أو السجل مش متاح: نكمل محليًا بدل ما الصفحة تتكسر. */
+  function run(payload, fallback) {
+    return ready().then(function () {
+      if (!online()) return fallback();
+      return post(payload).then(function (res) {
+        return res;
+      }, function () {
+        var res = fallback();
+        res.local = true;
+        res.warning = "السجل مش متاح دلوقتي — البيانات اتسجلت في المتصفح ده مؤقتًا.";
+        return res;
+      });
+    });
+  }
+
+  return {
+    ready: ready,
+    online: online,
+    siteName: siteName,
+    mode: function () { return online() ? "online" : "local"; },
+    reset: function () { try { localStorage.removeItem(SYSTEM.storageKey); } catch (e) {} },
+
+    create: function (data) {
+      return run({ action: "create", data: data }, function () { return local.create(data); });
+    },
+    track: function (number, phone) {
+      return run({ action: "track", number: number, phone: phone }, function () { return local.track(number, phone); });
+    },
+    pay: function (number, phone, ref) {
+      return run({ action: "pay", number: number, phone: phone, ref: ref }, function () { return local.pay(number, phone, ref); });
+    },
+    admin: function (payload) {
+      return run(payload, function () { return local.admin(payload); });
     }
   };
 })();

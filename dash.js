@@ -171,7 +171,17 @@
     load();
   }
 
+  function applyModeNote() {
+    var el = $("modeNote");
+    if (!el) return;
+    el.innerHTML = Store.online()
+      ? '<strong>متصل بالسجل المشترك:</strong> كل طلب بيتسجل من صفحة العميل بيظهر هنا، وبيفضل محفوظ بعد قفل الصفحة ومن أي جهاز. البيانات تجريبية، ومتقدرش تعتمد عليها كسجل مكتب حقيقي. رمز العرض: <strong dir="ltr">OFFICE-2026</strong>.'
+      : '<strong>وضع تجريبي محلي:</strong> البيانات هنا وهمية (عميل تجريبي 1، 2، 3…) وبتتخزن في المتصفح ده بس. الحماية برمز دخول بسيط للعرض، مش حماية حقيقية، وأي حد يعرف الرابط والرمز يقدر يدخل. رمز العرض: <strong dir="ltr">OFFICE-2026</strong>.';
+  }
+
   function startGate() {
+    applyModeNote();
+    Store.ready().then(applyModeNote);
     $("dash").style.display = "none";
     $("gate").style.display = "grid";
     var form = $("gateForm");

@@ -1,5 +1,5 @@
 {
-  "_readme": "كل حاجة خاصة بالمكتب في الملف ده وبس. غيّر القيم، وبعدها شغّل python3 build-template.py ثم انشر.",
+  "_readme": "كل حاجة خاصة بالمكتب في الملف ده. النظام بيقرا الملف ده وقت التشغيل: غيّر القيم وارفع، مش محتاج خطوة بناء.",
   "brand": "مكتب المحاماة",
   "brand_full": "مكتب المحاماة والاستشارات القانونية",
   "tagline": "للمحاماة والاستشارات القانونية",
@@ -11,8 +11,9 @@
   "admin_code": "OFFICE-2026",
   "deposit": 200,
   "vodafone": "01000000000",
-  "sheet_id": "1NgFt_SpbnyvyHlZHckNvme4uZkqrbUKb_XkyII0tvMc",
-  "sheet_url": "https://docs.google.com/spreadsheets/d/1NgFt_SpbnyvyHlZHckNvme4uZkqrbUKb_XkyII0tvMc/edit",
   "storage_key": "template_system_v1",
-  "endpoint": ""
+  "site_id": "",
+  "endpoint": "",
+  "sheet_id": "1NgFt_SpbnyvyHlZHckNvme4uZkqrbUKb_XkyII0tvMc",
+  "sheet_url": "https://docs.google.com/spreadsheets/d/1NgFt_SpbnyvyHlZHckNvme4uZkqrbUKb_XkyII0tvMc/edit"
 }

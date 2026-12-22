@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>تشغيل السجل المشترك | نظام المكتب</title>
+<meta name="theme-color" content="#0d1b31">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="product.css">
+<style>
+.setup{max-width:760px;margin:0 auto;padding:26px 20px 70px}
+.setup h1{font-size:1.45rem;margin:14px 0 6px;line-height:1.5}
+.setup .lead{color:var(--mut);font-size:.95rem;margin:0 0 18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-top:16px;box-shadow:0 6px 18px rgba(13,27,49,.05)}
+.card h2{font-size:1.02rem;margin:0 0 10px}
+.steps{margin:0;padding-inline-start:20px;font-size:.93rem}
+.steps li{margin:10px 0}
+.steps code,.inl{background:#eef2f8;border-radius:6px;padding:1px 7px;font-size:.82rem;direction:ltr;display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#0f172a}
+pre.code{background:#0b1526;color:#e8eef7;border-radius:12px;padding:14px 14px;margin:12px 0 8px;overflow:auto;font-size:12px;line-height:1.65;direction:ltr;text-align:left;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;tab-size:2;max-height:340px;border:1px solid #1b2c48}
+pre.code::selection,.code-sel{background:#2f6bff;color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.row .p-btn{flex:1 1 190px}
+.note{background:#fff8e6;border:1px solid #f0d9a8;color:#6b4c0a;border-radius:10px;padding:11px 14px;font-size:.86rem;margin-top:12px}
+.okline{background:#e9f7ee;border:1px solid #bfe4cc;color:#0a6b3d;border-radius:10px;padding:11px 14px;font-size:.86rem;margin-top:12px}
+.badline{background:#fdeceb;border:1px solid #f3c3bf;color:#8f1d15;border-radius:10px;padding:11px 14px;font-size:.86rem;margin-top:12px}
+.done{min-height:22px;font-size:.85rem;font-weight:600;color:#0a6b3d;margin-top:8px}
+.done.bad{color:#8f1d15}
+.count{font-size:.78rem;color:var(--mut);margin-top:2px}
+.status{display:flex;gap:10px;align-items:flex-start;font-size:.9rem}
+.dot{width:10px;height:10px;border-radius:50%;background:#c9a24a;flex:none;margin-top:8px}
+.dot.on{background:#0a7a45}
+.dot.off{background:#b25e00}
+.test{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.test input{flex:1 1 300px;min-width:0;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;font-size:.85rem;direction:ltr;text-align:left}
+.test input:focus{outline:2px solid rgba(47,107,255,.25);border-color:#9db9ff}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;direction:ltr;display:inline-block;font-size:.82rem}
+</style>
+</head>
+<body class="p-app">
+<nav class="p-nav"><div class="p-wrap">
+  <a class="p-logo" href="index.html">
+    <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M7 21h10"/><path d="M5 7h14"/><path d="M5 7 2 14h6L5 7Z"/><path d="M19 7l-3 7h6l-3-7Z"/></svg></i>
+    <span>مكتب المحاماة<small>تشغيل السجل المشترك</small></span>
+  </a>
+  <div class="p-nav-links">
+    <a href="admin.html">لوحة المكتب</a>
+    <a href="consultation.html">صفحة العميل</a>
+  </div>
+</div></nav>
+
+<main class="setup">
+  <h1>تشغيل السجل المشترك: لصقة واحدة بس</h1>
+  <p class="lead">نسخة العرض بتحفظ الطلبات في متصفح الزائر، فبتضيع لما يقفل الصفحة أو يفتح من جهاز تاني. اللصقة اللي تحت بتخلي الطلبات تتحفظ في سجل واحد على حسابك في جوجل، وتفضل موجودة من أي جهاز. نشر واحد بيخدم كل نسخ القالب، وكل نسخة بياناتها منفصلة لوحدها.</p>
+
+  <div class="card">
+    <div class="status"><span class="dot" id="dot"></span><div id="statusText">بنتأكد من حالة السجل…</div></div>
+  </div>
+
+  <div class="card">
+    <h2>الخطوات</h2>
+    <ol class="steps">
+      <li>افتحي <code>script.new</code> في Chrome. لو مفتحش: افتحي <code>script.google.com</code> واضغطي «مشروع جديد».</li>
+      <li>في المحرر: اختاري الكل (Ctrl+A) وامسحي اللي فيه.</li>
+      <li>اضغطي «انسخ الكود» تحت. لو النسخ مش مظبوط، استخدمي «حددي الكود» وانسخيه بإيدك.</li>
+      <li>اتأكدي إن أول سطر بقى <code>// LAW-OFFICE-API v1</code>، وبعدين احفظي (💾).</li>
+      <li>Deploy ← New deployment ← النوع: <strong>Web app</strong>.</li>
+      <li>Execute as: <strong>Me</strong>، Who has access: <strong>Anyone</strong>.</li>
+      <li>Deploy ← Authorize access ← Advanced ← Go to … (unsafe) ← Allow.</li>
+      <li>هيظهرلك رابط بينتهي بـ <code>/exec</code>. الصقيه في الخانة اللي تحت واضغطي «اختبر الرابط».</li>
+      <li>لو ظهر <code>{"ok":true}</code> يبقى شغال: ابعتيلي الرابط وأنا أركبه في الموقع.</li>
+    </ol>
+
+    <pre class="code" id="code">// LAW-OFFICE-API v1
+// لصقة واحدة: الملف ده كله. بيجيب الكود الحقيقي من موقع القالب ويشغّله،
+// فمش هتحتاجي تعدلي حاجة هنا تاني.
+var CODE_URL = 'https://esraamshoaib3-star.github.io/law-office-template/apps-script/OfficeApi.gs';
+function doGet(e) { return boot_(e); }
+function doPost(e) { return boot_(e); }
+function boot_(e) {
+  var src = UrlFetchApp.fetch(CODE_URL + '?t=' + Date.now(), { muteHttpExceptions: true }).getContentText();
+  if (!src || src.indexOf('function doPost') &lt; 0) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'code fetch failed' })).setMimeType(ContentService.MimeType.JSON);
+  }
+  eval(src + '\n;globalThis.__law = { get: doGet, post: doPost };');
+  return (e &amp;&amp; e.postData) ? globalThis.__law.post(e) : globalThis.__law.get(e);
+}</pre>
+    <div class="row">
+      <button class="p-btn p-btn-primary" id="copyBtn" type="button">انسخ الكود</button>
+      <button class="p-btn p-btn-ghost" id="selectBtn" type="button">حددي الكود</button>
+    </div>
+    <div class="done" id="copyDone"></div>
+    <div class="count" id="count"></div>
+    <div class="note">الطريقة التانية: «حددي الكود» بيعلّم الكود كله على الشاشة. على الموبايل اضغطي مطوّلاً جوه الكود واختاري «نسخ»، وعلى الكمبيوتر Ctrl+C.</div>
+  </div>
+
+  <div class="card">
+    <h2>اختبر الرابط قبل ما تبعته</h2>
+    <p class="small muted" style="margin:0">بعد النشر جوجل بيديك رابط طويل بينتهي بـ <span class="mono">/exec</span>. حطيه هنا واضغطي «اختبر الرابط».</p>
+    <div class="test">
+      <input id="testUrl" type="url" placeholder="https://script.google.com/macros/s/..../exec" autocomplete="off" spellcheck="false">
+      <button class="p-btn p-btn-dark" id="testBtn" type="button">اختبر الرابط</button>
+    </div>
+    <div id="testOut"></div>
+  </div>
+
+  <div class="card">
+    <h2>إيه اللي بيحصل بعد كده</h2>
+    <p class="small" style="margin:0">السجل بيعمل شيت جوجل لوحده أول مرة، وبيحفظ فيه كل طلب: رقمه، اسم العميل، رقمه، نوع الملف، الملخص، الحالة، الميعاد، ومرجع التحويل. صفحة العميل بتسجل الطلب، صفحة التتبع بتقراه، ولوحة المكتب بتعدل الحالة والميعاد. البيانات دي بتفضل بعد قفل الصفحة وبتظهر من أي جهاز.</p>
+    <div class="note">كل الأسماء والأرقام في نسخة العرض وهمية. السجل ده تجريبي، ومتكتبيش فيه بيانات عميل حقيقي.</div>
+  </div>
+</main>
+
+<script>
+var CODE = document.getElementById('code').textContent;
+var doneEl = document.getElementById('copyDone');
+var countEl = document.getElementById('count');
+countEl.textContent = 'الكود ' + CODE.split('\n').length + ' سطر، ' + CODE.length + ' حرف.';
+
+function say(msg, bad) {
+  doneEl.textContent = msg;
+  doneEl.className = bad ? 'done bad' : 'done';
+}
+
+function selectCode() {
+  var pre = document.getElementById('code');
+  var range = document.createRange();
+  range.selectNodeContents(pre);
+  var sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+  if (pre.scrollIntoView) pre.scrollIntoView({ block: 'center' });
+}
+
+function copyFallback() {
+  selectCode();
+  try {
+    var good = document.execCommand('copy');
+    if (good) { say('اتنسخ (' + CODE.length + ' حرف). اتأكدي إن أول سطر // LAW-OFFICE-API v1'); return; }
+  } catch (e) {}
+  say('مقدرناش ننسخ لوحدنا. الكود اتحدد على الشاشة: اضغطي مطوّلاً واختاري «نسخ».', true);
+}
+
+document.getElementById('copyBtn').addEventListener('click', function () {
+  if (!navigator.clipboard || !navigator.clipboard.writeText) { copyFallback(); return; }
+  navigator.clipboard.writeText(CODE).then(function () {
+    if (!navigator.clipboard.readText) {
+      say('اتنسخ. اتأكدي إن أول سطر // LAW-OFFICE-API v1');
+      return;
+    }
+    navigator.clipboard.readText().then(function (back) {
+      if (back === CODE) {
+        say('اتنسخ ✓ واتأكدنا من الحافظة: ' + back.length + ' حرف، أول سطر // LAW-OFFICE-API v1');
+      } else if (!back) {
+        say('الحافظة رجعت فاضية، فالنسخ مش مضمون. استخدمي «حددي الكود» وانسخيه بإيدك.', true);
+      } else {
+        say('الحافظة ناقصة: ' + back.length + ' حرف من ' + CODE.length + '. استخدمي «حددي الكود» وانسخيه بإيدك.', true);
+      }
+    }, function () {
+      say('اتنسخ، بس المتصفح مش سامح لنا نقرا الحافظة نتأكد. راجعي إن أول سطر // LAW-OFFICE-API v1');
+    });
+  }, copyFallback);
+});
+
+document.getElementById('selectBtn').addEventListener('click', function () {
+  selectCode();
+  say('الكود اتحدد كله. على الموبايل: اضغطي مطوّلاً جوه الكود ← «نسخ». على الكمبيوتر: Ctrl+C');
+});
+
+/* حالة السجل: بنقرا office.json عشان نعرف هل الرابط متركب ولا لأ */
+fetch('office.json?t=' + Date.now(), { cache: 'no-store' })
+  .then(function (r) { return r.ok ? r.json() : null; })
+  .then(function (cfg) {
+    var dot = document.getElementById('dot');
+    var txt = document.getElementById('statusText');
+    var ep = cfg && typeof cfg.endpoint === 'string' ? cfg.endpoint.trim() : '';
+    if (ep) {
+      dot.className = 'dot on';
+      txt.innerHTML = 'السجل شغال ✓ الطلبات بتتحفظ في شيت جوجل وبتفضل موجودة من أي جهاز.<br><span class="mono">' + ep + '</span>';
+      var input = document.getElementById('testUrl');
+      if (input) input.value = ep;
+    } else {
+      dot.className = 'dot off';
+      txt.textContent = 'لسه مش متشغّل: كل نسخة بتحفظ الطلبات في متصفح الزائر بس. اعملي الخطوات اللي تحت مرة واحدة.';
+    }
+  })
+  .catch(function () {
+    document.getElementById('statusText').textContent = 'مقدرناش نقرا إعدادات الموقع. اعملي الخطوات اللي تحت.';
+  });
+
+/* اختبار رابط /exec */
+document.getElementById('testBtn').addEventListener('click', function () {
+  var out = document.getElementById('testOut');
+  var url = (document.getElementById('testUrl').value || '').trim();
+  out.innerHTML = '';
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_\-]+\/exec$/.test(url)) {
+    out.innerHTML = '<div class="badline">الرابط مش شكله صح. لازم يبدأ بـ <span class="mono">https://script.google.com/macros/s/</span> وينتهي بـ <span class="mono">/exec</span>.</div>';
+    return;
+  }
+  out.innerHTML = '<div class="okline">بنجرب…</div>';
+  var sep = url.indexOf('?') >= 0 ? '&' : '?';
+  fetch(url + sep + 'action=ping&t=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.text(); })
+    .then(function (txt) {
+      var data = null;
+      try { data = JSON.parse(txt); } catch (e) {}
+      if (data && data.ok === true) {
+        out.innerHTML = '<div class="okline"><strong>شغال ✓</strong> السجل بيرد: <span class="mono">' + txt.replace(/[<>&]/g, '') + '</span><br>ابعتلي الرابط ده وأنا أركبه في الموقع.</div>';
+      } else if (/Script function not found/i.test(txt)) {
+        out.innerHTML = '<div class="badline">النشر مش مكتمل: <span class="mono">Script function not found: doGet</span>.<br>يعني الكود مش متحفظ أو النشر اتعمل قبل الحفظ. ارجعي: احفظي المشروع، وبعدين Deploy ← Manage deployments ← القلم ← Version: New version ← Deploy.</div>';
+      } else {
+        out.innerHTML = '<div class="badline">الرد مش متوقع:<br><span class="mono">' + String(txt).replace(/[<>&]/g, '').slice(0, 300) + '</span></div>';
+      }
+    })
+    .catch(function () {
+      out.innerHTML = '<div class="badline">مش قادرين نوصل للرابط. راجعي إنه منسوخ كامل، وإن الوصول في النشر «Anyone».</div>';
+    });
+});
+</script>
+</body>
+</html>
