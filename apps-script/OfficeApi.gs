@@ -568,6 +568,87 @@ function saveHearing_(site, body) {
   return { ok: true, hearing: doc };
 }
 
+/* ---------- مستندات القضايا (درايف المكتب) ----------
+   الملف نفسه بيتحفظ في فولدر على درايف المكتب، والسجل بيحتفظ بالبيانات الوصفية بس
+   (الاسم والنوع والحجم ومين رفعه وامتى). التنزيل بيرجع الملف من درايف.
+   الفولدر بيتعمل أول مرة لوحده، ولو صلاحية درايف مش ممنوحة بنرجع رسالة واضحة. */
+var DOC_FOLDER_PREFIX = 'مستندات المكتب — ';
+
+function docsFolderId_(site) {
+  var meta = docGet(site, 'docmeta', 'main') || {};
+  if (meta.folderId) {
+    try { DriveApp.getFolderById(meta.folderId); return meta.folderId; } catch (e) {}
+  }
+  var name = DOC_FOLDER_PREFIX + String(site).slice(0, 60);
+  var it = DriveApp.getFoldersByName(name);
+  var folder = it.hasNext() ? it.next() : DriveApp.createFolder(name);
+  meta.folderId = folder.getId();
+  meta.createdAt = meta.createdAt || now_();
+  docPut(site, 'docmeta', meta);
+  return meta.folderId;
+}
+
+function docsOf_(site, caseId) {
+  return docList(site, 'document').filter(function (d) {
+    return !caseId || String(d.caseId) === String(caseId);
+  }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); })
+    .map(function (d) {
+      return { id: d.id, caseId: d.caseId, name: d.name, mime: d.mime, size: d.size,
+               at: d.at, by: d.by, note: d.note || '' };
+    });
+}
+
+function docUpload_(site, body) {
+  var caseId = String(body.caseId || '').trim();
+  var name = String(body.name || '').trim();
+  var mime = String(body.mime || 'application/octet-stream').trim();
+  var data = String(body.data || '');
+  if (!caseId || !docGet(site, 'case', caseId)) return { ok: false, error: 'اختار القضية الأول.' };
+  if (!name) return { ok: false, error: 'اسم الملف مطلوب.' };
+  if (!data) return { ok: false, error: 'الملف فاضي أو مش مقروء.' };
+  var bytes;
+  try { bytes = Utilities.base64Decode(data); } catch (e) { return { ok: false, error: 'الملف مش مقروء.' }; }
+  var size = bytes.length;
+  if (size > 10 * 1024 * 1024) return { ok: false, error: 'أقصى حجم للملف 10 ميجا.' };
+  var id = nextId_('F');
+  try {
+    var folder = DriveApp.getFolderById(docsFolderId_(site));
+    var blob = Utilities.newBlob(bytes, mime, name);
+    var file = folder.createFile(blob);
+    var rec = {
+      id: id, caseId: caseId, name: name, mime: mime, size: size,
+      driveId: file.getId(), at: now_(), by: String(body.by || ''), note: String(body.note || '')
+    };
+    docPut(site, 'document', rec);
+    return { ok: true, document: { id: rec.id, caseId: rec.caseId, name: rec.name, mime: rec.mime, size: rec.size, at: rec.at, by: rec.by, note: rec.note } };
+  } catch (err) {
+    return {
+      ok: false, needsPerm: true,
+      error: 'رفع المستندات محتاج صلاحية درايف من جوجل. ' + String((err && err.message) || err)
+    };
+  }
+}
+
+function docDownload_(site, body) {
+  var rec = docGet(site, 'document', body.id);
+  if (!rec) return { ok: false, error: 'المستند مش موجود.' };
+  try {
+    var file = DriveApp.getFileById(rec.driveId);
+    var blob = file.getBlob();
+    return { ok: true, name: rec.name, mime: rec.mime, data: Utilities.base64Encode(blob.getBytes()) };
+  } catch (err) {
+    return { ok: false, needsPerm: true, error: 'تنزيل المستند محتاج صلاحية درايف من جوجل. ' + String((err && err.message) || err) };
+  }
+}
+
+function docDelete_(site, body) {
+  var rec = docGet(site, 'document', body.id);
+  if (!rec) return { ok: false, error: 'المستند مش موجود.' };
+  try { DriveApp.getFileById(rec.driveId).setTrashed(true); } catch (e) {}
+  docDelete(site, 'document', body.id);
+  return { ok: true };
+}
+
 /* ---------- المواعيد القانونية (آجال الاستئناف والطعن والتسليم) ----------
    ميعاد بيتسجل بتاريخ، وبيتبع قضية أو يكون ميعاد للمكتب، وبيتقفل لما يخلص.
    بيظهر في الأجندة وفي الطباعة وفي ملخص الإيميل الصباحي. */
@@ -643,6 +724,7 @@ function fullList_(site) {
   base.cases = docList(site, 'case');
   base.hearings = docList(site, 'hearing');
   base.deadlines = docList(site, 'deadline');
+  base.documents = docsOf_(site, '');
   base.clients = clients_(site);
   base.staff = staffList_(site);
   base.reqAssign = reqAssignMap_(site);
@@ -929,6 +1011,9 @@ function admin_(body) {
     docList(site, 'deadline').forEach(function (d) {
       if (String(d.caseId) === String(body.id)) docDelete(site, 'deadline', d.id);
     });
+    docList(site, 'document').forEach(function (f) {
+      if (String(f.caseId) === String(body.id)) docDelete_(site, { id: f.id });
+    });
     return fullList_(site);
   }
   if (op === 'saveHearing') {
@@ -938,6 +1023,20 @@ function admin_(body) {
   if (op === 'deleteHearing') {
     docDelete(site, 'hearing', body.id);
     return fullList_(site);
+  }
+
+  /* مستندات القضايا */
+  if (op === 'docUpload') {
+    var resUp = docUpload_(site, body);
+    if (!resUp.ok) return resUp;
+    var outUp = fullList_(site);
+    outUp.document = resUp.document;
+    return outUp;
+  }
+  if (op === 'docDownload') return docDownload_(site, body);
+  if (op === 'docDelete') {
+    var resDD = docDelete_(site, body);
+    return resDD.ok ? fullList_(site) : resDD;
   }
 
   /* المواعيد القانونية */
@@ -1253,7 +1352,16 @@ function staffWork_(site, s) {
     return copy;
   }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
 
-  return { cases: mine, hearings: loose, requests: requests, team: team, deadlines: deadlines };
+  /* مستندات القضايا المسندة له: بيانات الملف بس، والتنزيل بيتم بصلاحية */
+  var docs = docList(site, 'document').filter(function (d) {
+    var c = byId[String(d.caseId)];
+    return !!c && String(c.assignedTo || '') === me;
+  }).map(function (d) {
+    return { id: d.id, caseId: d.caseId, name: d.name, mime: d.mime, size: d.size, at: d.at,
+             caseTitle: (byId[String(d.caseId)] || {}).title || '' };
+  }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+
+  return { cases: mine, hearings: loose, requests: requests, team: team, deadlines: deadlines, documents: docs };
 }
 
 function staffData_(site, token) {
@@ -1264,7 +1372,7 @@ function staffData_(site, token) {
     ok: true,
     me: { id: s.id, name: s.name, role: s.role, canAssign: !!s.canAssign },
     cases: work.cases, hearings: work.hearings, requests: work.requests, team: work.team,
-    deadlines: work.deadlines || []
+    deadlines: work.deadlines || [], documents: work.documents || []
   };
 }
 
@@ -1313,6 +1421,15 @@ function staffAdd_(site, token, body) {
       dbUpdate(site, num, { status: newStatus });
       staffLog_(site, s, 'status', 'غيّر حالة الطلب ' + num + ' إلى «' + newStatus + '»', num);
       return { ok: true };
+    }
+    if (op === 'docDownload') {
+      var drec = docGet(site, 'document', body.id);
+      if (!drec) return { ok: false, error: 'المستند مش موجود.' };
+      var dcase = docGet(site, 'case', drec.caseId);
+      if (!dcase || String(dcase.assignedTo || '') !== me) return { ok: false, error: 'المستند ده مش على قضية مسندة لك.' };
+      var dres = docDownload_(site, { id: drec.id });
+      if (dres.ok) staffLog_(site, s, 'document', 'نزّل المستند «' + String(drec.name || '') + '»', String(drec.id));
+      return dres;
     }
     if (op === 'deadlineDone') {
       var dl = docGet(site, 'deadline', body.id);
