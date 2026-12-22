@@ -618,6 +618,7 @@ function fullList_(site) {
   base.reqAssign = reqAssignMap_(site);
   base.reminder = reminderCfg_(site);
   base.reminderTrigger = reminderTriggerExists_();
+  base.staffActivity = staffActivity_(site, 200);
   base.notify = notifyPublic_(site);
   base.events = eventsList_(site, 30);
   var money = accountsAll_(site);
@@ -1129,6 +1130,24 @@ function effectiveHearingOwner_(h, caseDoc) {
   return caseDoc ? String(caseDoc.assignedTo || '') : '';
 }
 
+/* سجل نشاط الفريق: بيتكتب وقت الحدث نفسه، مرة واحدة، ومفيش أي تقدير */
+function staffLog_(site, s, type, text, ref) {
+  var entry = {
+    id: 'L-' + new Date().getTime() + '-' + Math.floor(Math.random() * 900 + 100),
+    staffId: String(s.id), staffName: String(s.name || ''),
+    type: String(type || ''), text: String(text || ''), ref: String(ref || ''), at: now_()
+  };
+  docPut(site, 'stafflog', entry);
+  return entry;
+}
+
+function staffActivity_(site, limit) {
+  var list = docList(site, 'stafflog').sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+  return list.slice(0, limit || 200).map(function (e) {
+    return { id: e.id, staffId: e.staffId, staffName: e.staffName, type: e.type, text: e.text, ref: e.ref, at: e.at };
+  });
+}
+
 function staffWork_(site, s) {
   var me = String(s.id);
   var cases = docList(site, 'case');
@@ -1199,6 +1218,7 @@ function staffAdd_(site, token, body) {
       c.log.push({ at: now_(), by: s.name || me, staffId: me, text: text });
       c.updatedAt = now_();
       docPut(site, 'case', c);
+      staffLog_(site, s, 'note', 'أضاف ملاحظة على قضية «' + String(c.title || '') + '»: ' + text.slice(0, 90), String(c.id));
       return { ok: true, note: c.log[c.log.length - 1] };
     }
     if (op === 'hearing') {
@@ -1213,6 +1233,7 @@ function staffAdd_(site, token, body) {
       };
       if (!doc.date) return { ok: false, error: 'لازم تاريخ الجلسة.' };
       docPut(site, 'hearing', doc);
+      staffLog_(site, s, 'hearing', 'أضاف جلسة ' + doc.date + (doc.time ? ' الساعة ' + doc.time : '') + ' على قضية «' + String(c2.title || '') + '»', String(doc.id));
       return { ok: true, hearing: doc };
     }
     if (op === 'status') {
@@ -1220,7 +1241,9 @@ function staffAdd_(site, token, body) {
       var num = String(body.number || '').toUpperCase();
       if (String(reqMap[num] || '') !== me) return { ok: false, error: 'الطلب ده مش مسند لك.' };
       if (!dbFind(site, num)) return { ok: false, error: 'الطلب مش موجود.' };
-      dbUpdate(site, num, { status: String(body.status || 'جديد') });
+      var newStatus = String(body.status || 'جديد');
+      dbUpdate(site, num, { status: newStatus });
+      staffLog_(site, s, 'status', 'غيّر حالة الطلب ' + num + ' إلى «' + newStatus + '»', num);
       return { ok: true };
     }
     if (op === 'assign') {
@@ -1232,6 +1255,8 @@ function staffAdd_(site, token, body) {
         var c3 = docGet(site, 'case', body.id);
         if (!c3 || String(c3.assignedTo || '') !== me) return { ok: false, error: 'القضية دي مش مسندة لك.' };
         c3.assignedTo = target; c3.updatedAt = now_(); docPut(site, 'case', c3);
+        var toName = target ? (staffById_(site, target) || {}).name || '' : 'المكتب';
+        staffLog_(site, s, 'assign', 'أسند قضية «' + String(c3.title || '') + '» إلى ' + toName, String(c3.id));
         return { ok: true };
       }
       if (kind === 'hearing') {

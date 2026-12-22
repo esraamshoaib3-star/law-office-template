@@ -27,7 +27,7 @@
   };
   var STATUSES = (window.SYSTEM && SYSTEM.statuses) || ["جديد", "قيد المراجعة", "محدد له ميعاد", "مكتمل"];
 
-  var state = { code: "", token: "", ownerLogin: "", requests: [], appointments: [], cases: [], hearings: [], clients: [], accounts: [], staff: [], reqAssign: {}, reminder: null, reminderTrigger: null, notify: null, events: [], totals: { fee: 0, paid: 0, balance: 0 }, q: "", filter: "all" };
+  var state = { code: "", token: "", ownerLogin: "", staffActivity: [], requests: [], appointments: [], cases: [], hearings: [], clients: [], accounts: [], staff: [], reqAssign: {}, reminder: null, reminderTrigger: null, notify: null, events: [], totals: { fee: 0, paid: 0, balance: 0 }, q: "", filter: "all" };
 
   function pillClass(status) {
     return { "جديد": "pill-new", "قيد المراجعة": "pill-review", "محدد له ميعاد": "pill-booked", "مكتمل": "pill-done" }[status] || "pill-none";
@@ -64,6 +64,7 @@
       state.clients = res.clients || [];
       state.accounts = res.accounts || [];
       state.staff = res.staff || [];
+      state.staffActivity = res.staffActivity || [];
       state.reqAssign = res.reqAssign || {};
       state.reminder = res.reminder || null;
       state.reminderTrigger = res.reminderTrigger;
@@ -253,6 +254,11 @@
     });
   }
 
+  function lastActivityOf(id) {
+    var list = (state.staffActivity || []).filter(function (a) { return String(a.staffId) === String(id); });
+    return list.length ? list[0] : null;
+  }
+
   function renderTeam() {
     if (!$("teamBody")) return;
     var list = state.staff || [];
@@ -264,13 +270,29 @@
         '<td data-label="الدور">' + roleLabel(s2.role) + (s2.canAssign ? ' <span class="pill pill-none">يسند</span>' : '') + '</td>' +
         '<td data-label="كلمة السر">' + (s2.hasPassword ? '<span class="pill pill-ok">مفعّلة</span>' : '<span class="pill pill-wait">مش متحددة</span>') + '</td>' +
         '<td data-label="الملف المسند">' + assignedCount(s2.id) + '</td>' +
+        '<td data-label="آخر نشاط">' + (function () {
+          var la = lastActivityOf(s2.id);
+          return la ? '<span class="small muted" dir="ltr">' + esc(la.at) + '</span><br><span class="small">' + esc(la.text.slice(0, 70)) + '</span>'
+                    : '<span class="small muted">مفيش نشاط مسجل</span>';
+        })() + '</td>' +
         '<td data-label="الحالة">' + (s2.active ? '<span class="pill pill-ok">شغال</span>' : '<span class="pill pill-none">موقوف</span>') + '</td>' +
         '<td data-label="إجراء"><div class="row-actions">' +
         '<button class="btn-mini" data-act="stedit" data-staff="' + esc(s2.id) + '" type="button">تعديل</button>' +
         '<button class="btn-mini" data-act="stpw" data-staff="' + esc(s2.id) + '" type="button">كلمة السر</button>' +
         '<button class="btn-mini danger" data-act="stdel" data-staff="' + esc(s2.id) + '" type="button">حذف</button>' +
         '</div></td></tr>';
-    }).join("") : '<tr><td colspan="7"><div class="empty">مفيش حسابات للفريق لسه. اضغط «محامي أو مساعد جديد».</div></td></tr>';
+    }).join("") : '<tr><td colspan="8"><div class="empty">مفيش حسابات للفريق لسه. اضغط «محامي أو مساعد جديد».</div></td></tr>';
+    renderActivity();
+  }
+
+  function renderActivity() {
+    if (!$("activityBody")) return;
+    var list = (state.staffActivity || []).slice(0, 60);
+    $("activityBody").innerHTML = list.length ? list.map(function (a) {
+      return '<tr><td data-label="الوقت" dir="ltr"><span class="small">' + esc(a.at) + '</span></td>' +
+        '<td data-label="مين" class="client"><b>' + esc(a.staffName || '') + '</b></td>' +
+        '<td data-label="عمل إيه">' + esc(a.text || '') + '</td></tr>';
+    }).join("") : '<tr><td colspan="3"><div class="empty">مفيش نشاط مسجل لسه. أي ملاحظة أو جلسة أو تغيير حالة من الفريق بيظهر هنا.</div></td></tr>';
   }
 
   function renderAssign() {
@@ -737,6 +759,7 @@
       state.hearings = res.hearings || state.hearings;
       state.clients = res.clients || state.clients;
       state.staff = res.staff || state.staff;
+      state.staffActivity = res.staffActivity || state.staffActivity;
       state.reqAssign = res.reqAssign || state.reqAssign;
       render();
       var msg = okMsg || "";

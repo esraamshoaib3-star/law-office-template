@@ -7,7 +7,7 @@
 <meta name="description" content="حسابات المحامين والمساعدين وإسناد الملفات.">
 <meta name="theme-color" content="#0d1b31">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="product.css?v=8c14d9e72">
+<link rel="stylesheet" href="product.css?v=6f2b90d14">
 </head>
 <body class="p-app">
 <div class="gate-wrap" id="gate">
@@ -93,14 +93,27 @@
           <div class="tbl-wrap">
             <table class="tbl">
               <thead>
-                <tr><th>الاسم</th><th>الموبايل</th><th>الدور</th><th>كلمة السر</th><th>الملف المسند</th><th>الحالة</th><th>إجراء</th></tr>
+                <tr><th>الاسم</th><th>الموبايل</th><th>الدور</th><th>كلمة السر</th><th>الملف المسند</th><th>آخر نشاط</th><th>الحالة</th><th>إجراء</th></tr>
               </thead>
               <tbody id="teamBody"></tbody>
             </table>
           </div>
         </div>
 
-        <div class="panel" id="assignPanel">
+        <div class="panel" id="activityPanel">
+          <div class="panel-head">
+            <h2>آخر نشاط الفريق</h2>
+            <span class="small muted">اللي اتعمل فعلاً واتسجل وقت حصوله، الأحدث الأول</span>
+          </div>
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead><tr><th>الوقت</th><th>مين</th><th>عمل إيه</th></tr></thead>
+              <tbody id="activityBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+<div class="panel" id="assignPanel">
           <div class="panel-head">
             <h2>الإسناد الحالي</h2>
             <span class="small muted">مين مسؤول عن إيه — بيتغيّر من صفحة القضية أو الطلب</span>
@@ -269,6 +282,6 @@
   <div class="toast" id="toast"></div>
 
 <script src="system.js?v=71b4e0c92"></script>
-<script src="dash.js?v=5d0a71c38"></script>
+<script src="dash.js?v=b03e5c791"></script>
 </body>
 </html>

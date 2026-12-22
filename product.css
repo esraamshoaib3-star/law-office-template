@@ -354,3 +354,13 @@ table.tbl{width:100%;border-collapse:collapse;min-width:820px}
   .page-actions{order:3;width:100%;margin:2px 0 0}
   .page-actions .p-btn{flex:1;justify-content:center}
 }
+
+/* ---------- مداخل الدخول في الصفحة الرئيسية ---------- */
+.portal-strip-actions{display:flex;flex-direction:column;align-items:stretch;gap:8px;flex:none;min-width:250px}
+.portal-strip-btn-alt{background:#fff;border:1px solid var(--navy);color:var(--navy)}
+.portal-strip-owner{text-align:center;font-size:.78rem;color:#6b5a33;text-decoration:underline}
+.hero-staff-link{display:none}
+@media(max-width:720px){
+  .portal-strip-actions{min-width:0;width:100%}
+  .hero-staff-link{display:inline-block;margin-top:10px;font-size:.8rem;color:#c9d3e2;text-decoration:underline}
+}
