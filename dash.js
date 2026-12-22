@@ -12,7 +12,7 @@
   };
   var STATUSES = (window.SYSTEM && SYSTEM.statuses) || ["جديد", "قيد المراجعة", "محدد له ميعاد", "مكتمل"];
 
-  var state = { code: "", requests: [], appointments: [], q: "", filter: "all" };
+  var state = { code: "", requests: [], appointments: [], cases: [], hearings: [], clients: [], q: "", filter: "all" };
 
   function pillClass(status) {
     return { "جديد": "pill-new", "قيد المراجعة": "pill-review", "محدد له ميعاد": "pill-booked", "مكتمل": "pill-done" }[status] || "pill-none";
@@ -36,6 +36,9 @@
       if (!res || !res.ok) return res;
       state.requests = res.requests || [];
       state.appointments = res.appointments || [];
+      state.cases = res.cases || [];
+      state.hearings = res.hearings || [];
+      state.clients = res.clients || [];
       render();
       return res;
     });
@@ -61,13 +64,17 @@
       kpi("إجمالي الطلبات", rs.length, "كل الطلبات المسجلة") +
       kpi("جديد", counts["جديد"] || 0, "محتاج مراجعة") +
       kpi("محدد له ميعاد", counts["محدد له ميعاد"] || 0, "عليه موعد") +
-      kpi("بانتظار تأكيد التحويل", waiting, "دفع محتاج تأكيد");
+      kpi("بانتظار تأكيد التحويل", waiting, "دفع محتاج تأكيد") +
+      kpi("جلسات قادمة", upcomingHearings(), nextHearingLabel());
 
     var rows = filtered().map(rowHTML).join("");
     $("reqBody").innerHTML = rows || '<tr><td colspan="7"><div class="empty">مفيش طلبات مطابقة.</div></td></tr>';
     $("reqCount").textContent = filtered().length + " من " + rs.length;
 
     renderAgenda();
+    renderClients();
+    renderCases();
+    renderCourt();
     $("lastSync").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
   }
 
@@ -94,6 +101,223 @@
       "</tr>";
   }
 
+
+  /* ---------- تواريخ وجلسات ---------- */
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+  function dayDiff(dateStr) {
+    if (!dateStr) return null;
+    var a = new Date(String(dateStr) + "T00:00:00");
+    var b = new Date(todayStr() + "T00:00:00");
+    if (isNaN(a.getTime())) return null;
+    return Math.round((a.getTime() - b.getTime()) / 86400000);
+  }
+  function dayLabel(dateStr) {
+    var n = dayDiff(dateStr);
+    if (n === null) return "";
+    if (n === 0) return "النهاردة";
+    if (n === 1) return "بكرة";
+    if (n > 1) return "بعد " + n + " يوم";
+    if (n === -1) return "امبارح";
+    return "فاتت من " + Math.abs(n) + " يوم";
+  }
+  function byDate(a, b) { return String(a.date + " " + (a.time || "")).localeCompare(String(b.date + " " + (b.time || ""))); }
+  function caseById(id) {
+    return (state.cases || []).filter(function (c) { return String(c.id) === String(id); })[0];
+  }
+  function hearingsOf(id) {
+    return (state.hearings || []).filter(function (h) { return String(h.caseId) === String(id); }).sort(byDate);
+  }
+  function upcomingHearings() {
+    var t = todayStr();
+    return (state.hearings || []).filter(function (h) { return String(h.date) >= t; }).length;
+  }
+  function nextHearingLabel() {
+    var t = todayStr();
+    var list = (state.hearings || []).filter(function (h) { return String(h.date) >= t; }).sort(byDate);
+    if (!list.length) return "مفيش جلسات مسجلة";
+    return dayLabel(list[0].date) + " · " + list[0].date;
+  }
+  function waNumber(phone) {
+    var d = String(phone || "").replace(/[^\d]/g, "");
+    if (d.indexOf("0020") === 0) d = d.slice(4);
+    if (d.indexOf("20") === 0 && d.length > 10) return d;
+    if (d.charAt(0) === "0") return "20" + d.slice(1);
+    return d;
+  }
+  function waReminder(h, c) {
+    var text = "تذكير بجلسة يوم " + h.date + (h.time ? " الساعة " + h.time : "") +
+      (h.court || (c && c.court) ? " في " + (h.court || c.court) : "") +
+      (h.caseNo || (c && c.caseNo) ? "، قضية رقم " + (h.caseNo || c.caseNo) : "") +
+      (c && c.title ? " (" + c.title + ")" : "") +
+      ". مكتب المحاماة والاستشارات القانونية.";
+    return "https://wa.me/" + waNumber(c ? c.phone : "") + "?text=" + encodeURIComponent(text);
+  }
+
+  /* ---------- الموكلون ---------- */
+  function renderClients() {
+    var list = state.clients || [];
+    if ($("clientsCount")) $("clientsCount").textContent = list.length + " موكل";
+    if (!$("clientsBody")) return;
+    $("clientsBody").innerHTML = list.length ? list.map(function (c) {
+      return '<tr data-phone="' + esc(c.phone) + '">' +
+        '<td class="client"><b>' + esc(c.name || "بدون اسم") + '</b></td>' +
+        '<td dir="ltr">' + esc(c.phone) + '</td>' +
+        '<td>' + (c.cases || 0) + '</td>' +
+        '<td>' + (c.requests || 0) + '</td>' +
+        '<td>' + (c.hasPassword ? '<span class="pill pill-ok">مفعّلة</span>' : '<span class="pill pill-none">مقفولة</span>') +
+        (c.nextHearing ? '<br><span class="small muted">أقرب جلسة ' + esc(c.nextHearing) + '</span>' : '') + '</td>' +
+        '<td><button class="btn-mini" data-act="pw" data-phone="' + esc(c.phone) + '" type="button">' +
+        (c.hasPassword ? "تغيير كلمة السر" : "كلمة سر") + '</button></td>' +
+        '</tr>';
+    }).join("") : '<tr><td colspan="6"><div class="empty">مفيش موكلين لسه. أول طلب أو قضية بيضيفوا العميل هنا.</div></td></tr>';
+  }
+
+  /* ---------- القضايا ---------- */
+  function renderCases() {
+    if (!$("casesBody")) return;
+    var list = (state.cases || []).slice().sort(function (a, b) { return String(b.updatedAt).localeCompare(String(a.updatedAt)); });
+    $("casesBody").innerHTML = list.length ? list.map(function (c) {
+      var hs = hearingsOf(c.id);
+      var next = hs.filter(function (h) { return dayDiff(h.date) >= 0; })[0];
+      return '<tr data-case="' + esc(c.id) + '">' +
+        '<td><b>' + esc(c.title) + '</b><br><span class="small muted">' + esc(c.type || "") + '</span></td>' +
+        '<td class="client"><b>' + esc(c.name || "") + '</b><small dir="ltr">' + esc(c.phone) + '</small></td>' +
+        '<td>' + esc(c.court || "غير محدد") + '</td>' +
+        '<td dir="ltr">' + esc(c.caseNo || "غير محدد") + '</td>' +
+        '<td>' + esc(c.status || "") + '</td>' +
+        '<td>' + hs.length + (next ? '<br><span class="small muted">' + esc(next.date + " " + (next.time || "")) + '</span>' : "") + '</td>' +
+        '<td><div class="row-actions">' +
+        '<button class="btn-mini" data-act="hnew" data-case="' + esc(c.id) + '" type="button">جلسة</button>' +
+        '<button class="btn-mini" data-act="cedit" data-case="' + esc(c.id) + '" type="button">تعديل</button>' +
+        '<button class="btn-mini danger" data-act="cdel" data-case="' + esc(c.id) + '" type="button">حذف</button>' +
+        '</div></td></tr>';
+    }).join("") : '<tr><td colspan="7"><div class="empty">مفيش قضايا مسجلة. اضغطي «قضية جديدة».</div></td></tr>';
+  }
+
+  /* ---------- الأجندة القضائية ---------- */
+  function renderCourt() {
+    if (!$("courtAgenda")) return;
+    var list = (state.hearings || []).slice().sort(byDate);
+    if (!list.length) {
+      $("courtAgenda").innerHTML = '<div class="empty">مفيش جلسات مسجلة. اضغطي «جلسة جديدة».</div>';
+      return;
+    }
+    var t = todayStr();
+    var nextH = list.filter(function (h) { return String(h.date) >= t; })[0] || {};
+    var byDay = {};
+    list.forEach(function (h) { (byDay[h.date] = byDay[h.date] || []).push(h); });
+    $("courtAgenda").innerHTML = Object.keys(byDay).sort().map(function (day) {
+      var items = byDay[day].map(function (h) {
+        var c = caseById(h.caseId) || {};
+        var isNext = String(h.id) === String(nextH.id);
+        return '<div class="ag-item court' + (isNext ? " next" : "") + '">' +
+          '<time dir="ltr">' + esc(h.time || "") + '</time>' +
+          '<span><b>' + esc(c.title || "قضية") + '</b><br><span class="small muted">' +
+          esc(h.court || c.court || "") + (h.caseNo || c.caseNo ? " · " + esc(h.caseNo || c.caseNo) : "") +
+          ' · ' + esc(c.name || "") + '</span></span>' +
+          '<span class="small muted">' + esc(h.type || "جلسة") + (h.note ? " · " + esc(h.note) : "") + '</span>' +
+          '<span class="sp">' + (isNext ? '<span class="pill pill-booked">الجلسة الجاية</span> ' : "") +
+          '<a class="btn-mini" href="' + waReminder(h, c) + '" target="_blank" rel="noopener">تذكير واتساب</a> ' +
+          '<button class="btn-mini" data-act="hedit" data-h="' + esc(h.id) + '" type="button">تعديل</button> ' +
+          '<button class="btn-mini danger" data-act="hdel" data-h="' + esc(h.id) + '" type="button">حذف</button></span>' +
+          '</div>';
+      }).join("");
+      return '<div class="ag-day"><h4>' + esc(day) + ' <span class="small muted">(' + esc(dayLabel(day)) + ')</span></h4>' + items + '</div>';
+    }).join("");
+  }
+
+  /* ---------- نوافذ القضايا والجلسات وكلمة السر ---------- */
+  var editingCase = "", editingHearing = "", pwPhone = "";
+
+  function openCase(id) {
+    var c = id ? (caseById(id) || {}) : {};
+    editingCase = id || "";
+    $("caseModalTitle").textContent = id ? "تعديل القضية" : "قضية جديدة";
+    $("caseSubject").value = c.title || "";
+    $("casePhone").value = c.phone || "";
+    $("caseName").value = c.name || "";
+    $("caseCourt").value = c.court || "";
+    $("caseNo").value = c.caseNo || "";
+    $("caseType").value = c.type || "";
+    $("caseStatus").value = c.status || "قيد النظر";
+    $("caseNote").value = c.note || "";
+    $("caseModal").hidden = false;
+    $("caseSubject").focus();
+  }
+  function closeCase() { $("caseModal").hidden = true; editingCase = ""; }
+  function saveCase() {
+    var body = {
+      code: state.code, op: "saveCase", id: editingCase,
+      title: $("caseSubject").value.trim(), phone: $("casePhone").value.trim(),
+      name: $("caseName").value.trim(), court: $("caseCourt").value.trim(),
+      caseNo: $("caseNo").value.trim(), type: $("caseType").value.trim(),
+      status: $("caseStatus").value, note: $("caseNote").value.trim()
+    };
+    if (!body.title || !body.phone) { toast("اكتب موضوع القضية وموبايل العميل."); return; }
+    closeCase();
+    refreshAfter(Store.admin(body));
+  }
+
+  function fillCaseSelect(selected) {
+    var sel = $("hCase");
+    if (!sel) return;
+    sel.innerHTML = (state.cases || []).map(function (c) {
+      return '<option value="' + esc(c.id) + '">' + esc(c.title + " · " + (c.name || c.phone)) + '</option>';
+    }).join("");
+    if (selected) sel.value = selected;
+  }
+  function openHearing(id, caseId) {
+    if (!(state.cases || []).length) { toast("اعملي قضية الأول."); return; }
+    var h = id ? ((state.hearings || []).filter(function (x) { return String(x.id) === String(id); })[0] || {}) : {};
+    editingHearing = id || "";
+    $("hearingModalTitle").textContent = id ? "تعديل الجلسة" : "جلسة جديدة";
+    fillCaseSelect(h.caseId || caseId);
+    var c = caseById(h.caseId || caseId) || {};
+    $("hDate").value = h.date || todayStr();
+    $("hTime").value = h.time || "";
+    $("hCourt").value = h.court || c.court || "";
+    $("hNo").value = h.caseNo || c.caseNo || "";
+    $("hType").value = h.type || "مرافعة";
+    $("hNote").value = h.note || "";
+    $("hearingModal").hidden = false;
+  }
+  function closeHearing() { $("hearingModal").hidden = true; editingHearing = ""; }
+  function saveHearing() {
+    var caseId = $("hCase").value;
+    var c = caseById(caseId) || {};
+    var body = {
+      code: state.code, op: "saveHearing", id: editingHearing, caseId: caseId,
+      date: $("hDate").value, time: $("hTime").value,
+      court: $("hCourt").value.trim() || c.court || "",
+      caseNo: $("hNo").value.trim() || c.caseNo || "",
+      type: $("hType").value.trim(), note: $("hNote").value.trim()
+    };
+    if (!body.caseId || !body.date) { toast("اختاري القضية والتاريخ."); return; }
+    closeHearing();
+    refreshAfter(Store.admin(body));
+  }
+
+  function openPw(phone) {
+    var c = (state.clients || []).filter(function (x) { return String(x.phone) === String(phone); })[0] || {};
+    pwPhone = phone;
+    $("pwWho").textContent = (c.name ? c.name + " · " : "") + phone;
+    $("pwValue").value = "";
+    $("pwModal").hidden = false;
+    $("pwValue").focus();
+  }
+  function closePw() { $("pwModal").hidden = true; pwPhone = ""; if ($("pwValue")) $("pwValue").value = ""; }
+  function savePw() {
+    var v = $("pwValue").value.trim();
+    if (v.length < 6) { toast("كلمة السر لازم 6 حروف أو أرقام على الأقل."); return; }
+    var phone = pwPhone;
+    closePw();
+    refreshAfter(Store.admin({ code: state.code, op: "setClientPassword", phone: phone, password: v }));
+  }
+
   function renderAgenda() {
     var list = (state.appointments || []).slice().sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
     if (!list.length) {
@@ -118,9 +342,28 @@
     $("agenda").innerHTML = html;
   }
 
-  var pendingDelete = "";
+  var pendingDelete = "", pendingKind = "request", pendingId = "";
+
+  function askDeleteCase(id) {
+    var c = caseById(id) || {};
+    if (!c.id) return;
+    pendingKind = "case"; pendingId = id;
+    $("delNum").textContent = c.caseNo || c.title || id;
+    $("delName").textContent = c.name || "";
+    $("delModal").hidden = false;
+  }
+
+  function askDeleteHearing(id) {
+    var h = (state.hearings || []).filter(function (x) { return String(x.id) === String(id); })[0] || {};
+    var c = caseById(h.caseId) || {};
+    pendingKind = "hearing"; pendingId = id;
+    $("delNum").textContent = (h.date || "") + " " + (h.time || "");
+    $("delName").textContent = c.title || "";
+    $("delModal").hidden = false;
+  }
 
   function askDelete(num) {
+    pendingKind = "request"; pendingId = num;
     var modal = $("delModal");
     if (!modal) return;
     var req = state.requests.filter(function (r) { return r.number === num; })[0] || {};
@@ -143,6 +386,9 @@
       if (!res || !res.ok) { toast((res && res.error) || "مش قادرين نحفظ التعديل."); return; }
       state.requests = res.requests || state.requests;
       state.appointments = res.appointments || state.appointments;
+      state.cases = res.cases || state.cases;
+      state.hearings = res.hearings || state.hearings;
+      state.clients = res.clients || state.clients;
       render();
       toast("اتحفظ التعديل.");
     });
@@ -184,9 +430,12 @@
     if ($("delYes")) {
       $("delYes").addEventListener("click", function () {
         var num = pendingDelete;
-        if (!num) return;
+        var kind = pendingKind, id = pendingId;
+        if (kind === "request" && !num) return;
         closeDelete();
-        refreshAfter(Store.admin({ code: state.code, op: "deleteRequest", number: num }));
+        if (kind === "case") refreshAfter(Store.admin({ code: state.code, op: "deleteCase", id: id }));
+        else if (kind === "hearing") refreshAfter(Store.admin({ code: state.code, op: "deleteHearing", id: id }));
+        else refreshAfter(Store.admin({ code: state.code, op: "deleteRequest", number: num }));
       });
     }
     if ($("delNo")) $("delNo").addEventListener("click", closeDelete);
@@ -197,6 +446,38 @@
     }
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && $("delModal") && !$("delModal").hidden) closeDelete();
+    });
+
+    /* قضايا، جلسات، كلمة سر، تبويبات */
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-act],[data-ctab]") : null;
+      if (!b) return;
+      var act = b.getAttribute("data-act");
+      if (b.getAttribute("data-ctab")) {
+        var tab = b.getAttribute("data-ctab");
+        Array.prototype.forEach.call(document.querySelectorAll("[data-ctab]"), function (x) { x.classList.toggle("on", x === b); });
+        if ($("clientsWrap")) $("clientsWrap").style.display = tab === "clients" ? "" : "none";
+        if ($("casesWrap")) $("casesWrap").style.display = tab === "cases" ? "" : "none";
+        return;
+      }
+      if (act === "pw") openPw(b.getAttribute("data-phone"));
+      else if (act === "cedit") openCase(b.getAttribute("data-case"));
+      else if (act === "cdel") askDeleteCase(b.getAttribute("data-case"));
+      else if (act === "hnew") openHearing("", b.getAttribute("data-case"));
+      else if (act === "hedit") openHearing(b.getAttribute("data-h"));
+      else if (act === "hdel") askDeleteHearing(b.getAttribute("data-h"));
+    });
+    if ($("newCaseBtn")) $("newCaseBtn").addEventListener("click", function () { openCase(""); });
+    if ($("newHearingBtn")) $("newHearingBtn").addEventListener("click", function () { openHearing(""); });
+    if ($("caseSave")) $("caseSave").addEventListener("click", saveCase);
+    if ($("caseCancel")) $("caseCancel").addEventListener("click", closeCase);
+    if ($("hSave")) $("hSave").addEventListener("click", saveHearing);
+    if ($("hCancel")) $("hCancel").addEventListener("click", closeHearing);
+    if ($("pwSave")) $("pwSave").addEventListener("click", savePw);
+    if ($("pwCancel")) $("pwCancel").addEventListener("click", closePw);
+    ["caseModal", "hearingModal", "pwModal"].forEach(function (id) {
+      var m = $(id);
+      if (m) m.addEventListener("click", function (e) { if (e.target === m) m.hidden = true; });
     });
 
     $("logoutBtn").addEventListener("click", function () {

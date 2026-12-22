@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بوابة العميل | مكتب المحاماة والاستشارات القانونية</title>
+<meta name="description" content="دخول العميل لمتابعة طلباته وقضاياه وجلساته.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#13233c">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<style>
+.portal-wrap{max-width:920px;margin:0 auto;padding:26px 18px 60px}
+.portal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.portal-head h1{font-size:1.3rem;margin:0}
+.portal-card{background:#fff;border:1px solid var(--line-2,#e6e0d3);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 8px 24px rgba(19,35,60,.05)}
+.portal-card h2{font-size:1rem;margin:0 0 12px}
+.next-hearing{background:#13233c;color:#fff;border-radius:14px;padding:18px;margin-bottom:16px}
+.next-hearing .label{color:#c9b071;font-size:.8rem;display:block;margin-bottom:6px}
+.next-hearing strong{font-size:1.05rem;display:block;margin-bottom:4px}
+.next-hearing .days{color:#f0d9a8;font-weight:600}
+.case{border:1px solid #e6e0d3;border-radius:12px;padding:14px;margin-bottom:12px}
+.case h3{margin:0 0 4px;font-size:.98rem}
+.case .meta{font-size:.82rem;color:#6b6b6b;margin-bottom:10px}
+.hear{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px dashed #e6e0d3;padding:9px 0;font-size:.88rem;flex-wrap:wrap}
+.hear:first-of-type{border-top:0}
+.hear .when{font-variant-numeric:tabular-nums}
+.badge{font-size:.72rem;font-weight:700;border-radius:999px;padding:3px 9px;background:#f1ece0;color:#6b5620}
+.badge.soon{background:#13233c;color:#fff}
+.req-row{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px dashed #e6e0d3;padding:10px 0;font-size:.88rem;flex-wrap:wrap}
+.req-row:first-of-type{border-top:0}
+.empty-note{color:#6b6b6b;font-size:.9rem}
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="wrap">
+      <a class="topbar-item topbar-phone" href="tel:+201000000000"><span>01000000000</span></a>
+      <span class="topbar-item topbar-addr"><span>شارع الجمهورية – القاهرة</span></span>
+    </div>
+  </div>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M7 21h10"/><path d="M5 7h14"/><path d="M5 7 2 14h6L5 7Z"/><path d="M19 7l-3 7h6l-3-7Z"/></svg></span>
+        <span>
+          <span class="brand-name">مكتب المحاماة</span>
+          <span class="brand-sub">بوابة العميل</span>
+        </span>
+      </a>
+      <nav class="nav" id="siteNav">
+        <a href="index.html">الرئيسية</a>
+        <a href="track.html">تتبع الطلب</a>
+        <a href="consultation.html">طلب استشارة</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="portal-wrap">
+    <section id="loginView">
+      <div class="portal-head"><h1>دخول العميل</h1></div>
+      <p class="small muted">ادخل برقم الموبايل اللي سجلت بيه، وكلمة السر اللي المكتب ادها لك. لو مش معاك كلمة سر، اتصل بالمكتب.</p>
+      <form class="form-card" id="portalLogin" novalidate>
+        <div class="field">
+          <label for="pPhone">رقم الموبايل</label>
+          <input class="input" type="tel" id="pPhone" dir="ltr" placeholder="01XXXXXXXXX" autocomplete="tel">
+        </div>
+        <div class="field">
+          <label for="pPass">كلمة السر</label>
+          <input class="input" type="password" id="pPass" autocomplete="current-password">
+        </div>
+        <button class="btn btn-navy btn-block" type="submit">دخول</button>
+        <div class="form-status" id="loginStatus"></div>
+      </form>
+      <div class="info-card" style="margin-top:16px">
+        <span class="label">ملاحظة</span>
+        <p class="small muted" style="margin:0">البوابة بتعرض طلباتك وقضاياك وجلساتك أنت بس. أي حد تاني بيدخل بحسابه مش بيشوف بياناتك.</p>
+      </div>
+    </section>
+
+    <section id="dataView" hidden>
+      <div class="portal-head">
+        <h1 id="hello">أهلاً</h1>
+        <button class="btn btn-outline btn-sm" id="logoutBtn" type="button">خروج</button>
+      </div>
+      <div id="nextHearing"></div>
+      <div class="portal-card">
+        <h2>طلباتي</h2>
+        <div id="reqList"></div>
+      </div>
+      <div class="portal-card">
+        <h2>قضاياي وجلساتها</h2>
+        <div id="caseList"></div>
+      </div>
+      <p class="small muted">المواعيد والجلسات بتتحدث من المكتب. لو حصل تغيير، المكتب بيكلمك.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-bottom">
+        <span>© <span id="year">2026</span> مكتب المحاماة والاستشارات القانونية</span>
+        <span>المحتوى المنشور للتوعية العامة ولا يُعد استشارة قانونية خاصة.</span>
+      </div>
+    </div>
+  </footer>
+
+<script src="system.js"></script>
+<script>
+(function () {
+  "use strict";
+  var TOKEN_KEY = "portal_token";
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+  var pad2 = function (n) { return (n < 10 ? "0" : "") + n; };
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+  function dayLabel(dateStr) {
+    if (!dateStr) return "";
+    var a = new Date(String(dateStr) + "T00:00:00");
+    var b = new Date(todayStr() + "T00:00:00");
+    if (isNaN(a.getTime())) return "";
+    var n = Math.round((a.getTime() - b.getTime()) / 86400000);
+    if (n === 0) return "النهاردة";
+    if (n === 1) return "بكرة";
+    if (n > 1) return "بعد " + n + " يوم";
+    if (n === -1) return "امبارح";
+    return "فاتت من " + Math.abs(n) + " يوم";
+  }
+  var STATUS_CLASS = { "جديد": "st-new", "قيد المراجعة": "st-review", "محدد له ميعاد": "st-booked", "مكتمل": "st-done" };
+
+  function statusMsg(msg, ok) {
+    var el = $("loginStatus");
+    if (!el) return;
+    el.className = "form-status show" + (ok ? " ok" : "");
+    el.textContent = msg || "";
+  }
+
+  function render(data) {
+    $("hello").textContent = "أهلاً " + (data.client && data.client.name ? data.client.name : "");
+    var hearings = [];
+    (data.cases || []).forEach(function (c) {
+      (c.hearings || []).forEach(function (h) { hearings.push({ h: h, c: c }); });
+    });
+    hearings.sort(function (a, b) {
+      return String(a.h.date + " " + (a.h.time || "")).localeCompare(String(b.h.date + " " + (b.h.time || "")));
+    });
+    var next = hearings.filter(function (x) { return String(x.h.date) >= todayStr(); })[0];
+
+    $("nextHearing").innerHTML = next
+      ? '<div class="next-hearing"><span class="label">الجلسة الجاية</span>' +
+        '<strong>' + esc(next.c.title) + '</strong>' +
+        '<div class="days">' + esc(next.h.date + (next.h.time ? " · " + next.h.time : "")) + ' · ' + esc(dayLabel(next.h.date)) + '</div>' +
+        '<div class="small" style="color:#c9d3e2;margin-top:6px">' + esc(next.h.court || next.c.court || "") +
+        (next.h.caseNo || next.c.caseNo ? " · قضية " + esc(next.h.caseNo || next.c.caseNo) : "") + '</div></div>'
+      : '<div class="portal-card"><h2>الجلسة الجاية</h2><p class="empty-note" style="margin:0">مفيش جلسات محددة حالياً.</p></div>';
+
+    $("reqList").innerHTML = (data.requests && data.requests.length)
+      ? data.requests.map(function (r) {
+          return '<div class="req-row"><span dir="ltr"><strong>' + esc(r.number) + '</strong></span>' +
+            '<span>' + esc(r.type) + '</span>' +
+            '<span><span class="status-pill ' + (STATUS_CLASS[r.status] || "st-new") + '">' + esc(r.status) + '</span></span>' +
+            '<span class="small muted">' + esc(r.createdAt) + '</span></div>';
+        }).join("")
+      : '<p class="empty-note" style="margin:0">مفيش طلبات مسجلة على رقمك.</p>';
+
+    $("caseList").innerHTML = (data.cases && data.cases.length)
+      ? data.cases.map(function (c) {
+          var rows = (c.hearings || []).map(function (h) {
+            var soon = String(h.date) >= todayStr();
+            return '<div class="hear"><span class="when" dir="ltr">' + esc(h.date + (h.time ? " · " + h.time : "")) + '</span>' +
+              '<span>' + esc(h.type || "جلسة") + (h.court ? " · " + esc(h.court) : "") + '</span>' +
+              '<span class="badge' + (soon ? " soon" : "") + '">' + esc(dayLabel(h.date)) + '</span></div>';
+          }).join("");
+          return '<div class="case"><h3>' + esc(c.title) + '</h3>' +
+            '<div class="meta">' + esc(c.court || "") + (c.caseNo ? " · قضية " + esc(c.caseNo) : "") + ' · ' + esc(c.status || "") + '</div>' +
+            (rows || '<div class="empty-note">مفيش جلسات مسجلة على القضية دي.</div>') + '</div>';
+        }).join("")
+      : '<p class="empty-note" style="margin:0">مفيش قضايا مسجلة على رقمك.</p>';
+  }
+
+  function loadData(token) {
+    Store.clientData(token).then(function (res) {
+      if (!res || !res.ok) {
+        try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+        $("dataView").hidden = true;
+        $("loginView").hidden = false;
+        statusMsg((res && res.error) || "ادخل تاني.", false);
+        return;
+      }
+      $("loginView").hidden = true;
+      $("dataView").hidden = false;
+      render(res);
+    });
+  }
+
+  $("portalLogin").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var phone = ($("pPhone").value || "").trim();
+    var pass = ($("pPass").value || "").trim();
+    if (!phone || !pass) { statusMsg("اكتب رقم الموبايل وكلمة السر.", false); return; }
+    var btn = $("portalLogin").querySelector("button[type=submit]");
+    if (btn) { btn.disabled = true; btn.textContent = "بندخل…"; }
+    statusMsg("", true);
+    Store.clientLogin(phone, pass).then(function (res) {
+      if (btn) { btn.disabled = false; btn.textContent = "دخول"; }
+      if (!res || !res.ok) {
+        statusMsg((res && res.error) || "رقم الموبايل أو كلمة السر غلط.", false);
+        return;
+      }
+      try { sessionStorage.setItem(TOKEN_KEY, res.token); } catch (e2) {}
+      $("pPass").value = "";
+      loadData(res.token);
+    });
+  });
+
+  $("logoutBtn").addEventListener("click", function () {
+    var token = "";
+    try { token = sessionStorage.getItem(TOKEN_KEY) || ""; } catch (e) {}
+    Store.clientLogout(token).then(function () {
+      try { sessionStorage.removeItem(TOKEN_KEY); } catch (e2) {}
+      $("dataView").hidden = true;
+      $("loginView").hidden = false;
+      statusMsg("خرجت من البوابة.", true);
+    });
+  });
+
+  var saved = "";
+  try { saved = sessionStorage.getItem(TOKEN_KEY) || ""; } catch (e) {}
+  if (saved) loadData(saved);
+
+  var y = $("year");
+  if (y) y.textContent = String(new Date().getFullYear());
+})();
+</script>
+</body>
+</html>

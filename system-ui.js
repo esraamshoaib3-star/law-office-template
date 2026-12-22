@@ -110,6 +110,37 @@
     });
   }
 
+  function dayLabel(dateStr) {
+    if (!dateStr) return "";
+    var a = new Date(String(dateStr) + "T00:00:00");
+    var now = new Date();
+    var b = new Date(now.getFullYear() + "-" + (now.getMonth() < 9 ? "0" : "") + (now.getMonth() + 1) + "-" + (now.getDate() < 10 ? "0" : "") + now.getDate() + "T00:00:00");
+    if (isNaN(a.getTime())) return "";
+    var n = Math.round((a.getTime() - b.getTime()) / 86400000);
+    if (n === 0) return "النهاردة";
+    if (n === 1) return "بكرة";
+    if (n > 1) return "بعد " + n + " يوم";
+    if (n === -1) return "امبارح";
+    return "فاتت من " + Math.abs(n) + " يوم";
+  }
+
+  function hearingsBlock(list) {
+    var rows = (list || []).filter(function (h) { return String(h.date) >= todayISO(); }).slice(0, 3);
+    if (!rows.length) return "";
+    return '<div class="hear-block"><span class="label">جلساتك الجاية</span>' +
+      rows.map(function (h) {
+        return '<div class="hear-row"><span class="when" dir="ltr">' + esc(h.date + (h.time ? " · " + h.time : "")) + '</span>' +
+          '<span>' + esc(h.title || "") + (h.court ? " · " + esc(h.court) : "") + '</span>' +
+          '<span class="badge">' + esc(dayLabel(h.date)) + '</span></div>';
+      }).join("") + "</div>";
+  }
+
+  function todayISO() {
+    var d = new Date();
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+
   /* ---------- 2) تتبع الطلب ---------- */
   var trackForm = $("trackForm");
   if (trackForm) {
@@ -153,9 +184,10 @@
             '<div><span class="label">حالة دفع الحجز</span><p>' + esc(r.payStatus || "لا يوجد") + "</p></div>" +
             (r.note ? '<div class="wide"><span class="label">ملاحظة المكتب</span><p>' + esc(r.note) + "</p></div>" : "") +
             "</div>" +
+            hearingsBlock(res.hearings) +
             '<div class="fallback-actions" style="margin-top:14px">' +
             '<a class="btn btn-navy" href="pay.html?n=' + encodeURIComponent(r.number) + "&p=" + encodeURIComponent(r.phone) + '">دفع حجز الاستشارة</a>' +
-            '<a class="btn btn-outline" href="consultation.html">طلب جديد</a>' +
+            '<a class="btn btn-outline" href="portal.html">بوابة العميل</a>' +
             "</div>";
         }
       });

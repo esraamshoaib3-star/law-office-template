@@ -99,7 +99,7 @@ var Store = (function () {
       { number: "AL-261218-1003", name: "عميل تجريبي 3", at: "2026-12-23 11:00", kind: "استشارة في المكتب", state: "مؤكد" },
       { number: "AL-261220-1001", name: "عميل تجريبي 1", at: "2026-12-24 12:30", kind: "مكالمة", state: "مؤقت" }
     ];
-    return { requests: requests, appointments: appointments, seq: 1005 };
+    return { requests: requests, appointments: appointments, cases: [], hearings: [], clients: [], seq: 1005 };
   }
 
   function read() {
@@ -108,6 +108,9 @@ var Store = (function () {
       if (!raw) { var s = seed(); localStorage.setItem(SYSTEM.storageKey, JSON.stringify(s)); return s; }
       var db = JSON.parse(raw);
       if (!db || !Array.isArray(db.requests)) throw new Error("bad");
+      if (!Array.isArray(db.cases)) db.cases = [];
+      if (!Array.isArray(db.hearings)) db.hearings = [];
+      if (!Array.isArray(db.clients)) db.clients = [];
       return db;
     } catch (e) {
       var fresh = seed();
@@ -160,6 +163,24 @@ var Store = (function () {
       write(db);
       return { ok: true, request: req };
     },
+    clientLogin: function (phone, password) {
+      return ready().then(function () {
+        if (!online()) return { ok: false, error: "بوابة العميل بتشتغل لما السجل المشترك يتشغّل." };
+        return post({ action: "clientLogin", phone: phone, password: password });
+      });
+    },
+    clientData: function (token) {
+      return ready().then(function () {
+        if (!online()) return { ok: false, error: "بوابة العميل بتشتغل لما السجل المشترك يتشغّل." };
+        return post({ action: "clientData", token: token });
+      });
+    },
+    clientLogout: function (token) {
+      return ready().then(function () {
+        if (!online()) return { ok: true };
+        return post({ action: "clientLogout", token: token });
+      });
+    },
     admin: function (payload) {
       var db = read();
       if (payload.code !== SYSTEM.adminCode) return { ok: false, error: "رمز الدخول غلط." };
@@ -183,6 +204,42 @@ var Store = (function () {
       } else if (payload.op === "addNote") {
         req = db.requests.filter(function (r) { return r.number === payload.number; })[0];
         if (req) { req.note = payload.note; req.updatedAt = stamp(); }
+      } else if (payload.op === "saveCase") {
+        var cid = payload.id || ("C-" + Date.now());
+        var existingCase = db.cases.filter(function (c) { return c.id === cid; })[0];
+        if (!payload.phone || !payload.title) return { ok: false, error: "لازم رقم موبايل العميل وموضوع القضية." };
+        var caseDoc = {
+          id: cid, phone: String(payload.phone).replace(/[^\d]/g, ""), name: payload.name || "",
+          title: payload.title, court: payload.court || "", caseNo: payload.caseNo || "",
+          type: payload.type || "", status: payload.status || "قيد النظر", note: payload.note || "",
+          createdAt: existingCase ? existingCase.createdAt : stamp(), updatedAt: stamp()
+        };
+        if (existingCase) db.cases[db.cases.indexOf(existingCase)] = caseDoc;
+        else db.cases.push(caseDoc);
+      } else if (payload.op === "deleteCase") {
+        db.cases = db.cases.filter(function (c) { return c.id !== payload.id; });
+        db.hearings = db.hearings.filter(function (h) { return h.caseId !== payload.id; });
+      } else if (payload.op === "saveHearing") {
+        if (!payload.caseId || !payload.date) return { ok: false, error: "لازم القضية وتاريخ الجلسة." };
+        if (!db.cases.some(function (c) { return c.id === payload.caseId; })) return { ok: false, error: "القضية مش موجودة." };
+        var hid = payload.id || ("H-" + Date.now());
+        var existingH = db.hearings.filter(function (h) { return h.id === hid; })[0];
+        var hearingDoc = {
+          id: hid, caseId: payload.caseId, date: payload.date, time: payload.time || "",
+          court: payload.court || "", caseNo: payload.caseNo || "", type: payload.type || "جلسة",
+          note: payload.note || "", createdAt: existingH ? existingH.createdAt : stamp(), updatedAt: stamp()
+        };
+        if (existingH) db.hearings[db.hearings.indexOf(existingH)] = hearingDoc;
+        else db.hearings.push(hearingDoc);
+      } else if (payload.op === "deleteHearing") {
+        db.hearings = db.hearings.filter(function (h) { return h.id !== payload.id; });
+      } else if (payload.op === "setClientPassword") {
+        if (!payload.phone) return { ok: false, error: "رقم الموبايل مطلوب." };
+        if (String(payload.password || "").length < 6) return { ok: false, error: "كلمة السر لازم 6 حروف أو أرقام على الأقل." };
+        var phoneKey = String(payload.phone).replace(/[^\d]/g, "");
+        var cl = db.clients.filter(function (c) { return c.phone === phoneKey; })[0];
+        if (!cl) { cl = { phone: phoneKey, name: payload.name || "" }; db.clients.push(cl); }
+        cl.hasPassword = true;   // الوضع المحلي مش بيعمل تحقق حقيقي
       } else if (payload.op === "deleteRequest") {
         var at = -1;
         for (var i = 0; i < db.requests.length; i++) {
@@ -192,9 +249,34 @@ var Store = (function () {
         db.requests.splice(at, 1);
       }
       write(db);
-      return { ok: true, requests: db.requests, appointments: db.appointments };
+      return { ok: true, requests: db.requests, appointments: db.appointments, cases: db.cases, hearings: db.hearings, clients: localClients_(db) };
     }
   };
+
+  function localClients_(db) {
+    var map = {};
+    function touch(phone, name) {
+      var p = String(phone || "").replace(/[^\d]/g, "");
+      if (!p) return null;
+      if (!map[p]) map[p] = { phone: p, name: "", cases: 0, requests: 0, hasPassword: false, nextHearing: "" };
+      if (name && !map[p].name) map[p].name = name;
+      return map[p];
+    }
+    db.requests.forEach(function (r) { var c = touch(r.phone, r.name); if (c) c.requests++; });
+    db.cases.forEach(function (c) { var row = touch(c.phone, c.name); if (row) row.cases++; });
+    db.clients.forEach(function (cl) { var row = touch(cl.phone, cl.name); if (row) row.hasPassword = !!cl.hasPassword; });
+    db.hearings.forEach(function (h) {
+      var parent = db.cases.filter(function (c) { return c.id === h.caseId; })[0];
+      if (!parent) return;
+      var row = map[String(parent.phone).replace(/[^\d]/g, "")];
+      if (!row) return;
+      var at = String(h.date + " " + (h.time || "00:00"));
+      if (!row.nextHearing || at < row.nextHearing) row.nextHearing = at;
+    });
+    var out = [];
+    for (var k in map) if (Object.prototype.hasOwnProperty.call(map, k)) out.push(map[k]);
+    return out;
+  }
 
   /* ---------- المتصل ---------- */
   function post(payload) {

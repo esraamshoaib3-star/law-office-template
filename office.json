@@ -1,5 +1,5 @@
 {
-  "_readme": "كل حاجة خاصة بالمكتب في الملف ده. النظام بيقرا الملف ده وقت التشغيل: غيّر القيم وارفع، مش محتاج خطوة بناء.",
+  "_readme": "كل حاجة خاصة بالمكتب في الملف ده. النظام بيقرا الملف ده وقت التشغيل: غيّر القيم وارفع، مش محتاج خطوة بناء. صورة المحامي: حط مسارها في lawyer.photo (مثال: lawyer.jpg جنب الصفحات) وسيبها فاضية لو لسه مفيش صورة.",
   "brand": "مكتب المحاماة",
   "brand_full": "مكتب المحاماة والاستشارات القانونية",
   "tagline": "للمحاماة والاستشارات القانونية",
@@ -22,5 +22,11 @@
   "site_id": "",
   "endpoint": "https://script.google.com/macros/s/AKfycbw6bIxcUaXnrfv1-CbKquQVmFFRlh8PmBg8ZOfP7nLjThCulXkcaAGv1CjkFYS3PedK/exec",
   "sheet_id": "1NgFt_SpbnyvyHlZHckNvme4uZkqrbUKb_XkyII0tvMc",
-  "sheet_url": "https://docs.google.com/spreadsheets/d/1NgFt_SpbnyvyHlZHckNvme4uZkqrbUKb_XkyII0tvMc/edit"
+  "sheet_url": "https://docs.google.com/spreadsheets/d/1NgFt_SpbnyvyHlZHckNvme4uZkqrbUKb_XkyII0tvMc/edit",
+  "lawyer": {
+    "name": "",
+    "title": "",
+    "bio": "",
+    "photo": ""
+  }
 }

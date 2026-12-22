@@ -238,6 +238,258 @@ function propsSave_(site, db) {
   props.setProperty('A:' + site, JSON.stringify(db.appointments || []));
 }
 
+/* ---------- مخزن مستندات بسيط: قضايا، جلسات، حسابات الموكلين، الجلسات المفتوحة ---------- */
+var SH_DOC = 'البيانات';
+var HEAD_DOC = ['النسخة', 'النوع', 'المعرّف', 'JSON'];
+
+function dKey_(site, type, id) { return 'D:' + site + ':' + type + ':' + id; }
+function dIdx_(site, type) { return 'DI:' + site + ':' + type; }
+
+function docList(site, type) {
+  var out = [];
+  if (backend_() === 'props') {
+    var props = PropertiesService.getScriptProperties();
+    var ids = [];
+    try { ids = JSON.parse(props.getProperty(dIdx_(site, type)) || '[]'); } catch (e) { ids = []; }
+    for (var i = 0; i < ids.length; i++) {
+      var raw = props.getProperty(dKey_(site, type, ids[i]));
+      if (!raw) continue;
+      try { out.push(JSON.parse(raw)); } catch (e2) {}
+    }
+    return out;
+  }
+  var sh = sheet_(SH_DOC, HEAD_DOC);
+  var all = rows_(sh);
+  for (var j = 0; j < all.length; j++) {
+    if (site_(all[j]['النسخة']) !== site) continue;
+    if (String(all[j]['النوع']) !== type) continue;
+    try { out.push(JSON.parse(String(all[j]['JSON']))); } catch (e3) {}
+  }
+  return out;
+}
+
+function docGet(site, type, id) {
+  var list = docList(site, type);
+  for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return list[i];
+  return null;
+}
+
+function docPut(site, type, doc) {
+  if (backend_() === 'props') {
+    var props = PropertiesService.getScriptProperties();
+    props.setProperty(dKey_(site, type, doc.id), JSON.stringify(doc));
+    var ids = [];
+    try { ids = JSON.parse(props.getProperty(dIdx_(site, type)) || '[]'); } catch (e) { ids = []; }
+    if (ids.indexOf(doc.id) < 0) { ids.push(doc.id); props.setProperty(dIdx_(site, type), JSON.stringify(ids)); }
+    return doc;
+  }
+  var sh = sheet_(SH_DOC, HEAD_DOC);
+  var all = rows_(sh);
+  for (var i = 0; i < all.length; i++) {
+    if (site_(all[i]['النسخة']) === site && String(all[i]['النوع']) === type &&
+      String(all[i]['المعرّف']) === String(doc.id)) {
+      sh.getRange(all[i]._row, 4).setValue(JSON.stringify(doc));
+      return doc;
+    }
+  }
+  sh.appendRow([site, type, String(doc.id), JSON.stringify(doc)]);
+  return doc;
+}
+
+function docDelete(site, type, id) {
+  if (backend_() === 'props') {
+    var props = PropertiesService.getScriptProperties();
+    props.deleteProperty(dKey_(site, type, id));
+    var ids = [];
+    try { ids = JSON.parse(props.getProperty(dIdx_(site, type)) || '[]'); } catch (e) { ids = []; }
+    var kept = [];
+    for (var i = 0; i < ids.length; i++) if (String(ids[i]) !== String(id)) kept.push(ids[i]);
+    props.setProperty(dIdx_(site, type), JSON.stringify(kept));
+    return true;
+  }
+  var sh = sheet_(SH_DOC, HEAD_DOC);
+  var all = rows_(sh);
+  for (var j = 0; j < all.length; j++) {
+    if (site_(all[j]['النسخة']) === site && String(all[j]['النوع']) === type &&
+      String(all[j]['المعرّف']) === String(id)) {
+      sh.deleteRow(all[j]._row);
+      return true;
+    }
+  }
+  return false;
+}
+
+/* ---------- كلمات السر: تخزين مُهشَّر، ولا تُقرأ تاني ---------- */
+function normPhone_(v) {
+  var d = String(v == null ? '' : v).replace(/[^\d]/g, '');
+  if (d.indexOf('0020') === 0) d = d.slice(4);
+  if (d.indexOf('20') === 0 && d.length > 10) d = d.slice(2);
+  if (d.length === 10 && d.charAt(0) === '1') d = '0' + d;
+  return d;
+}
+function hex_(bytes) {
+  var out = '';
+  for (var i = 0; i < bytes.length; i++) {
+    var v = (bytes[i] < 0 ? bytes[i] + 256 : bytes[i]).toString(16);
+    out += v.length === 1 ? '0' + v : v;
+  }
+  return out;
+}
+function hash_(password, salt) {
+  return hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(salt) + '|' + String(password)));
+}
+function newSalt_() { return Utilities.getUuid().replace(/-/g, ''); }
+function newToken_() { return Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''); }
+
+var SESSION_HOURS = 12;
+
+function clientLogin_(site, phone, password) {
+  var p = normPhone_(phone);
+  var pass = String(password == null ? '' : password);
+  var doc = p ? docGet(site, 'client', p) : null;
+  if (!doc) {
+    // نفس الحساب ونفس الرسالة، عشان ما نسرّبش إذا كان الرقم موجود
+    hash_(pass, 'unknown-phone-salt');
+    return { ok: false, error: 'رقم الموبايل أو كلمة السر غلط.' };
+  }
+  if (hash_(pass, doc.salt) !== doc.hash) {
+    return { ok: false, error: 'رقم الموبايل أو كلمة السر غلط.' };
+  }
+  var token = newToken_();
+  var exp = new Date().getTime() + SESSION_HOURS * 3600 * 1000;
+  docPut(site, 'session', { id: token, phone: p, exp: exp });
+  return { ok: true, token: token, name: doc.name || '', phone: p };
+}
+
+function clientSession_(site, token) {
+  var t = String(token == null ? '' : token);
+  if (!t) return null;
+  var s = docGet(site, 'session', t);
+  if (!s) return null;
+  if (Number(s.exp) < new Date().getTime()) {
+    docDelete(site, 'session', t);
+    return null;
+  }
+  return s;
+}
+
+function clientData_(site, token) {
+  var s = clientSession_(site, token);
+  if (!s) return { ok: false, error: 'الجلسة خلصت. ادخل تاني.' };
+  var phone = normPhone_(s.phone);
+  var me = docGet(site, 'client', phone) || { name: '' };
+  var requests = dbList(site).requests.filter(function (r) {
+    return normPhone_(r.phone) === phone;
+  });
+  var cases = docList(site, 'case').filter(function (c) { return normPhone_(c.phone) === phone; });
+  var hearings = docList(site, 'hearing');
+  var out = cases.map(function (c) {
+    var mine = hearings.filter(function (h) { return String(h.caseId) === String(c.id); });
+    mine.sort(function (a, b) { return String(a.date + ' ' + a.time).localeCompare(String(b.date + ' ' + b.time)); });
+    var copy = {};
+    for (var k in c) if (Object.prototype.hasOwnProperty.call(c, k)) copy[k] = c[k];
+    copy.hearings = mine;
+    return copy;
+  });
+  return { ok: true, client: { name: me.name || '', phone: phone }, requests: requests, cases: out };
+}
+
+/* ---------- قضايا وجلسات ---------- */
+function nextId_(prefix) {
+  return prefix + '-' + Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyMMddHHmmss') + '-' + Math.floor(Math.random() * 900 + 100);
+}
+
+function saveCase_(site, body) {
+  var id = String(body.id || '').trim() || nextId_('C');
+  var existing = docGet(site, 'case', id) || {};
+  var doc = {
+    id: id,
+    phone: normPhone_(body.phone || existing.phone || ''),
+    name: String(body.name || existing.name || '').trim(),
+    title: String(body.title || existing.title || '').trim(),
+    court: String(body.court || existing.court || '').trim(),
+    caseNo: String(body.caseNo || existing.caseNo || '').trim(),
+    type: String(body.type || existing.type || '').trim(),
+    status: String(body.status || existing.status || 'قيد النظر').trim(),
+    note: String(body.note == null ? (existing.note || '') : body.note).trim(),
+    createdAt: existing.createdAt || now_(),
+    updatedAt: now_()
+  };
+  if (!doc.phone || !doc.title) return { ok: false, error: 'لازم رقم موبايل العميل وموضوع القضية.' };
+  docPut(site, 'case', doc);
+  return { ok: true, case: doc };
+}
+
+function saveHearing_(site, body) {
+  var id = String(body.id || '').trim() || nextId_('H');
+  var existing = docGet(site, 'hearing', id) || {};
+  var doc = {
+    id: id,
+    caseId: String(body.caseId || existing.caseId || '').trim(),
+    date: String(body.date || existing.date || '').trim(),
+    time: String(body.time || existing.time || '').trim(),
+    court: String(body.court || existing.court || '').trim(),
+    caseNo: String(body.caseNo || existing.caseNo || '').trim(),
+    type: String(body.type || existing.type || 'جلسة').trim(),
+    note: String(body.note == null ? (existing.note || '') : body.note).trim(),
+    createdAt: existing.createdAt || now_(),
+    updatedAt: now_()
+  };
+  if (!doc.caseId || !doc.date) return { ok: false, error: 'لازم القضية وتاريخ الجلسة.' };
+  if (!docGet(site, 'case', doc.caseId)) return { ok: false, error: 'القضية مش موجودة.' };
+  docPut(site, 'hearing', doc);
+  return { ok: true, hearing: doc };
+}
+
+/* ---------- الموكلون في اللوحة ---------- */
+function clients_(site) {
+  var map = {};
+  function touch(phone, name) {
+    var p = normPhone_(phone);
+    if (!p) return null;
+    if (!map[p]) map[p] = { phone: p, name: '', cases: 0, requests: 0, hasPassword: false, nextHearing: '' };
+    if (name && !map[p].name) map[p].name = String(name).trim();
+    return map[p];
+  }
+  dbList(site).requests.forEach(function (r) {
+    var c = touch(r.phone, r.name);
+    if (c) c.requests++;
+  });
+  docList(site, 'case').forEach(function (c) {
+    var row = touch(c.phone, c.name);
+    if (row) row.cases++;
+  });
+  docList(site, 'client').forEach(function (cl) {
+    var row = touch(cl.phone, cl.name);
+    if (row) row.hasPassword = !!cl.hash;
+  });
+  var hearings = docList(site, 'hearing');
+  var cases = docList(site, 'case');
+  hearings.forEach(function (h) {
+    var parent = null;
+    for (var i = 0; i < cases.length; i++) if (String(cases[i].id) === String(h.caseId)) parent = cases[i];
+    if (!parent) return;
+    var row = map[normPhone_(parent.phone)];
+    if (!row) return;
+    var at = String(h.date + ' ' + (h.time || '00:00'));
+    if (!row.nextHearing || at < row.nextHearing) {
+      if (at >= today_()) row.nextHearing = at;
+    }
+  });
+  var out = [];
+  for (var k in map) if (Object.prototype.hasOwnProperty.call(map, k)) out.push(map[k]);
+  out.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); });
+  return out;
+}
+
+function fullList_(site) {
+  var base = list_(site);
+  base.cases = docList(site, 'case');
+  base.hearings = docList(site, 'hearing');
+  base.clients = clients_(site);
+  return base;
+}
+
 /* ---------- واجهة موحدة للتخزين ---------- */
 function dbList(site) {
   if (backend_() === 'props') {
@@ -388,10 +640,30 @@ function create_(site, data) {
 
 function track_(site, number, phone) {
   var r = dbFind(site, number);
-  if (!r || String(r.phone) !== String(phone == null ? '' : phone).trim()) {
+  var p = normPhone_(phone);
+  if (!r || normPhone_(r.phone) !== p) {
     return { ok: false, error: 'مفيش طلب بالرقم والموبايل دول.' };
   }
-  return { ok: true, request: r };
+  return { ok: true, request: r, hearings: hearingsForPhone_(site, p) };
+}
+
+/* جلسات العميل اللي بتظهر جنب تتبع الطلب */
+function hearingsForPhone_(site, phone) {
+  var cases = docList(site, 'case').filter(function (c) { return normPhone_(c.phone) === normPhone_(phone); });
+  var out = [];
+  var hearings = docList(site, 'hearing');
+  for (var i = 0; i < cases.length; i++) {
+    for (var j = 0; j < hearings.length; j++) {
+      if (String(hearings[j].caseId) !== String(cases[i].id)) continue;
+      out.push({
+        id: hearings[j].id, date: hearings[j].date, time: hearings[j].time || '',
+        court: hearings[j].court || cases[i].court || '', caseNo: hearings[j].caseNo || cases[i].caseNo || '',
+        type: hearings[j].type || 'جلسة', title: cases[i].title
+      });
+    }
+  }
+  out.sort(function (a, b) { return String(a.date + ' ' + a.time).localeCompare(String(b.date + ' ' + b.time)); });
+  return out;
 }
 
 function pay_(site, number, phone, ref) {
@@ -422,7 +694,41 @@ function admin_(body) {
     return { ok: false, error: 'رمز الدخول غلط.' };
   }
   var op = String(body.op || '');
-  if (op === 'list') return list_(site);
+  if (op === 'list') return fullList_(site);
+
+  /* عمليات الموكلين والقضايا والجلسات */
+  if (op === 'setClientPassword') {
+    var phone = normPhone_(body.phone);
+    var pass = String(body.password == null ? '' : body.password);
+    if (!phone) return { ok: false, error: 'رقم الموبايل مطلوب.' };
+    if (pass.length < 6) return { ok: false, error: 'كلمة السر لازم 6 حروف أو أرقام على الأقل.' };
+    var doc = docGet(site, 'client', phone) || { id: phone, phone: phone, name: '' };
+    doc.salt = newSalt_();
+    doc.hash = hash_(pass, doc.salt);
+    doc.name = String(body.name || doc.name || '').trim();
+    doc.setAt = now_();
+    docPut(site, 'client', doc);
+    return fullList_(site);
+  }
+  if (op === 'saveCase') {
+    var resCase = saveCase_(site, body);
+    return resCase.ok ? fullList_(site) : resCase;
+  }
+  if (op === 'deleteCase') {
+    docDelete(site, 'case', body.id);
+    docList(site, 'hearing').forEach(function (h) {
+      if (String(h.caseId) === String(body.id)) docDelete(site, 'hearing', h.id);
+    });
+    return fullList_(site);
+  }
+  if (op === 'saveHearing') {
+    var resH = saveHearing_(site, body);
+    return resH.ok ? fullList_(site) : resH;
+  }
+  if (op === 'deleteHearing') {
+    docDelete(site, 'hearing', body.id);
+    return fullList_(site);
+  }
 
   var r = dbFind(site, body.number);
   if (!r) return { ok: false, error: 'الطلب مش موجود.' };
@@ -474,6 +780,13 @@ function doPost(e) {
     if (action === 'track') return out_(track_(site, body.number, body.phone));
     if (action === 'pay') return out_(pay_(site, body.number, body.phone, body.ref));
     if (action === 'admin') return out_(admin_(body));
+    if (action === 'clientLogin') return out_(clientLogin_(site, body.phone, body.password));
+    if (action === 'clientData') return out_(clientData_(site, body.token));
+    if (action === 'clientLogout') {
+      var sess = clientSession_(site, body.token);
+      if (sess) docDelete(site, 'session', String(body.token));
+      return out_({ ok: true });
+    }
     return out_({ ok: false, error: 'action غير معروف' });
   } catch (err) {
     return out_({ ok: false, error: String((err && err.message) || err) });
