@@ -163,24 +163,6 @@ var Store = (function () {
       write(db);
       return { ok: true, request: req };
     },
-    clientLogin: function (phone, password) {
-      return ready().then(function () {
-        if (!online()) return { ok: false, error: "بوابة العميل بتشتغل لما السجل المشترك يتشغّل." };
-        return post({ action: "clientLogin", phone: phone, password: password });
-      });
-    },
-    clientData: function (token) {
-      return ready().then(function () {
-        if (!online()) return { ok: false, error: "بوابة العميل بتشتغل لما السجل المشترك يتشغّل." };
-        return post({ action: "clientData", token: token });
-      });
-    },
-    clientLogout: function (token) {
-      return ready().then(function () {
-        if (!online()) return { ok: true };
-        return post({ action: "clientLogout", token: token });
-      });
-    },
     admin: function (payload) {
       var db = read();
       if (payload.code !== SYSTEM.adminCode) return { ok: false, error: "رمز الدخول غلط." };
@@ -332,6 +314,24 @@ var Store = (function () {
     },
     pay: function (number, phone, ref) {
       return run({ action: "pay", number: number, phone: phone, ref: ref }, function () { return local.pay(number, phone, ref); });
+    },
+    clientLogin: function (phone, password) {
+      return ready().then(function () {
+        if (!online()) return { ok: false, error: "بوابة العميل بتشتغل لما السجل المشترك يتشغّل." };
+        return post({ action: "clientLogin", phone: phone, password: password });
+      });
+    },
+    clientData: function (token) {
+      return ready().then(function () {
+        if (!online()) return { ok: false, error: "بوابة العميل بتشتغل لما السجل المشترك يتشغّل." };
+        return post({ action: "clientData", token: token });
+      });
+    },
+    clientLogout: function (token) {
+      return ready().then(function () {
+        if (!online()) return { ok: true };
+        return post({ action: "clientLogout", token: token });
+      });
     },
     admin: function (payload) {
       var body = {};
