@@ -65,6 +65,7 @@
       state.documents = res.documents || [];
       state.expenses = res.expenses || [];
       state.expenseTotals = res.expenseTotals || state.expenseTotals;
+      if (res.wiped) state.wiped = res.wiped;
       state.clients = res.clients || [];
       state.accounts = res.accounts || [];
       state.staff = res.staff || [];
@@ -576,6 +577,84 @@
       $("printRange").textContent = "من " + list[0].date + " إلى " + list[list.length - 1].date +
         " · " + list.length + " جلسة · مطبوعة " + todayStr();
     }
+  }
+
+  /* ---------- مسح البيانات التجريبية ---------- */
+  function ensureDemoModal() {
+    if ($("demoModal")) return;
+    var div = document.createElement("div");
+    div.className = "modal";
+    div.id = "demoModal";
+    div.hidden = true;
+    div.innerHTML = '<div class="modal-box wide" role="dialog" aria-modal="true" aria-labelledby="demoTitle">' +
+      '<h3 id="demoTitle">مسح البيانات التجريبية</h3>' +
+      '<p class="small muted" id="demoIntro" style="margin:0 0 10px"></p>' +
+      '<div id="demoList"></div>' +
+      '<p class="small muted" style="margin:10px 0 0">اللي هيتشال نهائي. حساب المكتب وإعدادات التذكير والتنبيهات مابيتلمسوش.</p>' +
+      '<div class="modal-actions"><button class="btn-mini danger" id="demoYes" type="button">امسح البيانات دي</button>' +
+      '<button class="btn-mini" id="demoNo" type="button">إلغاء</button></div></div>';
+    document.body.appendChild(div);
+    div.addEventListener("click", function (e) { if (e.target === div) closeDemo(); });
+    $("demoNo").addEventListener("click", closeDemo);
+    $("demoYes").addEventListener("click", doDemoWipe);
+  }
+
+  function closeDemo() { if ($("demoModal")) $("demoModal").hidden = true; }
+
+  var demoCounts = {};
+
+  function openDemo() {
+    ensureDemoModal();
+    $("demoYes").disabled = true;
+    $("demoList").innerHTML = '<div class="empty">بنجهز القايمة…</div>';
+    $("demoModal").hidden = false;
+    api({ code: state.code, op: "demoPreview" }).then(function (res) {
+      if (!res || !res.ok) {
+        $("demoList").innerHTML = '<div class="empty">' + esc((res && res.error) || "مش قادرين نجيب القايمة.") + '</div>';
+        return;
+      }
+      demoCounts = res.counts || {};
+      if (!res.total) {
+        $("demoIntro").textContent = "مفيش بيانات تجريبية متبقية.";
+        $("demoList").innerHTML = '<div class="empty">مفيش حاجة هتتشال.</div>';
+        return;
+      }
+      $("demoIntro").textContent = "هيتشال " + res.total + " سجل اتسجل قبل حساب المكتب (قبل " + res.cutoff + ").";
+      var it = res.items || {};
+      var rows = [];
+      function group(title, list, fmt) {
+        if (!list || !list.length) return;
+        rows.push('<tr><th colspan="2" style="background:#f8fafc">' + esc(title) + ' (' + list.length + ')</th></tr>' +
+          list.map(function (x) { return '<tr><td>' + esc(fmt(x)) + '</td><td dir="ltr" style="width:150px">' + esc(x.phone || x.number || x.date || x.at || "") + '</td></tr>'; }).join(""));
+      }
+      group("موكلين", it.clients, function (x) { return x.name || x.phone; });
+      group("قضايا", it.cases, function (x) { return x.title; });
+      group("جلسات", it.hearings, function (x) { return (x.date || "") + " " + (x.time || ""); });
+      group("مواعيد قانونية", it.deadlines, function (x) { return x.title; });
+      group("مستندات", it.documents, function (x) { return x.name; });
+      group("مصاريف", it.expenses, function (x) { return x.category + " — " + fmtP(x.amount); });
+      group("دفعات وفلوس", it.payments, function (x) { return fmtP(x.amount); });
+      group("فريق المكتب", it.staff, function (x) { return x.name; });
+      group("طلبات من الموقع", it.requests, function (x) { return x.name; });
+      group("نشاط الفريق", it.activity, function (x) { return x.text; });
+      group("تنبيهات مسجلة", it.events, function (x) { return x.title; });
+      $("demoList").innerHTML = '<div class="tbl-wrap"><table class="tbl docs-tbl"><tbody>' + rows.join("") + '</tbody></table></div>';
+      $("demoYes").disabled = false;
+    });
+  }
+
+  function doDemoWipe() {
+    $("demoYes").disabled = true;
+    $("demoYes").textContent = "بيمسح…";
+    refreshAfter(api({ code: state.code, op: "demoWipe" })).then(function () {
+      $("demoYes").disabled = false;
+      $("demoYes").textContent = "امسح البيانات دي";
+      closeDemo();
+      if ($("demoOut")) {
+        var w = state.wiped || null;
+        $("demoOut").textContent = "اتمسحت البيانات التجريبية. حساب المكتب زي ما هو.";
+      }
+    });
   }
 
   /* ---------- مصاريف المكتب ---------- */
@@ -1397,6 +1476,7 @@
     });
     if ($("newCaseBtn")) $("newCaseBtn").addEventListener("click", function () { openCase(""); });
     if ($("newHearingBtn")) $("newHearingBtn").addEventListener("click", function () { openHearing(""); });
+    if ($("demoWipeBtn")) $("demoWipeBtn").addEventListener("click", openDemo);
     if ($("newExpenseBtn")) $("newExpenseBtn").addEventListener("click", openExpense);
     if ($("exSave")) $("exSave").addEventListener("click", saveExpense);
     if ($("exCancel")) $("exCancel").addEventListener("click", closeExpense);
@@ -1461,7 +1541,7 @@
     if ($("hCancel")) $("hCancel").addEventListener("click", closeHearing);
     if ($("pwSave")) $("pwSave").addEventListener("click", savePw);
     if ($("pwCancel")) $("pwCancel").addEventListener("click", closePw);
-    ["caseModal", "hearingModal", "pwModal", "payModal", "feeModal", "stmtModal", "revModal", "staffModal", "spwModal", "clientModal", "deadlineModal", "docsModal"].forEach(function (id) {
+    ["caseModal", "hearingModal", "pwModal", "payModal", "feeModal", "stmtModal", "revModal", "staffModal", "spwModal", "clientModal", "deadlineModal", "docsModal", "demoModal"].forEach(function (id) {
       var m = $(id);
       if (m) m.addEventListener("click", function (e) { if (e.target === m) m.hidden = true; });
     });

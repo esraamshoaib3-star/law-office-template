@@ -204,11 +204,16 @@ table.tbl{width:100%;border-collapse:collapse;min-width:820px}
   .screens{grid-template-columns:1fr}
   .honest{grid-template-columns:1fr}
   .flow{grid-template-columns:repeat(2,1fr)}
-  .dash{grid-template-columns:1fr}
-  .dash-side{flex-direction:row;align-items:center;overflow-x:auto;gap:6px;padding:10px 12px}
-  .dash-brand{border:0;margin:0;padding:0 8px 0 0}
+  /* الموبايل والتابلت: القايمة شريط رفيع فوق، والمحتوى يبدأ على طول
+     (align-content:start بيمنع صف القايمة إنه يتمدد وياخد نص الشاشة فاضي) */
+  .dash{grid-template-columns:1fr;align-content:start;min-height:0}
+  .dash-side{flex-direction:row;align-items:center;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:6px;
+    padding:8px 12px;min-height:0;align-self:start;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .dash-side::-webkit-scrollbar{display:none}
+  .dash-brand{border:0;margin:0;padding:0 6px 0 0;flex:none}
   .dash-side .dash-note{display:none}
-  .dash-link{white-space:nowrap;width:auto}
+  .dash-link{white-space:nowrap;width:auto;flex:none;padding:7px 10px}
+  .dash-main{min-height:0}
   .kpis{grid-template-columns:repeat(2,1fr)}
 }
 @media(max-width:1000px){
@@ -234,6 +239,9 @@ table.tbl{width:100%;border-collapse:collapse;min-width:820px}
 /* ---------- تأكيد الحذف ---------- */
 .btn-mini.danger{background:#b42318;border-color:#b42318;color:#fff}
 .modal{position:fixed;inset:0;background:rgba(13,27,49,.45);display:grid;place-items:center;z-index:60;padding:18px}
+/* النوافذ الطويلة (زي قايمة البيانات التجريبية) لازم تتسكرول جوه الشاشة */
+.modal{overflow-y:auto;align-items:start}
+.modal-box{max-height:calc(100vh - 36px);overflow-y:auto;margin:auto}
 .modal[hidden]{display:none}
 .modal-box{background:#fff;border-radius:14px;max-width:430px;width:100%;padding:20px;box-shadow:var(--shadow);text-align:start}
 .modal-box h3{margin:0 0 10px;font-size:1.05rem}
@@ -377,3 +385,7 @@ table.docs-tbl{width:100%;min-width:0;table-layout:fixed}
 .docs-tbl th:nth-child(2),.docs-tbl td:nth-child(2){width:88px}
 .docs-tbl th:nth-child(3),.docs-tbl td:nth-child(3){width:132px}
 .docs-tbl th:nth-child(4),.docs-tbl td:nth-child(4){width:150px}
+
+/* قايمة البيانات التجريبية: تتسكرول لوحدها عشان زراير التأكيد تفضل ظاهرة */
+#demoList{max-height:46vh;overflow-y:auto;border:1px solid var(--line);border-radius:10px}
+#demoList table{margin:0}

@@ -7,7 +7,7 @@
 <meta name="description" content="حسابات المحامين والمساعدين وإسناد الملفات.">
 <meta name="theme-color" content="#0d1b31">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="product.css?v=9d2b57a63">
+<link rel="stylesheet" href="product.css?v=0c93e5a28">
 </head>
 <body class="p-app">
 <div class="gate-wrap" id="gate">
@@ -81,6 +81,11 @@
               <button class="btn-mini primary" id="ownSave" type="button">احفظ التغيير</button>
             </div>
             <p class="small" id="ownOut" style="margin:10px 0 0"></p>
+            <div style="border-top:1px solid var(--line);margin:14px 0 0;padding-top:12px">
+              <p class="small muted" style="margin:0 0 8px">البيانات التجريبية: أي موكل أو قضية أو جلسة أو ميعاد أو مستند أو مصروف أو طلب اتسجل <b>قبل</b> ما حساب المكتب يتعمل هو بيانات عرض. الزرار ده بيعرضلك بالظبط اللي هيتشال الأول، وبعدها بيمسحه. حساب المكتب وإعداداته مابيتلمسوش.</p>
+              <button class="btn-mini danger" id="demoWipeBtn" type="button">مسح البيانات التجريبية</button>
+              <p class="small" id="demoOut" style="margin:8px 0 0"></p>
+            </div>
             <p class="small muted" style="margin:10px 0 0">لو نسيتِ كلمة السر: من Apps Script ← Project Settings ← Script properties امسحي الخاصية اللي بتبدأ بـ <span class="mono" dir="ltr">D:</span> وفيها <span class="mono" dir="ltr">:owner:main</span>، وبعدها افتحي لوحة المكتب واعملي حساب من جديد.</p>
           </div>
         </div>
@@ -284,6 +289,6 @@
   <div class="toast" id="toast"></div>
 
 <script src="system.js?v=5b2d8c704"></script>
-<script src="dash.js?v=2b6f0d845"></script>
+<script src="dash.js?v=5a91c3e74"></script>
 </body>
 </html>

@@ -568,6 +568,63 @@ function saveHearing_(site, body) {
   return { ok: true, hearing: doc };
 }
 
+/* ---------- البيانات التجريبية ----------
+   كل حاجة اتسجلت قبل ما حساب المكتب يتعمل هي بيانات عرض/تجريب. بنستخدم وقت
+   إنشاء الحساب كعلامة، فمش بنلمس أي حاجة المكتب بيسجلها بعد كده.
+   حساب المكتب نفسه وإعداداته (التذكير والتنبيهات) مابيتلمسوش. */
+function demoPreview_(site) {
+  var o = ownerGet_(site);
+  var cutoff = o ? String(o.setAt || '') : '';
+  if (!cutoff) return { ok: false, error: 'لسه مفيش حساب مكتب، فمفيش علامة تميز البيانات التجريبية.' };
+  function before_(t) { return !t || String(t) < cutoff; }
+  var items = { clients: [], cases: [], hearings: [], deadlines: [], documents: [], expenses: [], payments: [], requests: [], staff: [], activity: [], events: [] };
+  docList(site, 'client').forEach(function (c) { if (before_(c.setAt || c.createdAt)) items.clients.push({ phone: c.phone, name: c.name || '' }); });
+  docList(site, 'case').forEach(function (c) { if (before_(c.createdAt)) items.cases.push({ title: c.title || '', name: c.name || '', phone: c.phone || '' }); });
+  docList(site, 'hearing').forEach(function (h) { if (before_(h.createdAt)) items.hearings.push({ date: h.date || '', time: h.time || '', caseId: h.caseId || '' }); });
+  docList(site, 'deadline').forEach(function (d) { if (before_(d.createdAt)) items.deadlines.push({ title: d.title || '', date: d.date || '' }); });
+  docList(site, 'document').forEach(function (f) { if (before_(f.at)) items.documents.push({ name: f.name || '' }); });
+  docList(site, 'expense').forEach(function (e) { if (before_(e.at)) items.expenses.push({ category: e.category || '', amount: e.amount || 0 }); });
+  docList(site, 'payment').forEach(function (p) { if (before_(p.createdAt)) items.payments.push({ phone: p.phone || '', amount: p.amount || 0 }); });
+  docList(site, 'staff').forEach(function (st) { if (before_(st.createdAt)) items.staff.push({ name: st.name || '', phone: st.phone || '', role: st.role || '' }); });
+  docList(site, 'stafflog').forEach(function (l) { if (before_(l.at)) items.activity.push({ text: l.text || '', at: l.at || '' }); });
+  docList(site, 'event').forEach(function (e) { if (before_(e.at)) items.events.push({ title: e.title || '', at: e.at || '' }); });
+  dbList(site).requests.forEach(function (r) { if (before_(r.updatedAt || r.createdAt)) items.requests.push({ number: r.number, name: r.name || '', phone: r.phone || '' }); });
+  var counts = {};
+  Object.keys(items).forEach(function (k) { counts[k] = items[k].length; });
+  var total = 0;
+  Object.keys(counts).forEach(function (k) { total += counts[k]; });
+  return { ok: true, cutoff: cutoff, counts: counts, total: total, items: items };
+}
+
+function demoWipe_(site) {
+  var pv = demoPreview_(site);
+  if (!pv.ok) return pv;
+  var removed = { clients: 0, cases: 0, hearings: 0, deadlines: 0, documents: 0, expenses: 0, payments: 0, requests: 0, staff: 0, activity: 0, events: 0 };
+  docList(site, 'document').forEach(function (f) {
+    if (!f.at || String(f.at) < pv.cutoff) { docDelete_(site, { id: f.id }); removed.documents++; }
+  });
+  docList(site, 'payment').forEach(function (p) { if (!p.createdAt || String(p.createdAt) < pv.cutoff) { docDelete(site, 'payment', p.id); removed.payments++; } });
+  docList(site, 'expense').forEach(function (e) { if (!e.at || String(e.at) < pv.cutoff) { docDelete(site, 'expense', e.id); removed.expenses++; } });
+  docList(site, 'deadline').forEach(function (d) { if (!d.createdAt || String(d.createdAt) < pv.cutoff) { docDelete(site, 'deadline', d.id); removed.deadlines++; } });
+  docList(site, 'hearing').forEach(function (h) { if (!h.createdAt || String(h.createdAt) < pv.cutoff) { docDelete(site, 'hearing', h.id); removed.hearings++; } });
+  docList(site, 'case').forEach(function (c) { if (!c.createdAt || String(c.createdAt) < pv.cutoff) { docDelete(site, 'case', c.id); removed.cases++; } });
+  docList(site, 'client').forEach(function (c) {
+    if (!(c.setAt || c.createdAt) || String(c.setAt || c.createdAt) < pv.cutoff) { docDelete(site, 'client', c.phone); removed.clients++; }
+  });
+  docList(site, 'staff').forEach(function (st) {
+    if (!st.createdAt || String(st.createdAt) < pv.cutoff) {
+      docList(site, 'staffsession').forEach(function (sess) { if (String(sess.staffId) === String(st.id)) docDelete(site, 'staffsession', sess.id); });
+      docDelete(site, 'staff', st.id); removed.staff++;
+    }
+  });
+  docList(site, 'stafflog').forEach(function (l) { if (!l.at || String(l.at) < pv.cutoff) { docDelete(site, 'stafflog', l.id); removed.activity++; } });
+  docList(site, 'event').forEach(function (e) { if (!e.at || String(e.at) < pv.cutoff) { docDelete(site, 'event', e.id); removed.events++; } });
+  dbList(site).requests.forEach(function (r) {
+    if (!(r.updatedAt || r.createdAt) || String(r.updatedAt || r.createdAt) < pv.cutoff) { dbDelete(site, r.number); removed.requests++; }
+  });
+  return { ok: true, cutoff: pv.cutoff, removed: removed };
+}
+
 /* ---------- مصاريف المكتب ----------
    كل مصروف سطر ثابت بالمليم: تاريخ، بند، مبلغ، طريقة دفع، ملاحظة.
    مفيش تعديل على المبلغ بعد التسجيل — الغلط بيتشال ويتكتب من جديد، والسجل بيفضل واضح.
@@ -1071,6 +1128,16 @@ function admin_(body) {
   if (op === 'deleteHearing') {
     docDelete(site, 'hearing', body.id);
     return fullList_(site);
+  }
+
+  /* البيانات التجريبية */
+  if (op === 'demoPreview') return demoPreview_(site);
+  if (op === 'demoWipe') {
+    var resW = demoWipe_(site);
+    if (!resW.ok) return resW;
+    var outW = fullList_(site);
+    outW.wiped = resW.removed;
+    return outW;
   }
 
   /* مصاريف المكتب */
