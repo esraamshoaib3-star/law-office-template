@@ -382,6 +382,12 @@ function clientData_(site, token) {
     return normPhone_(r.phone) === phone;
   });
   var cases = docList(site, 'case').filter(function (c) { return normPhone_(c.phone) === phone; });
+  /* الاسم: من حساب العميل، وإلا من أول قضية أو طلب على نفس الرقم */
+  var displayName = String(me.name || '').trim();
+  if (!displayName) {
+    for (var ci = 0; ci < cases.length && !displayName; ci++) displayName = String(cases[ci].name || '').trim();
+    for (var ri = 0; ri < requests.length && !displayName; ri++) displayName = String(requests[ri].name || '').trim();
+  }
   var hearings = docList(site, 'hearing');
   var out = cases.map(function (c) {
     var mine = hearings.filter(function (h) { return String(h.caseId) === String(c.id); });
@@ -392,7 +398,7 @@ function clientData_(site, token) {
     return copy;
   });
   return {
-    ok: true, client: { name: me.name || '', phone: phone },
+    ok: true, client: { name: displayName, phone: phone },
     requests: requests, cases: out, account: accountSummary_(site, phone)
   };
 }
