@@ -397,9 +397,11 @@ function clientData_(site, token) {
     copy.hearings = mine;
     return copy;
   });
+  /* بوابة الموكلين مابترجعش أي حاجة عن الفلوس: الحسابات في لوحة المكتب بس.
+     الحساب بيتشال من الرد نفسه، مش من العرض، فالبيانات مش بتوصل لمتصفح العميل. */
   return {
     ok: true, client: { name: displayName, phone: phone },
-    requests: requests, cases: out, account: accountSummary_(site, phone)
+    requests: requests, cases: out
   };
 }
 

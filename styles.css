@@ -353,3 +353,17 @@ textarea.input{min-height:120px;resize:vertical}
 .hear-row:first-of-type{border-top:0}
 .hear-row .when{font-variant-numeric:tabular-nums;font-weight:600}
 .hear-row .badge{font-size:.72rem;font-weight:700;border-radius:999px;padding:3px 9px;background:#13233c;color:#fff}
+
+/* ---------- شريط بوابة الموكلين في الصفحة الرئيسية ---------- */
+.portal-strip{background:var(--gold-soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.portal-strip-in{display:flex;align-items:center;gap:24px;padding:22px 0}
+.portal-strip-copy{flex:1;min-width:0}
+.portal-strip-kicker{display:inline-block;font-size:.74rem;font-weight:700;letter-spacing:.08em;color:#8a6d2f;margin-bottom:6px}
+.portal-strip-copy h2{margin:0 0 6px;font-size:1.35rem;color:var(--ink)}
+.portal-strip-copy p{margin:0;color:#4a4a4a;max-width:60em}
+.portal-strip-btn{flex:none}
+@media(max-width:720px){
+  .portal-strip-in{flex-direction:column;align-items:stretch;gap:14px;padding:18px 0}
+  .portal-strip-btn{width:100%}
+  .portal-strip-copy h2{font-size:1.18rem}
+}
