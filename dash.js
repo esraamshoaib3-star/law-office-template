@@ -27,7 +27,7 @@
   };
   var STATUSES = (window.SYSTEM && SYSTEM.statuses) || ["جديد", "قيد المراجعة", "محدد له ميعاد", "مكتمل"];
 
-  var state = { code: "", token: "", ownerLogin: "", staffActivity: [], requests: [], appointments: [], cases: [], hearings: [], deadlines: [], documents: [], clients: [], accounts: [], staff: [], reqAssign: {}, reminder: null, reminderTrigger: null, notify: null, events: [], totals: { fee: 0, paid: 0, balance: 0 }, q: "", filter: "all" };
+  var state = { code: "", token: "", ownerLogin: "", staffActivity: [], requests: [], appointments: [], cases: [], hearings: [], deadlines: [], documents: [], expenses: [], expenseTotals: { total: 0, month: 0, count: 0 }, clients: [], accounts: [], staff: [], reqAssign: {}, reminder: null, reminderTrigger: null, notify: null, events: [], totals: { fee: 0, paid: 0, balance: 0 }, q: "", filter: "all" };
 
   function pillClass(status) {
     return { "جديد": "pill-new", "قيد المراجعة": "pill-review", "محدد له ميعاد": "pill-booked", "مكتمل": "pill-done" }[status] || "pill-none";
@@ -63,6 +63,8 @@
       state.hearings = res.hearings || [];
       state.deadlines = res.deadlines || [];
       state.documents = res.documents || [];
+      state.expenses = res.expenses || [];
+      state.expenseTotals = res.expenseTotals || state.expenseTotals;
       state.clients = res.clients || [];
       state.accounts = res.accounts || [];
       state.staff = res.staff || [];
@@ -134,6 +136,7 @@
     renderCourt();
     renderDeadlines();
     renderDeadlineMini();
+    renderExpenses();
     renderTeam();
     renderAssign();
     renderReminder();
@@ -282,6 +285,7 @@
       clients: (state.clients || []).length,
       hearings: (state.hearings || []).length,
       deadlines: (state.deadlines || []).filter(function (d) { return !d.done; }).length,
+      expenses: (state.expenses || []).length,
       accounts: (state.accounts || []).length,
       staff: (state.staff || []).length
     };
@@ -572,6 +576,59 @@
       $("printRange").textContent = "من " + list[0].date + " إلى " + list[list.length - 1].date +
         " · " + list.length + " جلسة · مطبوعة " + todayStr();
     }
+  }
+
+  /* ---------- مصاريف المكتب ---------- */
+  function renderExpenses() {
+    var body = $("expenseBody");
+    if (!body) return;
+    var list = state.expenses || [];
+    var tot = state.expenseTotals || { total: 0, month: 0, count: 0 };
+    if ($("expenseCount")) $("expenseCount").textContent = list.length ? list.length + " سطر" : "";
+    if ($("expenseTotals")) {
+      $("expenseTotals").innerHTML =
+        '<div class="mt"><u>إجمالي المصاريف</u><b>' + fmtP(tot.total) + '</b></div>' +
+        '<div class="mt"><u>مصاريف الشهر</u><b>' + fmtP(tot.month) + '</b></div>';
+    }
+    if (!list.length) {
+      body.innerHTML = '<tr><td colspan="6"><div class="empty">مفيش مصاريف مسجلة. اضغط «مصروف جديد».</div></td></tr>';
+      return;
+    }
+    body.innerHTML = list.map(function (e) {
+      return '<tr data-ex="' + esc(e.id) + '">' +
+        '<td dir="ltr">' + esc(e.date) + '</td>' +
+        '<td class="client"><b>' + esc(e.category) + '</b></td>' +
+        '<td dir="ltr"><b>' + fmtP(e.amount) + '</b></td>' +
+        '<td>' + esc(e.method || "—") + '</td>' +
+        '<td>' + esc(e.note || "") + '</td>' +
+        '<td><div class="row-actions"><button class="btn-mini danger" data-act="exdel" data-ex="' + esc(e.id) + '" type="button">حذف</button></div></td></tr>';
+    }).join("");
+  }
+
+  function openExpense() {
+    if (!$("expenseModal")) return;
+    if ($("exAmount")) $("exAmount").value = "";
+    if ($("exNote")) $("exNote").value = "";
+    if ($("exDate")) $("exDate").value = todayStr();
+    $("expenseModal").hidden = false;
+  }
+
+  function closeExpense() { if ($("expenseModal")) $("expenseModal").hidden = true; }
+
+  function saveExpense() {
+    var amount = ($("exAmount").value || "").trim();
+    if (!amount) { toast("اكتب مبلغ المصروف."); return; }
+    $("exSave").disabled = true;
+    refreshAfter(api({
+      code: state.code, op: "expenseSave", amountEgp: amount,
+      category: $("exCategory").value, date: ($("exDate").value || todayStr()),
+      method: $("exMethod").value, note: ($("exNote").value || "").trim(), by: "المكتب"
+    })).then(function () { $("exSave").disabled = false; closeExpense(); });
+  }
+
+  function deleteExpense(id) {
+    if (!window.confirm("تمسح المصروف ده؟ الإجمالي هيتعدل.")) return;
+    refreshAfter(api({ code: state.code, op: "expenseDelete", id: id }));
   }
 
   /* ---------- مستندات القضايا ---------- */
@@ -1069,6 +1126,8 @@
       state.hearings = res.hearings || state.hearings;
       state.deadlines = res.deadlines || state.deadlines;
       state.documents = res.documents || state.documents;
+      state.expenses = res.expenses || state.expenses;
+      state.expenseTotals = res.expenseTotals || state.expenseTotals;
       state.clients = res.clients || state.clients;
       state.staff = res.staff || state.staff;
       state.staffActivity = res.staffActivity || state.staffActivity;
@@ -1326,6 +1385,7 @@
       else if (act === "dedit") openDeadline(b.getAttribute("data-dl"));
       else if (act === "ddel") askDeleteDeadline(b.getAttribute("data-dl"));
       else if (act === "docs") openDocs(b.getAttribute("data-case"));
+      else if (act === "exdel") deleteExpense(b.getAttribute("data-ex"));
       else if (act === "stedit") openStaff(b.getAttribute("data-staff"));
       else if (act === "stpw") openSpw(b.getAttribute("data-staff"));
       else if (act === "stdel") {
@@ -1337,6 +1397,10 @@
     });
     if ($("newCaseBtn")) $("newCaseBtn").addEventListener("click", function () { openCase(""); });
     if ($("newHearingBtn")) $("newHearingBtn").addEventListener("click", function () { openHearing(""); });
+    if ($("newExpenseBtn")) $("newExpenseBtn").addEventListener("click", openExpense);
+    if ($("exSave")) $("exSave").addEventListener("click", saveExpense);
+    if ($("exCancel")) $("exCancel").addEventListener("click", closeExpense);
+    if ($("expenseModal")) $("expenseModal").addEventListener("click", function (e) { if (e.target === $("expenseModal")) closeExpense(); });
     ["newDeadlineBtn", "newDeadlineTopBtn"].forEach(function (id) {
       if ($(id)) $(id).addEventListener("click", function () { openDeadline(""); });
     });
