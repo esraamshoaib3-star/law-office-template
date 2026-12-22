@@ -183,6 +183,13 @@ var Store = (function () {
       } else if (payload.op === "addNote") {
         req = db.requests.filter(function (r) { return r.number === payload.number; })[0];
         if (req) { req.note = payload.note; req.updatedAt = stamp(); }
+      } else if (payload.op === "deleteRequest") {
+        var at = -1;
+        for (var i = 0; i < db.requests.length; i++) {
+          if (String(db.requests[i].number).toUpperCase() === String(payload.number).toUpperCase()) { at = i; break; }
+        }
+        if (at < 0) return { ok: false, error: "الطلب مش موجود." };
+        db.requests.splice(at, 1);
       }
       write(db);
       return { ok: true, requests: db.requests, appointments: db.appointments };

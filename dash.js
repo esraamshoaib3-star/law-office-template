@@ -64,7 +64,7 @@
       kpi("بانتظار تأكيد التحويل", waiting, "دفع محتاج تأكيد");
 
     var rows = filtered().map(rowHTML).join("");
-    $("reqBody").innerHTML = rows || '<tr><td colspan="6"><div class="empty">مفيش طلبات مطابقة.</div></td></tr>';
+    $("reqBody").innerHTML = rows || '<tr><td colspan="7"><div class="empty">مفيش طلبات مطابقة.</div></td></tr>';
     $("reqCount").textContent = filtered().length + " من " + rs.length;
 
     renderAgenda();
@@ -90,6 +90,7 @@
       '<td><select class="p-in" data-act="status" data-num="' + esc(r.number) + '">' + opts + "</select></td>" +
       '<td><input class="p-in" type="datetime-local" value="' + esc(at) + '" data-act="at" data-num="' + esc(r.number) + '"><div class="row-actions" style="margin-top:6px"><button class="btn-mini" data-act="saveAt" data-num="' + esc(r.number) + '">حفظ الميعاد</button></div></td>' +
       '<td>' + payPill(r.payStatus) + '<div class="row-actions" style="margin-top:6px">' + payActions + "</div></td>" +
+      '<td><button class="btn-mini danger" data-act="del" data-num="' + esc(r.number) + '" type="button">حذف</button></td>' +
       "</tr>";
   }
 
@@ -117,6 +118,26 @@
     $("agenda").innerHTML = html;
   }
 
+  var pendingDelete = "";
+
+  function askDelete(num) {
+    var modal = $("delModal");
+    if (!modal) return;
+    var req = state.requests.filter(function (r) { return r.number === num; })[0] || {};
+    pendingDelete = num;
+    $("delNum").textContent = num;
+    $("delName").textContent = req.name || "";
+    modal.hidden = false;
+    var yes = $("delYes");
+    if (yes) yes.focus({ preventScroll: true });
+  }
+
+  function closeDelete() {
+    var modal = $("delModal");
+    if (modal) modal.hidden = true;
+    pendingDelete = "";
+  }
+
   function refreshAfter(promise) {
     return promise.then(function (res) {
       if (!res || !res.ok) { toast((res && res.error) || "مش قادرين نحفظ التعديل."); return; }
@@ -142,6 +163,8 @@
       if (act === "pay") {
         b.disabled = true;
         refreshAfter(Store.admin({ code: state.code, op: "confirmPay", number: num }));
+      } else if (act === "del") {
+        askDelete(num);
       } else if (act === "saveAt") {
         var input = $("reqBody").querySelector('[data-act="at"][data-num="' + num + '"]');
         var val = input && input.value ? input.value.replace("T", " ") : "";
@@ -158,6 +181,24 @@
         render();
       });
     });
+    if ($("delYes")) {
+      $("delYes").addEventListener("click", function () {
+        var num = pendingDelete;
+        if (!num) return;
+        closeDelete();
+        refreshAfter(Store.admin({ code: state.code, op: "deleteRequest", number: num }));
+      });
+    }
+    if ($("delNo")) $("delNo").addEventListener("click", closeDelete);
+    if ($("delModal")) {
+      $("delModal").addEventListener("click", function (e) {
+        if (e.target === $("delModal")) closeDelete();
+      });
+    }
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && $("delModal") && !$("delModal").hidden) closeDelete();
+    });
+
     $("logoutBtn").addEventListener("click", function () {
       try { sessionStorage.removeItem(KEY); } catch (e) {}
       location.reload();

@@ -268,6 +268,19 @@ function dbFind(site, number) {
   return null;
 }
 
+/* رقم الطلب: أعلى رقم موجود لنفس النسخة + 1، عشان الحذف ما يخليش رقم يتكرر */
+function nextNumber_(site) {
+  var list = dbList(site).requests;
+  var max = 1000;
+  for (var i = 0; i < list.length; i++) {
+    var parts = String(list[i].number).split('-');
+    var n = parseInt(parts[parts.length - 1], 10);
+    if (!isNaN(n) && n > max) max = n;
+  }
+  var ymd = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyMMdd');
+  return 'AL-' + ymd + '-' + (max + 1);
+}
+
 function dbCreate(site, data) {
   var number;
   var row = {
@@ -275,17 +288,16 @@ function dbCreate(site, data) {
     type: String(data.type || 'غير محدد').trim(), details: String(data.details || '').trim(),
     status: 'جديد', appointment: '', payRef: '', payStatus: 'لا يوجد', note: '', updatedAt: now_()
   };
-  var ymd = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyMMdd');
   if (backend_() === 'props') {
     var db = propsDb_(site);
-    number = 'AL-' + ymd + '-' + (1001 + db.requests.length);
+    number = nextNumber_(site);
     row.number = number;
     db.requests.push(row);
     propsSave_(site, db);
     return { ok: true, number: number, request: row };
   }
   var sh = sheet_(SH_REQ, HEAD_REQ);
-  number = 'AL-' + ymd + '-' + (1001 + sheetRows_(site).length);
+  number = nextNumber_(site);
   row.number = number;
   sh.appendRow([site, number, row.createdAt, row.name, row.phone, row.type, row.details,
     row.status, row.appointment, row.payRef, row.payStatus, row.note, row.updatedAt]);
@@ -325,6 +337,32 @@ function dbUpdate(site, number, fields) {
   }
   sh.getRange(target._row, colOf_(sh, C_REQ.updatedAt)).setValue(now_());
   return true;
+}
+
+function dbDelete(site, number) {
+  var n = String(number == null ? '' : number).trim().toUpperCase();
+  if (!n) return false;
+  if (backend_() === 'props') {
+    var db = propsDb_(site);
+    var kept = [];
+    for (var i = 0; i < db.requests.length; i++) {
+      if (String(db.requests[i].number).toUpperCase() !== n) kept.push(db.requests[i]);
+    }
+    if (kept.length === db.requests.length) return false;
+    PropertiesService.getScriptProperties().deleteProperty(pKey_(site, number));
+    db.requests = kept;
+    propsSave_(site, db);
+    return true;
+  }
+  var sh = sheet_(SH_REQ, HEAD_REQ);
+  var all = rows_(sh);
+  for (var j = 0; j < all.length; j++) {
+    if (site_(all[j][C_REQ.site]) === site && text_(all[j][C_REQ.number]).toUpperCase() === n) {
+      sh.deleteRow(all[j]._row);
+      return true;
+    }
+  }
+  return false;
 }
 
 function dbAddAppointment(site, appt) {
@@ -409,6 +447,9 @@ function admin_(body) {
       dbUpdate(site, r.number, { payStatus: 'مؤكد' });
     } else if (op === 'addNote') {
       dbUpdate(site, r.number, { note: String(body.note || '') });
+    } else if (op === 'deleteRequest') {
+      dbDelete(site, r.number);
+      return list_(site);
     } else {
       return { ok: false, error: 'op غير معروف' };
     }

@@ -7,7 +7,7 @@
 <meta name="description" content="لوحة متابعة طلبات الاستشارة (نسخة تجريبية).">
 <meta name="theme-color" content="#0d1b31">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="product.css?v=a476b1e8">
+<link rel="stylesheet" href="product.css?v=10f74be3">
 </head>
 <body class="p-app">
 <div class="gate-wrap" id="gate">
@@ -70,7 +70,7 @@
           <div class="tbl-wrap">
             <table class="tbl">
               <thead>
-                <tr><th>رقم الطلب</th><th>العميل</th><th>نوع الملف</th><th>الحالة</th><th>الميعاد</th><th>الدفع</th></tr>
+                <tr><th>رقم الطلب</th><th>العميل</th><th>نوع الملف</th><th>الحالة</th><th>الميعاد</th><th>الدفع</th><th>إجراء</th></tr>
               </thead>
               <tbody id="reqBody"></tbody>
             </table>
@@ -90,10 +90,22 @@
     </div>
   </div>
 
+  <div class="modal" id="delModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="delTitle">
+      <h3 id="delTitle">حذف الطلب</h3>
+      <p>هتحذف الطلب <strong dir="ltr" id="delNum"></strong> للعميل <strong id="delName"></strong>؟</p>
+      <p class="small muted" style="margin:6px 0 0">الحذف نهائي، ومش هينفع ترجعه.</p>
+      <div class="modal-actions">
+        <button class="btn-mini danger" id="delYes" type="button">احذف الطلب</button>
+        <button class="btn-mini" id="delNo" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
-<script src="system.js?v=02ad0976"></script>
-<script src="dash.js?v=adeb2f51"></script>
+<script src="system.js?v=105a5f40"></script>
+<script src="dash.js?v=44bec209"></script>
 <script>document.getElementById("year")&&(document.getElementById("year").textContent=new Date().getFullYear());</script>
 </body>
 </html>

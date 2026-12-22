@@ -230,3 +230,12 @@ table.tbl{width:100%;border-collapse:collapse;min-width:820px}
 }
 
 .demo-banner{background:#fff8e6;border:1px solid #f0d9a8;color:#6b4c0a;border-radius:10px;padding:10px 14px;font-size:.83rem;margin-bottom:14px}
+
+/* ---------- تأكيد الحذف ---------- */
+.btn-mini.danger{background:#b42318;border-color:#b42318;color:#fff}
+.modal{position:fixed;inset:0;background:rgba(13,27,49,.45);display:grid;place-items:center;z-index:60;padding:18px}
+.modal[hidden]{display:none}
+.modal-box{background:#fff;border-radius:14px;max-width:430px;width:100%;padding:20px;box-shadow:var(--shadow);text-align:start}
+.modal-box h3{margin:0 0 10px;font-size:1.05rem}
+.modal-box p{margin:0 0 4px;font-size:.92rem;line-height:1.8}
+.modal-actions{display:flex;gap:10px;margin-top:16px;justify-content:flex-end}
