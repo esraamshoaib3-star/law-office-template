@@ -98,6 +98,41 @@ function boot_(e) {
     <div class="note">الطريقة التانية: «حددي الكود» بيعلّم الكود كله على الشاشة. على الموبايل اضغطي مطوّلاً جوه الكود واختاري «نسخ»، وعلى الكمبيوتر Ctrl+C.<br>سطر <span class="mono" dir="ltr">perms_</span> اللي جوه الكود بيخلّي جوجل تطلب صلاحية الشيتات وقت الموافقة، فالطلبات بتتحفظ في شيت. لو الصلاحية مش متوفرة، الطلبات بتتحفظ في سجل السكريبت نفسه، وبتنقل للشيت لوحدها لما الصلاحية تتوفر.</div>
   </div>
 
+
+  <div class="card" id="remindCard">
+    <h2>تذكير الجلسات بالإيميل (اختياري)</h2>
+    <p class="small" style="margin:0 0 10px">التذكير بيبعت للمكتب إيميل كل صباح الساعة ٧ فيه جلسات النهاردة وبكرة. الإيميل بيتبعت من حسابك أنت عن طريق جوجل، عشان كده محتاج صلاحية إضافية: <strong>إرسال إيميل باسمك</strong> و<strong>إدارة المؤقتات</strong>. من غير الخطوة دي كل حاجة تانية شغالة زي ما هي، والتذكير بيفضل مقفول.</p>
+    <ol class="steps">
+      <li>في نفس المشروع اللي عملتيه، اختاري الكل (Ctrl+A) وامسحي اللي فيه.</li>
+      <li>اضغطي «انسخ كود التذكير» تحت والصقيه مكانه، وبعدين احفظي (💾).</li>
+      <li>من <span class="mono" dir="ltr">Deploy</span> ← <span class="mono" dir="ltr">Manage deployments</span> ← علامة القلم ✏️ ← <span class="mono" dir="ltr">Version: New version</span> ← <span class="mono" dir="ltr">Deploy</span>. الرابط بيفضل هو هو.</li>
+      <li>ارجعي للوحة المكتب ← الأجندة القضائية ← «تذكير الجلسات بالإيميل»: اكتبي إيميل المكتب واضغطي «شغّل التذكير».</li>
+      <li>جوجل هتطلب صلاحية الإرسال أول مرة (أو أول ما تضغطي «ابعت تجربة دلوقتي»): <span class="mono" dir="ltr">Advanced</span> ← <span class="mono" dir="ltr">Go to … (unsafe)</span> ← <span class="mono" dir="ltr">Allow</span>.</li>
+      <li>لو وصلك إيميل التجربة يبقى شغال. المؤقت اليومي بيتبعت لوحده بعد كده.</li>
+    </ol>
+    <pre class="code" id="codeMail">// LAW-OFFICE-API v1 + تذكير الجلسات
+// نفس اللصقة، وبس بتزيد صلاحية الإيميل والمؤقتات.
+var CODE_URL = 'https://esraamshoaib3-star.github.io/law-office-template/apps-script/OfficeApi.gs';
+function doGet(e) { return boot_(e); }
+function doPost(e) { return boot_(e); }
+function perms_() { return (SpreadsheetApp.getActiveSpreadsheet ? 'sheets' : '') + ' mail'; }
+function remindPerms_() { return MailApp.getRemainingDailyQuota() + ':' + ScriptApp.getProjectTriggers().length; }
+function boot_(e) {
+  var src = UrlFetchApp.fetch(CODE_URL + '?t=' + Date.now(), { muteHttpExceptions: true }).getContentText();
+  if (!src || src.indexOf('function doPost') &lt; 0) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'code fetch failed' })).setMimeType(ContentService.MimeType.JSON);
+  }
+  eval(src + '\n;globalThis.__law = { get: doGet, post: doPost };');
+  return (e &amp;&amp; e.postData) ? globalThis.__law.post(e) : globalThis.__law.get(e);
+}</pre>
+    <div class="row">
+      <button class="p-btn p-btn-primary" id="copyMailBtn" type="button">انسخ كود التذكير</button>
+      <button class="p-btn p-btn-ghost" id="selectMailBtn" type="button">حددي الكود</button>
+    </div>
+    <div class="done" id="mailDone"></div>
+    <div class="note">ليه الصلاحية دي؟ جوجل مش بتسمح لأي سكريبت يبعت إيميل من غير موافقة صريحة من صاحب الحساب. السطرين <span class="mono" dir="ltr">perms_</span> و<span class="mono" dir="ltr">remindPerms_</span> هما اللي بيخلّوا جوجل تطلب الصلاحيتين دول وقت الموافقة. السجل مش بيستخدمهم في أي حاجة تانية: مفيش قراءة لإيميلاتك، ومفيش إرسال لأي عميل.</div>
+  </div>
+
   <div class="card">
     <h2>اختبر الرابط قبل ما تبعته</h2>
     <p class="small muted" style="margin:0">بعد النشر جوجل بيديك رابط طويل بينتهي بـ <span class="mono">/exec</span>. حطيه هنا واضغطي «اختبر الرابط».</p>
@@ -245,6 +280,39 @@ document.getElementById('testBtn').addEventListener('click', function () {
     .catch(function () {
       out.innerHTML = '<div class="badline">مش قادرين نوصل للرابط. راجعي إنه منسوخ كامل، وإن الوصول في النشر «Anyone».</div>';
     });
+});
+</script>
+<script>
+/* كود التذكير: نفس منطق النسخ، على العنصر التاني */
+var MAILCODE = document.getElementById('codeMail').textContent;
+var mailDone = document.getElementById('mailDone');
+function mailSay(msg, bad) { mailDone.textContent = msg; mailDone.className = bad ? 'done bad' : 'done'; }
+function selectMail() {
+  var pre = document.getElementById('codeMail');
+  var range = document.createRange();
+  range.selectNodeContents(pre);
+  var sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+  if (pre.scrollIntoView) pre.scrollIntoView({ block: 'center' });
+}
+document.getElementById('copyMailBtn').addEventListener('click', function () {
+  var text = MAILCODE;
+  if (!navigator.clipboard || !navigator.clipboard.writeText) {
+    selectMail();
+    mailSay('مقدرناش ننسخ لوحدنا. الكود اتحدد على الشاشة (' + text.length + ' حرف): اضغطي مطوّلاً واختاري «نسخ».', true);
+    return;
+  }
+  navigator.clipboard.writeText(text).then(function () {
+    mailSay('اتنسخ ' + text.length + ' حرف. اتأكدي إن أول سطر // LAW-OFFICE-API v1 + تذكير الجلسات');
+  }, function () {
+    selectMail();
+    mailSay('النسخ مش مسموح من المتصفح ده. الكود اتحدد على الشاشة: اضغطي مطوّلاً واختاري «نسخ».', true);
+  });
+});
+document.getElementById('selectMailBtn').addEventListener('click', function () {
+  selectMail();
+  mailSay('الكود اتحدد كله. على الموبايل: اضغطي مطوّلاً جوه الكود ← «نسخ». على الكمبيوتر: Ctrl+C');
 });
 </script>
 </body>

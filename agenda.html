@@ -7,7 +7,7 @@
 <meta name="description" content="الجلسات ومواعيد الاستشارات.">
 <meta name="theme-color" content="#0d1b31">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="product.css?v=b7c41f902">
+<link rel="stylesheet" href="product.css?v=4c8b2e610">
 </head>
 <body class="p-app">
 <div class="gate-wrap" id="gate">
@@ -59,12 +59,44 @@
 <div class="panel" id="courtPanel">
           <div class="panel-head">
             <h2>الأجندة القضائية</h2>
-            <span class="small muted">مرتبة بالتاريخ، والجلسة الجاية متعلّمة</span>
+            <span class="small muted" id="courtCount"></span>
             <div class="tools">
-              <button class="p-btn p-btn-primary" id="newHearingBtn" type="button" style="padding:8px 14px">جلسة جديدة</button>
+              <button class="p-btn p-btn-ghost no-print" id="printAgendaBtn" type="button" style="padding:8px 14px">طباعة الأجندة</button>
+              <button class="p-btn p-btn-primary no-print" id="newHearingBtn" type="button" style="padding:8px 14px">جلسة جديدة</button>
             </div>
           </div>
-          <div class="agenda" id="courtAgenda"></div>
+          <div class="print-only print-head">
+            <h2>الأجندة القضائية</h2>
+            <p id="printRange"></p>
+          </div>
+          <div class="tbl-wrap">
+            <table class="tbl agenda-table">
+              <thead>
+                <tr>
+                  <th>التاريخ</th><th>اليوم</th><th>الوقت</th><th>المحكمة</th>
+                  <th>رقم القضية</th><th>الموكل</th><th>نوع الجلسة</th><th>ملاحظات</th><th class="no-print">إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="courtBody"></tbody>
+            </table>
+          </div>
+        </div>
+<div class="panel" id="remindPanel">
+          <div class="panel-head">
+            <h2>تذكير الجلسات بالإيميل</h2>
+            <span class="small muted" id="remindState">—</span>
+          </div>
+          <div style="padding:14px">
+            <p class="small muted" style="margin:0 0 10px">كل صباح الساعة ٧، المكتب بيوصله إيميل فيه جلسات النهاردة وبكرة. الإيميل بيتبعت من حساب المكتب نفسه، ومفيش أي رسالة بتوصل للعميل.</p>
+            <div class="row-actions" style="gap:8px;flex-wrap:wrap;align-items:center">
+              <input class="p-in" id="remindEmail" type="email" dir="ltr" placeholder="office@example.com" style="min-width:230px" autocomplete="off">
+              <button class="btn-mini primary" id="remindOn" type="button">شغّل التذكير</button>
+              <button class="btn-mini" id="remindNow" type="button">ابعت تجربة دلوقتي</button>
+              <button class="btn-mini" id="remindOff" type="button">وقّفه</button>
+            </div>
+            <p class="small" id="remindOut" style="margin:10px 0 0"></p>
+            <p class="small muted" style="margin:10px 0 0">أول مرة بس جوجل هتطلب صلاحية إرسال إيميل من حساب المكتب. لو الطلب مظهرش، اعملي خطوة «تذكير الجلسات» في <a href="setup.html" style="text-decoration:underline">صفحة التشغيل</a>.</p>
+          </div>
         </div>
 <div class="panel" id="agendaPanel">
           <div class="panel-head">
@@ -74,7 +106,7 @@
           <div class="agenda" id="agenda"></div>
         </div>
 
-        <p class="small muted" style="margin-top:14px">المواعيد بتتقرأ وتتكتب في بيانات النظام. مفيش مزامنة مع جوجل كالندر في النسخة التجريبية — ده بيتربط بحساب المكتب بعد التخصيص.</p>
+        <p class="small muted" style="margin-top:14px">الجلسات والمواعيد بتتقرأ وتتكتب في سجل المكتب. مفيش مزامنة مع جوجل كالندر — ده بيتربط بحساب المكتب بعد التخصيص.</p>
       </div>
     </div>
   </div>
@@ -204,7 +236,7 @@
 
     <div class="toast" id="toast"></div>
 
-<script src="system.js?v=e58a7c114"></script>
-<script src="dash.js?v=2f9d60a71"></script>
+<script src="system.js?v=5b2d90e83"></script>
+<script src="dash.js?v=a71f3c295"></script>
 </body>
 </html>

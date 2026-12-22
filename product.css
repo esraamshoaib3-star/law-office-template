@@ -299,3 +299,49 @@ table.tbl{width:100%;border-collapse:collapse;min-width:820px}
 .log-list li{background:#f7f9fc;border:1px solid var(--line);border-radius:9px;padding:8px 10px}
 .note-form{margin-top:10px}
 .note-form textarea{width:100%;font-family:inherit;resize:vertical}
+
+/* ---------- الأجندة القضائية: جدول جدّي + طباعة ---------- */
+.agenda-table{min-width:900px}
+.agenda-table td{vertical-align:top}
+.agenda-table tr.next-row{background:#fdf6e6}
+.agenda-table tr.next-row td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
+.agenda-table tr.past-row td{color:#8b93a1}
+.print-only{display:none}
+
+@media(max-width:720px){
+  .agenda-table{min-width:0;display:block}
+  .agenda-table thead{display:none}
+  .agenda-table tbody{display:block}
+  .agenda-table tr{display:flex;flex-wrap:wrap;gap:6px 14px;padding:12px 14px;border-bottom:1px solid #eef1f6}
+  .agenda-table tr.next-row{background:#fdf6e6}
+  .agenda-table tr.next-row td:first-child{box-shadow:none}
+  .agenda-table td{display:flex;align-items:baseline;gap:6px;border:0;padding:0;font-size:.86rem}
+  .agenda-table td::before{content:attr(data-label);color:var(--mut);font-size:.72rem}
+  .agenda-table td.client{width:100%}
+  .agenda-table td[data-label="ملاحظات"],.agenda-table td[data-label="إجراء"]{width:100%}
+  .agenda-table td[data-label="إجراء"]::before,.agenda-table td[data-label="ملاحظات"]::before{display:none}
+  .agenda-table td[data-label="ملاحظات"]:empty{display:none}
+}
+
+@media print{
+  @page{size:A4 landscape;margin:12mm}
+  body{background:#fff}
+  .dash-side,.dash-top,.demo-banner,.toast,.modal,.no-print,.panel-head .tools,.kpis,.hub,.print-head p#printRange ~ *{display:none!important}
+  .dash{display:block}
+  .dash-body{padding:0}
+  .panel{border:0;margin:0;border-radius:0}
+  .panel-head{padding:0 0 10px;border:0}
+  .tbl-wrap{overflow:visible}
+  .print-only{display:block!important}
+  .print-head h2{font-size:16pt;margin:0 0 4px;color:#000}
+  .print-head p{font-size:9pt;color:#444;margin:0 0 10px}
+  .agenda-table{width:100%;min-width:0;border-collapse:collapse;font-size:9.5pt}
+  .agenda-table th,.agenda-table td{border:1px solid #999;padding:5px 6px;text-align:right;color:#000}
+  .agenda-table th{background:#eee;font-weight:700}
+  .agenda-table tr.next-row{background:#fff}
+  .agenda-table .pill{display:none}
+  .agenda-table td.client small{display:block;color:#555}
+  a[href]::after{content:""}
+  .agenda-table{page-break-inside:auto}
+  .agenda-table tr{page-break-inside:avoid}
+}

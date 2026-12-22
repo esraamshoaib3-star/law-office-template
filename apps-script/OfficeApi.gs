@@ -616,6 +616,8 @@ function fullList_(site) {
   base.clients = clients_(site);
   base.staff = staffList_(site);
   base.reqAssign = reqAssignMap_(site);
+  base.reminder = reminderCfg_(site);
+  base.reminderTrigger = reminderTriggerExists_();
   var money = accountsAll_(site);
   base.accounts = money.accounts;
   base.totals = money.totals;
@@ -886,6 +888,20 @@ function admin_(body) {
   if (op === 'staffDelete') {
     var resSD = staffDelete_(site, body);
     return resSD.ok ? fullList_(site) : resSD;
+  }
+  if (op === 'reminderSave') {
+    var resRem = reminderSave_(site, body);
+    if (!resRem.ok) return resRem;
+    var trig = resRem.reminder.enabled ? ensureDigestTrigger_(resRem.reminder.hour) : { ok: true };
+    var outRem = fullList_(site);
+    outRem.trigger = trig;
+    return outRem;
+  }
+  if (op === 'reminderNow') {
+    var resNow = sendDigest_(site, { force: true, to: body.email });
+    var outNow = fullList_(site);
+    outNow.send = resNow;
+    return outNow;
   }
   if (op === 'assign') {
     var aKind = String(body.kind || '');
@@ -1195,6 +1211,170 @@ function staffAdd_(site, token, body) {
   }
 }
 
+
+/* ---------- تذكير الجلسات بالإيميل ----------
+   التذكير مقفول لحد ما المكتب يحط إيميله ويشغّله. الإرسال بيتم من حساب
+   المكتب نفسه (MailApp) على مؤقت يومي، ومفيش أي رسالة بتتبعت لعميل. */
+var REMINDER_SITES = 'REMINDERS';
+
+function reminderCfg_(site) {
+  var d = docGet(site, 'reminder', 'main') || {};
+  return {
+    email: String(d.email || '').trim(),
+    enabled: !!d.enabled,
+    hour: d.hour == null ? 7 : Number(d.hour),
+    lastSent: String(d.lastSent || '')
+  };
+}
+
+function reminderSites_() {
+  try {
+    var raw = PropertiesService.getScriptProperties().getProperty(REMINDER_SITES) || '[]';
+    var list = JSON.parse(raw);
+    return Array.isArray(list) ? list : [];
+  } catch (e) { return []; }
+}
+
+function reminderSitesSave_(site, on) {
+  var list = reminderSites_();
+  var has = list.indexOf(site) >= 0;
+  if (on && !has) list.push(site);
+  if (!on && has) list = list.filter(function (x) { return x !== site; });
+  PropertiesService.getScriptProperties().setProperty(REMINDER_SITES, JSON.stringify(list));
+}
+
+function addDays_(dateStr, n) {
+  var d = new Date(String(dateStr) + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  return Utilities.formatDate(d, 'Africa/Cairo', 'yyyy-MM-dd');
+}
+
+function reminderSave_(site, body) {
+  var email = String(body.email || '').trim();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, error: 'اكتب إيميل صحيح.' };
+  var want = !!body.enabled;
+  if (want && !email) return { ok: false, error: 'اكتب إيميل المكتب الأول.' };
+  var doc = docGet(site, 'reminder', 'main') || { id: 'main' };
+  doc.email = email;
+  doc.enabled = want;
+  doc.hour = body.hour == null ? (doc.hour == null ? 7 : Number(doc.hour)) : Number(body.hour);
+  doc.updatedAt = now_();
+  docPut(site, 'reminder', doc);
+  reminderSitesSave_(site, doc.enabled);
+  return { ok: true, reminder: reminderCfg_(site) };
+}
+
+function reminderTriggerExists_() {
+  try {
+    var t = ScriptApp.getProjectTriggers();
+    for (var i = 0; i < t.length; i++) if (String(t[i].getHandlerFunction()) === 'doGet') return true;
+    return false;
+  } catch (e) { return null; }
+}
+
+function ensureDigestTrigger_(hour) {
+  var exists = reminderTriggerExists_();
+  if (exists === null) {
+    return { ok: false, needsPerm: true, error: 'السجل محتاج صلاحية إضافية عشان يظبط التذكير اليومي: لازم الصلقة تتلصق تاني من صفحة التشغيل وانتِ موافقة على صلاحية الإيميل.' };
+  }
+  if (exists) return { ok: true, existing: true };
+  try {
+    ScriptApp.newTrigger('doGet').timeBased().atHour(hour == null ? 7 : Number(hour)).everyDays(1).create();
+    return { ok: true, created: true };
+  } catch (err) {
+    return { ok: false, needsPerm: true, error: 'مش قادرين نضبط التذكير اليومي: ' + String((err && err.message) || err) };
+  }
+}
+
+function digestRows_(site) {
+  var today = today_();
+  var tomorrow = addDays_(today, 1);
+  var cases = docList(site, 'case');
+  var byId = {};
+  cases.forEach(function (c) { byId[String(c.id)] = c; });
+  return docList(site, 'hearing').filter(function (h) {
+    return String(h.date) === today || String(h.date) === tomorrow;
+  }).sort(function (a, b) {
+    return String(a.date + ' ' + (a.time || '')).localeCompare(String(b.date + ' ' + (b.time || '')));
+  }).map(function (h) {
+    var c = byId[String(h.caseId)] || {};
+    var ownerId = String(h.assignedTo || c.assignedTo || '');
+    var st = ownerId ? staffById_(site, ownerId) : null;
+    return {
+      day: String(h.date) === today ? 'النهاردة' : 'بكرة',
+      date: String(h.date), time: h.time || '',
+      court: h.court || c.court || '', caseNo: h.caseNo || c.caseNo || '',
+      client: c.name || '', phone: c.phone || '', title: c.title || '',
+      type: h.type || 'جلسة', note: h.note || '', staff: st ? st.name : ''
+    };
+  });
+}
+
+function digestText_(rows, today) {
+  if (!rows.length) return 'مفيش جلسات مسجلة للنهاردة ولا بكرة (' + today + ').';
+  return 'جلسات النهاردة وبكرة (' + today + '):\n\n' + rows.map(function (r) {
+    return '- ' + r.day + ' ' + r.date + (r.time ? ' الساعة ' + r.time : '') +
+      ' — ' + (r.client || 'بدون اسم') + (r.title ? ' — ' + r.title : '') +
+      (r.court ? ' — ' + r.court : '') + (r.caseNo ? ' — قضية ' + r.caseNo : '') +
+      (r.staff ? ' — المسؤول: ' + r.staff : '');
+  }).join('\n') + '\n\nده تذكير تلقائي من سجل المكتب، ومفيش رسالة اتبعتت لأي عميل.';
+}
+
+function digestHtml_(rows, today) {
+  var head = '<div style="font-family:Tahoma,Arial,sans-serif;direction:rtl;text-align:right;color:#16202e">' +
+    '<h2 style="margin:0 0 4px">جلسات النهاردة وبكرة</h2>' +
+    '<p style="color:#666;margin:0 0 14px">' + today + '</p>';
+  if (!rows.length) return head + '<p>مفيش جلسات مسجلة للنهاردة ولا بكرة.</p></div>';
+  var cols = ['اليوم', 'التاريخ', 'الوقت', 'المحكمة', 'رقم القضية', 'الموكل', 'موضوع القضية', 'نوع الجلسة', 'المسؤول', 'ملاحظات'];
+  var th = cols.map(function (h) { return '<th style="border:1px solid #bbb;padding:6px;background:#f0f0f0">' + h + '</th>'; }).join('');
+  var tr = rows.map(function (r) {
+    return '<tr>' + [r.day, r.date, r.time, r.court, r.caseNo, r.client, r.title, r.type, r.staff, r.note].map(function (v) {
+      return '<td style="border:1px solid #bbb;padding:6px">' + String(v == null ? '' : v) + '</td>';
+    }).join('') + '</tr>';
+  }).join('');
+  return head + '<table style="border-collapse:collapse;font-size:13px">' + '<tr>' + th + '</tr>' + tr + '</table>' +
+    '<p style="color:#777;font-size:12px;margin-top:12px">تذكير تلقائي من سجل المكتب. مفيش رسالة اتبعتت لأي عميل.</p></div>';
+}
+
+function sendDigest_(site, opts) {
+  opts = opts || {};
+  var cfg = reminderCfg_(site);
+  var to = String(opts.to || cfg.email || '').trim();
+  if (!to) return { ok: false, error: 'مفيش إيميل متسجل للمكتب.' };
+  var rows = digestRows_(site);
+  if (!rows.length && !opts.force) return { ok: true, sent: false, count: 0, reason: 'مفيش جلسات النهاردة ولا بكرة.' };
+  var today = today_();
+  try {
+    MailApp.sendEmail({
+      to: to,
+      subject: 'أجندة المكتب: جلسات النهاردة وبكرة (' + today + ')',
+      body: digestText_(rows, today),
+      htmlBody: digestHtml_(rows, today),
+      name: 'مكتب المحاماة'
+    });
+  } catch (err) {
+    return {
+      ok: false, needsPerm: true,
+      error: 'الإرسال محتاج صلاحية الإيميل من جوجل. ' + String((err && err.message) || err)
+    };
+  }
+  var doc = docGet(site, 'reminder', 'main') || { id: 'main' };
+  doc.lastSent = now_();
+  docPut(site, 'reminder', doc);
+  return { ok: true, sent: true, count: rows.length, to: to };
+}
+
+function sendDailyDigests_() {
+  var results = [];
+  reminderSites_().forEach(function (site) {
+    var cfg = reminderCfg_(site);
+    if (!cfg.enabled || !cfg.email) return;
+    var res = sendDigest_(site, {});
+    results.push({ site: site, ok: !!res.ok, sent: !!res.sent, count: res.count || 0, error: res.error || '' });
+  });
+  return { ok: true, ran: results.length, results: results };
+}
+
 /* ---------- نقاط الدخول ---------- */
 function doPost(e) {
   var body = {};
@@ -1231,6 +1411,8 @@ function doPost(e) {
 }
 
 function doGet(e) {
+  /* مؤقت يومي: جوجل بينده الدالة دي من غير باراميترز وبتبعت triggerUid */
+  if (e && e.triggerUid && !e.parameter) return out_(sendDailyDigests_());
   var p = (e && e.parameter) || {};
   var action = String(p.action || 'ping');
   try {

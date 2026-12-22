@@ -12,7 +12,7 @@
   };
   var STATUSES = (window.SYSTEM && SYSTEM.statuses) || ["جديد", "قيد المراجعة", "محدد له ميعاد", "مكتمل"];
 
-  var state = { code: "", requests: [], appointments: [], cases: [], hearings: [], clients: [], accounts: [], staff: [], reqAssign: {}, totals: { fee: 0, paid: 0, balance: 0 }, q: "", filter: "all" };
+  var state = { code: "", requests: [], appointments: [], cases: [], hearings: [], clients: [], accounts: [], staff: [], reqAssign: {}, reminder: null, reminderTrigger: null, totals: { fee: 0, paid: 0, balance: 0 }, q: "", filter: "all" };
 
   function pillClass(status) {
     return { "جديد": "pill-new", "قيد المراجعة": "pill-review", "محدد له ميعاد": "pill-booked", "مكتمل": "pill-done" }[status] || "pill-none";
@@ -42,6 +42,8 @@
       state.accounts = res.accounts || [];
       state.staff = res.staff || [];
       state.reqAssign = res.reqAssign || {};
+      state.reminder = res.reminder || null;
+      state.reminderTrigger = res.reminderTrigger;
       state.totals = res.totals || { fee: 0, paid: 0, balance: 0 };
       render();
       return res;
@@ -87,6 +89,7 @@
     renderCourt();
     renderTeam();
     renderAssign();
+    renderReminder();
     if ($("lastSync")) $("lastSync").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
   }
 
@@ -417,35 +420,51 @@
   }
 
   /* ---------- الأجندة القضائية ---------- */
+  function dayName(dateStr) {
+    try {
+      var d = new Date(String(dateStr) + "T00:00:00");
+      if (isNaN(d.getTime())) return "";
+      return d.toLocaleDateString("ar-EG", { weekday: "long" });
+    } catch (e) { return ""; }
+  }
+
   function renderCourt() {
-    if (!$("courtAgenda")) return;
+    var body = $("courtBody");
+    if (!body) return;
     var list = (state.hearings || []).slice().sort(byDate);
+    if ($("courtCount")) $("courtCount").textContent = list.length ? list.length + " جلسة" : "";
     if (!list.length) {
-      $("courtAgenda").innerHTML = '<div class="empty">مفيش جلسات مسجلة. اضغطي «جلسة جديدة».</div>';
+      body.innerHTML = '<tr><td colspan="9"><div class="empty">مفيش جلسات مسجلة. اضغط «جلسة جديدة».</div></td></tr>';
+      if ($("printRange")) $("printRange").textContent = "";
       return;
     }
     var t = todayStr();
-    var nextH = list.filter(function (h) { return String(h.date) >= t; })[0] || {};
-    var byDay = {};
-    list.forEach(function (h) { (byDay[h.date] = byDay[h.date] || []).push(h); });
-    $("courtAgenda").innerHTML = Object.keys(byDay).sort().map(function (day) {
-      var items = byDay[day].map(function (h) {
-        var c = caseById(h.caseId) || {};
-        var isNext = String(h.id) === String(nextH.id);
-        return '<div class="ag-item court' + (isNext ? " next" : "") + '">' +
-          '<time dir="ltr">' + esc(h.time || "") + '</time>' +
-          '<span><b>' + esc(c.title || "قضية") + '</b><br><span class="small muted">' +
-          esc(h.court || c.court || "") + (h.caseNo || c.caseNo ? " · " + esc(h.caseNo || c.caseNo) : "") +
-          ' · ' + esc(c.name || "") + '</span></span>' +
-          '<span class="small muted">' + esc(h.type || "جلسة") + (h.note ? " · " + esc(h.note) : "") + '</span>' +
-          '<span class="sp">' + (isNext ? '<span class="pill pill-booked">الجلسة الجاية</span> ' : "") +
-          '<a class="btn-mini" href="' + waReminder(h, c) + '" target="_blank" rel="noopener">تذكير واتساب</a> ' +
-          '<button class="btn-mini" data-act="hedit" data-h="' + esc(h.id) + '" type="button">تعديل</button> ' +
-          '<button class="btn-mini danger" data-act="hdel" data-h="' + esc(h.id) + '" type="button">حذف</button></span>' +
-          '</div>';
-      }).join("");
-      return '<div class="ag-day"><h4>' + esc(day) + ' <span class="small muted">(' + esc(dayLabel(day)) + ')</span></h4>' + items + '</div>';
+    var upcoming = list.filter(function (h) { return String(h.date) >= t; });
+    var nextH = upcoming[0] || {};
+    body.innerHTML = list.map(function (h) {
+      var c = caseById(h.caseId) || {};
+      var isNext = String(h.id) === String(nextH.id);
+      var isPast = String(h.date) < t;
+      return '<tr class="' + (isNext ? "next-row" : "") + (isPast ? " past-row" : "") + '" data-h="' + esc(h.id) + '">' +
+        '<td data-label="التاريخ" dir="ltr"><b>' + esc(h.date) + "</b>" +
+          (isNext ? ' <span class="pill pill-booked">الجلسة الجاية</span>' : "") + "</td>" +
+        '<td data-label="اليوم">' + esc(dayName(h.date)) + "</td>" +
+        '<td data-label="الوقت" dir="ltr">' + esc(h.time || "—") + "</td>" +
+        '<td data-label="المحكمة">' + esc(h.court || c.court || "—") + "</td>" +
+        '<td data-label="رقم القضية" dir="ltr">' + esc(h.caseNo || c.caseNo || "—") + "</td>" +
+        '<td data-label="الموكل" class="client">' + esc(c.name || "") + '<small dir="ltr">' + esc(c.phone || "") + "</small></td>" +
+        '<td data-label="نوع الجلسة">' + esc(h.type || "جلسة") + "</td>" +
+        '<td data-label="ملاحظات">' + esc(h.note || "") + "</td>" +
+        '<td data-label="إجراء" class="no-print"><div class="row-actions">' +
+          '<a class="btn-mini" href="' + waReminder(h, c) + '" target="_blank" rel="noopener">تذكير واتساب</a>' +
+          '<button class="btn-mini" data-act="hedit" data-h="' + esc(h.id) + '" type="button">تعديل</button>' +
+          '<button class="btn-mini danger" data-act="hdel" data-h="' + esc(h.id) + '" type="button">حذف</button>' +
+        "</div></td></tr>";
     }).join("");
+    if ($("printRange")) {
+      $("printRange").textContent = "من " + list[0].date + " إلى " + list[list.length - 1].date +
+        " · " + list.length + " جلسة · مطبوعة " + todayStr();
+    }
   }
 
   /* ---------- نوافذ القضايا والجلسات وكلمة السر ---------- */
@@ -598,6 +617,49 @@
     refreshAfter(Store.admin({ code: state.code, op: "staffPassword", id: id, password: v }));
   }
 
+  /* ---------- تذكير الجلسات بالإيميل ---------- */
+  function renderReminder() {
+    if (!$("remindState")) return;
+    var r = state.reminder || { email: "", enabled: false, lastSent: "" };
+    if ($("remindEmail") && !$("remindEmail").value) $("remindEmail").value = r.email || "";
+    var parts = [];
+    parts.push(r.enabled ? '<span class="pill pill-ok">شغال</span>' : '<span class="pill pill-none">مقفول</span>');
+    if (r.email) parts.push(r.email);
+    if (state.reminderTrigger === false && r.enabled) parts.push("المؤقت اليومي لسه مش متظبط");
+    if (r.lastSent) parts.push("آخر إرسال " + r.lastSent);
+    $("remindState").innerHTML = parts.join(" · ");
+  }
+
+  function reminderAction(payload, okMsg) {
+    var body = { code: state.code };
+    for (var k in payload) if (Object.prototype.hasOwnProperty.call(payload, k)) body[k] = payload[k];
+    return Store.admin(body).then(function (res) {
+      if (!res || !res.ok) {
+        if ($("remindOut")) $("remindOut").textContent = (res && res.error) || "مش قادرين ننفّذ الطلب.";
+        return res;
+      }
+      state.reminder = res.reminder || state.reminder;
+      state.reminderTrigger = res.reminderTrigger === undefined ? state.reminderTrigger : res.reminderTrigger;
+      state.requests = res.requests || state.requests;
+      state.cases = res.cases || state.cases;
+      state.hearings = res.hearings || state.hearings;
+      state.clients = res.clients || state.clients;
+      state.staff = res.staff || state.staff;
+      state.reqAssign = res.reqAssign || state.reqAssign;
+      render();
+      var msg = okMsg || "";
+      if (res.trigger && res.trigger.ok === false) msg = res.trigger.error || "المؤقت اليومي مش متظبط.";
+      if (res.trigger && res.trigger.ok && res.trigger.created) msg = "التذكير اتشغّل، والمؤقت اليومي اتظبط على الساعة ٧ الصبح.";
+      if (res.send) {
+        if (res.send.ok && res.send.sent) msg = "اتبعت إيميل تجربة فيه " + res.send.count + " جلسة على " + res.send.to + ".";
+        else if (res.send.ok && !res.send.sent) msg = res.send.reason || "مفيش جلسات تتبعت.";
+        else msg = res.send.error || "الإرسال مش ناجح.";
+      }
+      if ($("remindOut")) $("remindOut").textContent = msg;
+      return res;
+    });
+  }
+
   function renderAgenda() {
     if (!$("agenda")) return;
     var list = (state.appointments || []).slice().sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
@@ -673,6 +735,8 @@
       state.accounts = res.accounts || state.accounts;
       state.staff = res.staff || state.staff;
       state.reqAssign = res.reqAssign || state.reqAssign;
+      state.reminder = res.reminder || state.reminder;
+      state.reminderTrigger = res.reminderTrigger === undefined ? state.reminderTrigger : res.reminderTrigger;
       state.totals = res.totals || state.totals;
       render();
       toast("اتحفظ التعديل.");
@@ -770,6 +834,20 @@
     });
     if ($("newCaseBtn")) $("newCaseBtn").addEventListener("click", function () { openCase(""); });
     if ($("newHearingBtn")) $("newHearingBtn").addEventListener("click", function () { openHearing(""); });
+    if ($("printAgendaBtn")) $("printAgendaBtn").addEventListener("click", function () { window.print(); });
+    if ($("remindOn")) $("remindOn").addEventListener("click", function () {
+      var email = ($("remindEmail").value || "").trim();
+      if (!email) { toast("اكتب إيميل المكتب الأول."); return; }
+      reminderAction({ op: "reminderSave", email: email, enabled: true }, "التذكير اتشغّل.");
+    });
+    if ($("remindOff")) $("remindOff").addEventListener("click", function () {
+      var email = ($("remindEmail").value || "").trim();
+      reminderAction({ op: "reminderSave", email: email, enabled: false }, "التذكير اتوقف.");
+    });
+    if ($("remindNow")) $("remindNow").addEventListener("click", function () {
+      var email = ($("remindEmail").value || "").trim();
+      reminderAction({ op: "reminderNow", email: email }, "بنبعت تجربة…");
+    });
     if ($("newStaffBtn")) $("newStaffBtn").addEventListener("click", function () { openStaff(""); });
     if ($("stSave")) $("stSave").addEventListener("click", saveStaff);
     if ($("stCancel")) $("stCancel").addEventListener("click", closeStaff);

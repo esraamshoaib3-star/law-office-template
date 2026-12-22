@@ -225,11 +225,16 @@
     $("logoutBtn").addEventListener("click", function () { logout(false); });
   }
 
-  function start() {
+  function applyNote() {
     var online = Store.online && Store.online();
     $("modeNote").innerHTML = online
       ? "<strong>السجل المشترك شغال:</strong> اللي بتضيفه هنا بيتحفظ في ملف المكتب وبيظهر للمكتب على طول. الحسابات والفلوس مش بتظهر في الصفحة دي."
       : "<strong>السجل المشترك مش متشغّل:</strong> صفحة المحامين والمساعدين بتشتغل لما يتشغّل السجل المشترك من لوحة المكتب.";
+  }
+
+  function start() {
+    applyNote();
+    if (Store.ready) Store.ready().then(applyNote);
     $("dash").style.display = "none";
     $("gate").style.display = "grid";
     $("gateForm").addEventListener("submit", function (e) {
