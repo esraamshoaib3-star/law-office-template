@@ -394,7 +394,12 @@ function clientData_(site, token) {
     mine.sort(function (a, b) { return String(a.date + ' ' + a.time).localeCompare(String(b.date + ' ' + b.time)); });
     var copy = {};
     for (var k in c) if (Object.prototype.hasOwnProperty.call(c, k)) copy[k] = c[k];
-    copy.hearings = mine;
+    /* بوابة الموكلين بتشوف مواعيد الجلسات بس: مفيش قرارات ولا ملاحظات داخلية ولا مرفقات
+       ولا أي بيانات فريق. القرارات والمرفقات للمكتب بس. */
+    copy.hearings = mine.map(function (h) {
+      return { id: h.id, caseId: h.caseId, date: h.date, time: h.time || '',
+               court: h.court || '', caseNo: h.caseNo || '', type: h.type || 'جلسة' };
+    });
     return copy;
   });
   /* بوابة الموكلين مابترجعش أي حاجة عن الفلوس: الحسابات في لوحة المكتب بس.
@@ -531,6 +536,8 @@ function saveCase_(site, body) {
     phone: normPhone_(body.phone || existing.phone || ''),
     name: String(body.name || existing.name || '').trim(),
     title: String(body.title || existing.title || '').trim(),
+    opponent: String(body.opponent == null ? (existing.opponent || '') : body.opponent).trim(),
+    filedAt: String(body.filedAt == null ? (existing.filedAt || '') : body.filedAt).trim(),
     court: String(body.court || existing.court || '').trim(),
     caseNo: String(body.caseNo || existing.caseNo || '').trim(),
     type: String(body.type || existing.type || '').trim(),
@@ -557,6 +564,8 @@ function saveHearing_(site, body) {
     court: String(body.court || existing.court || '').trim(),
     caseNo: String(body.caseNo || existing.caseNo || '').trim(),
     type: String(body.type || existing.type || 'جلسة').trim(),
+    roll: String(body.roll == null ? (existing.roll || '') : body.roll).trim(),
+    decision: String(body.decision == null ? (existing.decision || '') : body.decision).trim(),
     note: String(body.note == null ? (existing.note || '') : body.note).trim(),
     assignedTo: String(body.assignedTo == null ? (existing.assignedTo || '') : body.assignedTo).trim(),
     createdAt: existing.createdAt || now_(),
@@ -696,7 +705,7 @@ function docsOf_(site, caseId) {
     return !caseId || String(d.caseId) === String(caseId);
   }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); })
     .map(function (d) {
-      return { id: d.id, caseId: d.caseId, name: d.name, mime: d.mime, size: d.size,
+      return { id: d.id, caseId: d.caseId, hearingId: d.hearingId || '', name: d.name, mime: d.mime, size: d.size,
                at: d.at, by: d.by, note: d.note || '' };
     });
 }
@@ -719,7 +728,7 @@ function docUpload_(site, body) {
     var blob = Utilities.newBlob(bytes, mime, name);
     var file = folder.createFile(blob);
     var rec = {
-      id: id, caseId: caseId, name: name, mime: mime, size: size,
+      id: id, caseId: caseId, hearingId: String(body.hearingId || ''), name: name, mime: mime, size: size,
       driveId: file.getId(), at: now_(), by: String(body.by || ''), note: String(body.note || '')
     };
     docPut(site, 'document', rec);
@@ -1482,7 +1491,7 @@ function staffWork_(site, s) {
     var c = byId[String(d.caseId)];
     return !!c && String(c.assignedTo || '') === me;
   }).map(function (d) {
-    return { id: d.id, caseId: d.caseId, name: d.name, mime: d.mime, size: d.size, at: d.at,
+    return { id: d.id, caseId: d.caseId, hearingId: d.hearingId || '', name: d.name, mime: d.mime, size: d.size, at: d.at,
              caseTitle: (byId[String(d.caseId)] || {}).title || '' };
   }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
 
@@ -1530,7 +1539,9 @@ function staffAdd_(site, token, body) {
         id: nextId_('H'), caseId: String(c2.id), date: String(body.date || '').trim(),
         time: String(body.time || '').trim(), court: String(body.court || c2.court || '').trim(),
         caseNo: String(body.caseNo || c2.caseNo || '').trim(), type: String(body.type || 'جلسة').trim(),
-        note: String(body.note || '').trim(), assignedTo: me, createdAt: now_(), updatedAt: now_()
+        note: String(body.note || '').trim(), roll: String(body.roll || '').trim(),
+        decision: String(body.decision || '').trim(),
+        assignedTo: me, createdAt: now_(), updatedAt: now_()
       };
       if (!doc.date) return { ok: false, error: 'لازم تاريخ الجلسة.' };
       docPut(site, 'hearing', doc);

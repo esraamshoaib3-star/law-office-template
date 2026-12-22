@@ -389,3 +389,23 @@ table.docs-tbl{width:100%;min-width:0;table-layout:fixed}
 /* قايمة البيانات التجريبية: تتسكرول لوحدها عشان زراير التأكيد تفضل ظاهرة */
 #demoList{max-height:46vh;overflow-y:auto;border:1px solid var(--line);border-radius:10px}
 #demoList table{margin:0}
+
+/* ---------- ملف القضية: حقائق القضية وجدول الجلسات ---------- */
+.case-facts{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:0 16px 16px}
+.case-facts .fact{background:#f6f8fc;border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-width:0}
+.case-facts .fact u{display:block;font-size:.72rem;color:var(--mut);text-decoration:none;margin-bottom:2px}
+.case-facts .fact b{font-size:.88rem;font-weight:600;word-break:break-word}
+@media(max-width:1100px){.case-facts{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){.case-facts{grid-template-columns:1fr 1fr;padding:0 12px 12px}}
+table.case-tbl{min-width:1000px}
+table.case-tbl td{vertical-align:top;font-size:.82rem}
+table.case-tbl td[data-label="ملاحظات"],table.case-tbl td[data-label="قرار الجلسة"]{max-width:220px}
+tr.session-details>td{background:#f8fafc;border-top:0}
+.sess-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:4px}
+.sess-grid u{display:block;font-size:.72rem;color:var(--mut);text-decoration:none}
+.sess-grid b{font-size:.86rem}
+@media(max-width:700px){.sess-grid{grid-template-columns:1fr 1fr}}
+.pill-warn{background:#fdecec;color:#a32020}
+
+.case-tbl td[data-label="رول الجلسة"] small{display:block;color:var(--mut);font-size:.72rem;margin-top:2px}
+.case-tbl td[data-label="رول الجلسة"] .pill{margin-top:4px;display:inline-block}

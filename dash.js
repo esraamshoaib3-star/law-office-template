@@ -138,6 +138,7 @@
     renderDeadlines();
     renderDeadlineMini();
     renderExpenses();
+    renderCaseFile();
     renderTeam();
     renderAssign();
     renderReminder();
@@ -523,6 +524,7 @@
         '<td>' + esc(c.status || "") + '</td>' +
         '<td>' + hs.length + (next ? '<br><span class="small muted">' + esc(next.date + " " + (next.time || "")) + '</span>' : "") + '</td>' +
         '<td><div class="row-actions">' +
+        '<button class="btn-mini primary" data-act="cfile" data-case="' + esc(c.id) + '" type="button">ملف القضية</button>' +
         '<button class="btn-mini" data-act="docs" data-case="' + esc(c.id) + '" type="button">مستندات (' + docsCount(c.id) + ')</button>' +
         '<button class="btn-mini" data-act="hnew" data-case="' + esc(c.id) + '" type="button">جلسة</button>' +
         '<button class="btn-mini" data-act="cedit" data-case="' + esc(c.id) + '" type="button">تعديل</button>' +
@@ -568,6 +570,7 @@
         '<td data-label="نوع الجلسة">' + esc(h.type || "جلسة") + "</td>" +
         '<td data-label="ملاحظات">' + esc(h.note || "") + "</td>" +
         '<td data-label="إجراء" class="no-print"><div class="row-actions">' +
+          '<a class="btn-mini" href="case.html?case=' + encodeURIComponent(h.caseId) + '&h=' + encodeURIComponent(h.id) + '">ملف القضية</a>' +
           '<a class="btn-mini" href="' + waReminder(h, c) + '" target="_blank" rel="noopener">تذكير واتساب</a>' +
           '<button class="btn-mini" data-act="hedit" data-h="' + esc(h.id) + '" type="button">تعديل</button>' +
           '<button class="btn-mini danger" data-act="hdel" data-h="' + esc(h.id) + '" type="button">حذف</button>' +
@@ -576,6 +579,132 @@
     if ($("printRange")) {
       $("printRange").textContent = "من " + list[0].date + " إلى " + list[list.length - 1].date +
         " · " + list.length + " جلسة · مطبوعة " + todayStr();
+    }
+  }
+
+  /* ---------- ملف القضية: جدول الجلسات والقرارات والمرفقات ---------- */
+  var expandedHearing = "";
+
+  function caseIdFromUrl() {
+    var m = /[?&]case=([^&]+)/.exec(location.search || "");
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+
+  function caseDocsOf(caseId, hearingId) {
+    return (state.documents || []).filter(function (d) {
+      if (String(d.caseId) !== String(caseId)) return false;
+      if (hearingId === undefined) return true;
+      return String(d.hearingId || "") === String(hearingId);
+    }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+  }
+
+  function docLine(d, canDelete) {
+    return '<div class="ag-item"><span><b><bdi>' + esc(d.name || "") + '</bdi></b> ' +
+      '<span class="small muted" dir="ltr"><bdi>' + esc(sizeLabel(d.size)) + '</bdi></span>' +
+      (d.note ? ' <span class="small muted">· ' + esc(d.note) + '</span>' : "") + '</span>' +
+      '<span class="sp"><span class="row-actions">' +
+      '<button class="btn-mini" data-docact="get" data-doc="' + esc(d.id) + '" type="button">تنزيل</button>' +
+      (canDelete ? '<button class="btn-mini danger" data-docact="del" data-doc="' + esc(d.id) + '" type="button">حذف</button>' : "") +
+      '</span></span></div>';
+  }
+
+  function renderCaseFile() {
+    if (!$("sessionsBody")) return;
+    var cid = caseIdFromUrl();
+    var c = caseById(cid);
+    if (!c) {
+      if ($("caseHeadTitle")) $("caseHeadTitle").textContent = "القضية مش موجودة";
+      $("sessionsBody").innerHTML = '<tr><td colspan="10"><div class="empty">مفيش قضية بالرقم ده. ارجعي لصفحة «الموكلون والقضايا».</div></td></tr>';
+      if ($("caseDocsList")) $("caseDocsList").innerHTML = "";
+      return;
+    }
+    var list = hearingsOf(cid);
+    var t = todayStr();
+    var nextH = list.filter(function (h) { return String(h.date) >= t; })[0];
+    var lastH = list.filter(function (h) { return String(h.date) < t; }).slice(-1)[0];
+
+    if ($("caseHeadTitle")) $("caseHeadTitle").textContent = c.title || "ملف القضية";
+    if ($("caseFileTitle")) $("caseFileTitle").textContent = "ملف القضية: " + (c.title || "");
+    if ($("caseHeadState")) {
+      $("caseHeadState").innerHTML = '<span class="pill pill-review">' + esc(c.status || "") + '</span>' +
+        (nextH ? ' <span class="pill pill-booked">الجلسة الجاية ' + esc(nextH.date) + '</span>' : "");
+    }
+    if ($("caseFacts")) {
+      var facts = [
+        ["الموكل", (c.name || "") + (c.phone ? " · " + c.phone : "")],
+        ["الخصم", c.opponent || "—"],
+        ["المحكمة", c.court || "—"],
+        ["رقم الدعوى", c.caseNo || "—"],
+        ["نوع القضية", c.type || "—"],
+        ["تاريخ رفع الدعوى", c.filedAt || "—"],
+        ["عدد الجلسات", String(list.length)],
+        ["آخر جلسة", lastH ? lastH.date : "—"],
+        ["الجلسة الجاية", nextH ? nextH.date + (nextH.time ? " · " + nextH.time : "") : "—"],
+        ["المسؤول", staffName(c.assignedTo) || "—"]
+      ];
+      $("caseFacts").innerHTML = facts.map(function (f) {
+        return '<div class="fact"><u>' + esc(f[0]) + '</u><b>' + esc(f[1]) + '</b></div>';
+      }).join("");
+    }
+    if ($("printCaseBtn")) $("printCaseBtn").href = "case-print.html?case=" + encodeURIComponent(cid) + "&auto=1";
+
+    if ($("sessionsCount")) $("sessionsCount").textContent = list.length ? list.length + " جلسة" : "";
+    if (!list.length) {
+      $("sessionsBody").innerHTML = '<tr><td colspan="10"><div class="empty">مفيش جلسات مسجلة على القضية دي. اضغط «جلسة جديدة».</div></td></tr>';
+    } else {
+      $("sessionsBody").innerHTML = list.map(function (h, i) {
+        var prev = i > 0 ? list[i - 1] : null;
+        var next = i < list.length - 1 ? list[i + 1] : null;
+        var isNext = String(h.id) === String((nextH || {}).id);
+        var isLast = String(h.id) === String((lastH || {}).id);
+        var docs = caseDocsOf(cid, h.id);
+        var open = String(expandedHearing) === String(h.id);
+        var main = '<tr class="' + (isNext ? "next-row" : "") + '" data-session="' + esc(h.id) + '">' +
+          '<td data-label="الجلسة السابقة" dir="ltr">' + esc(prev ? prev.date : (c.filedAt || "—")) + '</td>' +
+          '<td data-label="رول الجلسة"><b>' + esc(h.roll || "—") + '</b>' +
+            '<small dir="ltr">جلسة ' + esc(h.date) + '</small>' +
+            (isNext ? ' <span class="pill pill-booked">الجلسة الجاية</span>' : "") +
+            (isLast ? ' <span class="pill pill-warn">آخر جلسة</span>' : "") + '</td>' +
+          '<td data-label="رقم الدعوى" dir="ltr">' + esc(h.caseNo || c.caseNo || "—") + '</td>' +
+          '<td data-label="نوع القضية">' + esc(c.type || "—") + '</td>' +
+          '<td data-label="الموكل" class="client"><b>' + esc(c.name || "") + '</b></td>' +
+          '<td data-label="الخصم">' + esc(c.opponent || "—") + '</td>' +
+          '<td data-label="الجلسة الجاية" dir="ltr">' + esc(next ? next.date : "—") + '</td>' +
+          '<td data-label="ملاحظات">' + esc(h.note || "—") + '</td>' +
+          '<td data-label="قرار الجلسة">' + esc(h.decision || "—") + '</td>' +
+          '<td data-label="إجراء" class="no-print"><div class="row-actions">' +
+          '<button class="btn-mini" data-act="hopen" data-h="' + esc(h.id) + '" type="button">' + (open ? "إخفاء" : "تفاصيل") + '</button>' +
+          '<button class="btn-mini" data-act="hdocs" data-case="' + esc(cid) + '" data-h="' + esc(h.id) + '" type="button">مرفقات (' + docs.length + ')</button>' +
+          '<button class="btn-mini" data-act="hedit" data-h="' + esc(h.id) + '" type="button">تعديل</button>' +
+          '</div></td></tr>';
+        if (!open) return main;
+        var details = '<tr class="session-details"><td colspan="10">' +
+          '<div class="sess-grid">' +
+          '<div><u>تاريخ الجلسة</u><b dir="ltr">' + esc(h.date) + (h.time ? " · " + esc(h.time) : "") + '</b></div>' +
+          '<div><u>نوع الجلسة</u><b>' + esc(h.type || "جلسة") + '</b></div>' +
+          '<div><u>المحكمة</u><b>' + esc(h.court || c.court || "—") + '</b></div>' +
+          '<div><u>المسؤول</u><b>' + esc(staffName(h.assignedTo || c.assignedTo) || "—") + '</b></div>' +
+          '</div>' +
+          '<p class="small" style="margin:10px 0 4px"><b>اللي تم في الجلسة:</b> ' + esc(h.note || "مفيش ملاحظات مسجلة.") + '</p>' +
+          '<p class="small" style="margin:0 0 8px"><b>قرار الجلسة:</b> ' + esc(h.decision || "مفيش قرار مسجل.") + '</p>' +
+          '<div class="small muted" style="margin-bottom:6px">مرفقات الجلسة دي:</div>' +
+          (docs.length ? docs.map(function (d) { return docLine(d, true); }).join("") : '<div class="empty" style="padding:12px">مفيش مرفقات على الجلسة دي.</div>') +
+          '<div class="row-actions no-print" style="margin-top:8px">' +
+          '<button class="btn-mini primary" data-act="hdocs" data-case="' + esc(cid) + '" data-h="' + esc(h.id) + '" type="button">ارفع مرفق للجلسة</button>' +
+          '</div></td></tr>';
+        return main + details;
+      }).join("");
+    }
+
+    if ($("caseDocsList")) {
+      var all = caseDocsOf(cid);
+      if ($("caseDocsCount")) $("caseDocsCount").textContent = all.length ? all.length + " مستند" : "";
+      $("caseDocsList").innerHTML = all.length
+        ? all.map(function (d) {
+            var h = d.hearingId ? ((state.hearings || []).filter(function (x) { return String(x.id) === String(d.hearingId); })[0] || null) : null;
+            return docLine(d, true) + (h ? '<div class="small muted" style="margin:-4px 0 8px">مرفق جلسة ' + esc(h.date) + '</div>' : "");
+          }).join("")
+        : '<div class="empty">مفيش مرفقات على القضية لسه. اضغط «رفع مستند».</div>';
     }
   }
 
@@ -746,9 +875,14 @@
   }
 
   var docsCaseId = "";
+  var docsHearingId = "";
 
   function renderDocsList() {
-    var list = (state.documents || []).filter(function (d) { return String(d.caseId) === String(docsCaseId); })
+    var list = (state.documents || []).filter(function (d) {
+      if (String(d.caseId) !== String(docsCaseId)) return false;
+      if (docsHearingId && String(d.hearingId || "") !== String(docsHearingId)) return false;
+      return true;
+    })
       .sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
     if (!list.length) {
       $("docsList").innerHTML = '<div class="empty">مفيش مستندات على القضية دي لسه.</div>';
@@ -774,18 +908,22 @@
     return (v / (1024 * 1024)).toFixed(1) + " م.ب";
   }
 
-  function openDocs(caseId) {
+  function openDocs(caseId, hearingId) {
     ensureDocsModal();
     var c = caseById(caseId) || {};
     docsCaseId = caseId;
-    $("docsCase").textContent = (c.name ? c.name + " — " : "") + (c.title || "");
+    docsHearingId = hearingId || "";
+    var h = docsHearingId ? ((state.hearings || []).filter(function (x) { return String(x.id) === String(docsHearingId); })[0] || {}) : null;
+    if ($("docsTitle")) $("docsTitle").textContent = h ? "مرفقات جلسة " + (h.date || "") : "مستندات القضية";
+    $("docsCase").textContent = (c.name ? c.name + " — " : "") + (c.title || "") +
+      (h ? " · جلسة " + (h.date || "") + (h.time ? " " + h.time : "") : "");
     if ($("docsFile")) $("docsFile").value = "";
     if ($("docsNote")) $("docsNote").value = "";
     renderDocsList();
     $("docsModal").hidden = false;
   }
 
-  function closeDocs() { if ($("docsModal")) $("docsModal").hidden = true; docsCaseId = ""; }
+  function closeDocs() { if ($("docsModal")) $("docsModal").hidden = true; docsCaseId = ""; docsHearingId = ""; }
 
   function uploadDoc() {
     var input = $("docsFile");
@@ -799,7 +937,7 @@
     reader.onload = function () {
       var b64 = String(reader.result || "").split(",")[1] || "";
       refreshAfter(api({
-        code: state.code, op: "docUpload", caseId: docsCaseId,
+        code: state.code, op: "docUpload", caseId: docsCaseId, hearingId: docsHearingId,
         name: f.name, mime: f.type || "application/octet-stream",
         data: b64, note: ($("docsNote").value || "").trim(), by: "المكتب"
       })).then(function () {
@@ -994,6 +1132,8 @@
     $("caseName").value = c.name || "";
     $("caseCourt").value = c.court || "";
     $("caseNo").value = c.caseNo || "";
+    if ($("caseOpponent")) $("caseOpponent").value = c.opponent || "";
+    if ($("caseFiledAt")) $("caseFiledAt").value = c.filedAt || "";
     $("caseType").value = c.type || "";
     $("caseStatus").value = c.status || "قيد النظر";
     $("caseNote").value = c.note || "";
@@ -1019,6 +1159,8 @@
       title: $("caseSubject").value.trim(), phone: $("casePhone").value.trim(),
       name: $("caseName").value.trim(), court: $("caseCourt").value.trim(),
       caseNo: $("caseNo").value.trim(), type: $("caseType").value.trim(),
+      opponent: $("caseOpponent") ? $("caseOpponent").value.trim() : "",
+      filedAt: $("caseFiledAt") ? $("caseFiledAt").value : "",
       status: $("caseStatus").value, note: $("caseNote").value.trim(),
       assignedTo: $("caseAssign") ? $("caseAssign").value : ""
     };
@@ -1048,6 +1190,8 @@
     $("hNo").value = h.caseNo || c.caseNo || "";
     $("hType").value = h.type || "مرافعة";
     $("hNote").value = h.note || "";
+    if ($("hRoll")) $("hRoll").value = h.roll || "";
+    if ($("hDecision")) $("hDecision").value = h.decision || "";
     if ($("hAssign")) {
       $("hAssign").innerHTML = staffOptions(h.assignedTo || c.assignedTo);
       $("hAssign").value = String(h.assignedTo || "");
@@ -1064,6 +1208,8 @@
       court: $("hCourt").value.trim() || c.court || "",
       caseNo: $("hNo").value.trim() || c.caseNo || "",
       type: $("hType").value.trim(), note: $("hNote").value.trim(),
+      roll: $("hRoll") ? ($("hRoll").value || "").replace(/[^0-9]/g, "") : "",
+      decision: $("hDecision") ? $("hDecision").value.trim() : "",
       assignedTo: $("hAssign") ? $("hAssign").value : ""
     };
     if (!body.caseId || !body.date) { toast("اختاري القضية والتاريخ."); return; }
@@ -1465,6 +1611,9 @@
       else if (act === "ddel") askDeleteDeadline(b.getAttribute("data-dl"));
       else if (act === "docs") openDocs(b.getAttribute("data-case"));
       else if (act === "exdel") deleteExpense(b.getAttribute("data-ex"));
+      else if (act === "hopen") { expandedHearing = String(expandedHearing) === String(b.getAttribute("data-h")) ? "" : b.getAttribute("data-h"); renderCaseFile(); }
+      else if (act === "hdocs") openDocs(b.getAttribute("data-case"), b.getAttribute("data-h"));
+      else if (act === "cfile") location.href = "case.html?case=" + encodeURIComponent(b.getAttribute("data-case"));
       else if (act === "stedit") openStaff(b.getAttribute("data-staff"));
       else if (act === "stpw") openSpw(b.getAttribute("data-staff"));
       else if (act === "stdel") {
@@ -1475,7 +1624,10 @@
       }
     });
     if ($("newCaseBtn")) $("newCaseBtn").addEventListener("click", function () { openCase(""); });
-    if ($("newHearingBtn")) $("newHearingBtn").addEventListener("click", function () { openHearing(""); });
+    if ($("newHearingBtn")) $("newHearingBtn").addEventListener("click", function () {
+      openHearing("", $("sessionsBody") ? caseIdFromUrl() : "");
+    });
+    if ($("caseDocsBtn")) $("caseDocsBtn").addEventListener("click", function () { openDocs(caseIdFromUrl()); });
     if ($("demoWipeBtn")) $("demoWipeBtn").addEventListener("click", openDemo);
     if ($("newExpenseBtn")) $("newExpenseBtn").addEventListener("click", openExpense);
     if ($("exSave")) $("exSave").addEventListener("click", saveExpense);

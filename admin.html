@@ -7,7 +7,7 @@
 <meta name="description" content="لوحة إدارة المكتب: الطلبات والموكلين والأجندة والحسابات.">
 <meta name="theme-color" content="#0d1b31">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="product.css?v=0c93e5a28">
+<link rel="stylesheet" href="product.css?v=d5f0a94c1">
 </head>
 <body class="p-app">
 <div class="gate-wrap" id="gate">
@@ -115,9 +115,18 @@
       <div class="field"><label for="caseSubject">موضوع القضية</label><input class="p-in" id="caseSubject" type="text" placeholder="مثال: نزاع إيجار شقة المعادي"></div>
       <div class="field"><label for="casePhone">موبايل العميل</label><input class="p-in" id="casePhone" type="tel" dir="ltr" placeholder="01XXXXXXXXX"></div>
       <div class="field"><label for="caseName">اسم العميل</label><input class="p-in" id="caseName" type="text" placeholder="الاسم"></div>
+      <div class="field"><label for="caseOpponent">اسم الخصم</label><input class="p-in" id="caseOpponent" type="text" placeholder="الطرف الآخر في الدعوى"></div>
+      <div class="field"><label for="caseFiledAt">تاريخ رفع الدعوى</label><input class="p-in" id="caseFiledAt" type="date" dir="ltr"></div>
       <div class="field"><label for="caseCourt">المحكمة</label><input class="p-in" id="caseCourt" type="text" placeholder="محكمة جنوب القاهرة"></div>
       <div class="field"><label for="caseNo">رقم القضية</label><input class="p-in" id="caseNo" type="text" dir="ltr" placeholder="1234/2026"></div>
-      <div class="field"><label for="caseType">نوع القضية</label><input class="p-in" id="caseType" type="text" placeholder="مدني، أسرة، جنائي…"></div>
+      <div class="field"><label for="caseType">نوع القضية</label>
+        <select class="p-in" id="caseType">
+          <option value="">اختار النوع</option>
+          <option>مدني</option><option>جنائي</option><option>تجاري</option>
+          <option>أحوال شخصية</option><option>إداري</option><option>عمالي</option>
+          <option>إيجارات</option><option>أخرى</option>
+        </select>
+      </div>
       <div class="field"><label for="caseStatus">الحالة</label>
         <select class="p-in" id="caseStatus"><option>قيد النظر</option><option>مؤجلة</option><option>محجوزة للحكم</option><option>منتهية</option></select>
       </div>
@@ -140,6 +149,8 @@
       <div class="field"><label for="hCourt">المحكمة</label><input class="p-in" id="hCourt" type="text" placeholder="نفس محكمة القضية لو فاضية"></div>
       <div class="field"><label for="hNo">رقم القضية</label><input class="p-in" id="hNo" type="text" dir="ltr" placeholder="اختياري"></div>
       <div class="field"><label for="hType">نوع الجلسة</label><input class="p-in" id="hType" type="text" placeholder="مرافعة، إجرائية، استئناف…"></div>
+      <div class="field"><label for="hRoll">رول الجلسة (رقم الترتيب في رول المحكمة)</label><input class="p-in" id="hRoll" type="text" inputmode="numeric" dir="ltr" placeholder="مثال: 12"></div>
+      <div class="field"><label for="hDecision">قرار الجلسة</label><input class="p-in" id="hDecision" type="text" placeholder="مثال: حجز للحكم، تأجيل لجلسة ٢٠…"></div>
       <div class="field"><label for="hNote">ملاحظات</label><input class="p-in" id="hNote" type="text" placeholder="اختياري"></div>
       <div class="field"><label for="hAssign">المسؤول عن الجلسة</label><select class="p-in" id="hAssign"></select></div>
       <div class="modal-actions">
@@ -232,6 +243,6 @@
     <div class="toast" id="toast"></div>
 
 <script src="system.js?v=5b2d8c704"></script>
-<script src="dash.js?v=5a91c3e74"></script>
+<script src="dash.js?v=e72a90c58"></script>
 </body>
 </html>
