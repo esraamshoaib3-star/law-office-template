@@ -568,6 +568,52 @@ function saveHearing_(site, body) {
   return { ok: true, hearing: doc };
 }
 
+/* ---------- مصاريف المكتب ----------
+   كل مصروف سطر ثابت بالمليم: تاريخ، بند، مبلغ، طريقة دفع، ملاحظة.
+   مفيش تعديل على المبلغ بعد التسجيل — الغلط بيتشال ويتكتب من جديد، والسجل بيفضل واضح.
+   المصاريف للمالك بس، ومابتخرجش للفريق ولا للبوابة. */
+function expensesList_(site) {
+  return docList(site, 'expense').sort(function (a, b) {
+    return String(b.date + b.at).localeCompare(String(a.date + a.at));
+  });
+}
+
+function expensesTotals_(site) {
+  var list = expensesList_(site);
+  var month = today_().slice(0, 7);
+  var total = 0, thisMonth = 0;
+  list.forEach(function (e) {
+    total += Number(e.amount || 0);
+    if (String(e.date).slice(0, 7) === month) thisMonth += Number(e.amount || 0);
+  });
+  return { total: total, month: thisMonth, count: list.length };
+}
+
+function expenseSave_(site, body) {
+  var amount = toP_(body.amountEgp);
+  if (amount === null || amount <= 0) return { ok: false, error: 'اكتب مبلغ المصروف صح.' };
+  var date = String(body.date || '').trim() || today_();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, error: 'تاريخ المصروف لازم يكون YYYY-MM-DD.' };
+  var category = String(body.category || '').trim();
+  if (!category) return { ok: false, error: 'اختار بند المصروف.' };
+  var doc = {
+    id: nextId_('E'), date: date, category: category, amount: amount,
+    method: String(body.method || 'كاش').trim(),
+    note: String(body.note || '').trim(),
+    by: String(body.by || 'المكتب').trim(),
+    at: now_()
+  };
+  docPut(site, 'expense', doc);
+  return { ok: true, expense: doc };
+}
+
+function expenseDelete_(site, body) {
+  var rec = docGet(site, 'expense', body.id);
+  if (!rec) return { ok: false, error: 'المصروف مش موجود.' };
+  docDelete(site, 'expense', body.id);
+  return { ok: true };
+}
+
 /* ---------- مستندات القضايا (درايف المكتب) ----------
    الملف نفسه بيتحفظ في فولدر على درايف المكتب، والسجل بيحتفظ بالبيانات الوصفية بس
    (الاسم والنوع والحجم ومين رفعه وامتى). التنزيل بيرجع الملف من درايف.
@@ -725,6 +771,8 @@ function fullList_(site) {
   base.hearings = docList(site, 'hearing');
   base.deadlines = docList(site, 'deadline');
   base.documents = docsOf_(site, '');
+  base.expenses = expensesList_(site);
+  base.expenseTotals = expensesTotals_(site);
   base.clients = clients_(site);
   base.staff = staffList_(site);
   base.reqAssign = reqAssignMap_(site);
@@ -1023,6 +1071,16 @@ function admin_(body) {
   if (op === 'deleteHearing') {
     docDelete(site, 'hearing', body.id);
     return fullList_(site);
+  }
+
+  /* مصاريف المكتب */
+  if (op === 'expenseSave') {
+    var resEx = expenseSave_(site, body);
+    return resEx.ok ? fullList_(site) : resEx;
+  }
+  if (op === 'expenseDelete') {
+    var resExD = expenseDelete_(site, body);
+    return resExD.ok ? fullList_(site) : resExD;
   }
 
   /* مستندات القضايا */
