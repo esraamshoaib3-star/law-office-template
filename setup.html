@@ -251,6 +251,14 @@ fetch('office.json?t=' + Date.now(), { cache: 'no-store' })
       txt.innerHTML = 'السجل شغال ✓ الطلبات بتفضل موجودة من أي جهاز.<br><span class="mono">' + ep + '</span>';
       var input = document.getElementById('testUrl');
       if (input) input.value = ep;
+      /* نسخة جديدة؟ الرابط اللي في office.json بتاع المكتب الحالي، فلازم يتشال */
+      if (!cfg.site_id && !document.getElementById('newOfficeNote')) {
+        var warn = document.createElement('div');
+        warn.id = 'newOfficeNote';
+        warn.style.cssText = 'margin-top:10px;padding:10px 12px;border-radius:10px;background:#fff7e6;border:1px solid #f0d9a8;color:#7a5b12;font-size:.86rem;line-height:1.7;text-align:start';
+        warn.innerHTML = '<strong>لو النسخة دي لمكتب جديد:</strong> الرابط اللي فوق بتاع المكتب اللي النسخة دي متاخدة منه. امسحي <span class="mono" dir="ltr">endpoint</span> و <span class="mono" dir="ltr">site_id</span> و <span class="mono" dir="ltr">sheet_id</span> من <span class="mono" dir="ltr">office.json</span> الأول، وإلا بيانات المكتب الجديد هتتسجل في حساب جوجل بتاع المكتب ده.';
+        txt.parentNode.insertBefore(warn, txt.nextSibling);
+      }
       /* نعرف الطلبات بتتحفظ فين بالظبط: شيت جوجل ولا سجل السكريبت */
       fetch(ep + (ep.indexOf('?') >= 0 ? '&' : '?') + 'action=ping&t=' + Date.now(), { cache: 'no-store' })
         .then(function (r) { return r.text(); })
