@@ -88,6 +88,10 @@
         <h2>طلباتي</h2>
         <div id="reqList"></div>
       </div>
+      <div class="portal-card" id="accountCard">
+        <h2>حسابي</h2>
+        <div id="accountBody"></div>
+      </div>
       <div class="portal-card">
         <h2>قضاياي وجلساتها</h2>
         <div id="caseList"></div>
@@ -142,8 +146,36 @@
     el.textContent = msg || "";
   }
 
+  function fmtP(p) {
+    var n = Math.abs(parseInt(p, 10) || 0);
+    var egp = Math.floor(n / 100);
+    var cents = n % 100;
+    var s = String(egp).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return (p < 0 ? "-" : "") + s + "." + (cents < 10 ? "0" : "") + cents + " ج.م";
+  }
+
+  function renderAccount(acc) {
+    var el = $("accountBody");
+    if (!el) return;
+    if (!acc || (!acc.fee && !(acc.payments || []).length)) {
+      el.innerHTML = '<p class="empty-note" style="margin:0">مفيش حساب مسجل على رقمك لسه.</p>';
+      return;
+    }
+    var rows = (acc.payments || []).map(function (p) {
+      var isRev = p.kind === "reversal";
+      return '<div class="req-row"><span dir="ltr" class="when">' + esc(p.date) + '</span>' +
+        '<span>' + esc(p.method || "") + (p.note ? " · " + esc(p.note) : "") + (isRev ? " (عكس)" : "") + '</span>' +
+        '<span class="' + (isRev ? "neg" : "") + '">' + fmtP(p.amount) + '</span></div>';
+    }).join("");
+    el.innerHTML = '<div class="acct-sum"><span>الرسوم: <b>' + fmtP(acc.fee) + '</b></span>' +
+      '<span>المدفوع: <b>' + fmtP(acc.paid) + '</b></span>' +
+      '<span>المتبقي: <b>' + fmtP(acc.balance) + '</b></span></div>' +
+      (rows || '<p class="empty-note" style="margin:8px 0 0">مفيش دفعات مسجلة.</p>');
+  }
+
   function render(data) {
     $("hello").textContent = "أهلاً " + (data.client && data.client.name ? data.client.name : "");
+    renderAccount(data.account);
     var hearings = [];
     (data.cases || []).forEach(function (c) {
       (c.hearings || []).forEach(function (h) { hearings.push({ h: h, c: c }); });

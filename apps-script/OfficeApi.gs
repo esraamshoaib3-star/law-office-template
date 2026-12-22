@@ -391,7 +391,123 @@ function clientData_(site, token) {
     copy.hearings = mine;
     return copy;
   });
-  return { ok: true, client: { name: me.name || '', phone: phone }, requests: requests, cases: out };
+  return {
+    ok: true, client: { name: me.name || '', phone: phone },
+    requests: requests, cases: out, account: accountSummary_(site, phone)
+  };
+}
+
+/* ---------- حسابات الموكلين: كل الحسابات بالقروش (أعداد صحيحة) ---------- */
+function toP_(v) {
+  var raw = String(v == null ? '' : v).trim();
+  if (!raw || raw.indexOf('-') >= 0 || !/[\d]/.test(raw)) return null;
+  var s = raw.replace(/[^\d.]/g, '');
+  if (!s) return null;
+  var parts = s.split('.');
+  var egp = parts[0] === '' ? '0' : parts[0];
+  var frac = (parts[1] || '');
+  frac = frac.slice(0, 2);
+  while (frac.length < 2) frac += '0';
+  var whole = parseInt(egp, 10);
+  var cents = parseInt(frac, 10);
+  if (isNaN(whole) || isNaN(cents)) return null;
+  return whole * 100 + cents;
+}
+
+function accountOf_(site, phone) {
+  return docGet(site, 'account', normPhone_(phone)) || { id: normPhone_(phone), phone: normPhone_(phone), fee: 0, updatedAt: '' };
+}
+
+function paymentsOf_(site, phone) {
+  var p = normPhone_(phone);
+  return docList(site, 'payment').filter(function (x) { return normPhone_(x.phone) === p; })
+    .sort(function (a, b) { return String(a.date + ' ' + a.createdAt).localeCompare(String(b.date + ' ' + b.createdAt)); });
+}
+
+function accountSummary_(site, phone) {
+  var p = normPhone_(phone);
+  var acc = accountOf_(site, p);
+  var fee = parseInt(acc.fee, 10) || 0;
+  var pays = paymentsOf_(site, p);
+  var paid = 0;
+  for (var i = 0; i < pays.length; i++) paid += parseInt(pays[i].amount, 10) || 0;
+  return { phone: p, fee: fee, paid: paid, balance: fee - paid, payments: pays, updatedAt: acc.updatedAt || '' };
+}
+
+function accountsAll_(site) {
+  var phones = {};
+  docList(site, 'account').forEach(function (a) { phones[normPhone_(a.phone)] = true; });
+  docList(site, 'payment').forEach(function (p) { phones[normPhone_(p.phone)] = true; });
+  var out = [];
+  var totals = { fee: 0, paid: 0, balance: 0 };
+  for (var ph in phones) {
+    if (!Object.prototype.hasOwnProperty.call(phones, ph)) continue;
+    var s2 = accountSummary_(site, ph);
+    out.push(s2);
+    totals.fee += s2.fee;
+    totals.paid += s2.paid;
+    totals.balance += s2.balance;
+  }
+  return { accounts: out, totals: totals };
+}
+
+function setFee_(site, body) {
+  var phone = normPhone_(body.phone);
+  if (!phone) return { ok: false, error: 'رقم الموبايل مطلوب.' };
+  var fee = toP_(body.feeEgp);
+  if (fee === null || fee < 0) return { ok: false, error: 'اكتب مبلغ الرسوم صح.' };
+  var acc = accountOf_(site, phone);
+  acc.fee = fee;
+  acc.updatedAt = now_();
+  docPut(site, 'account', acc);
+  return { ok: true };
+}
+
+function addPayment_(site, body) {
+  var phone = normPhone_(body.phone);
+  if (!phone) return { ok: false, error: 'رقم الموبايل مطلوب.' };
+  var amount = toP_(body.amountEgp);
+  if (amount === null || amount <= 0) return { ok: false, error: 'اكتب مبلغ الدفعة صح.' };
+  var date = String(body.date || '').trim() || today_();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, error: 'تاريخ الدفعة لازم يكون YYYY-MM-DD.' };
+  var pay = {
+    id: nextId_('P'),
+    phone: phone,
+    kind: 'payment',
+    amount: amount,
+    date: date,
+    method: String(body.method || 'كاش').trim(),
+    note: String(body.note || '').trim(),
+    by: String(body.by || 'المكتب').trim(),
+    createdAt: now_()
+  };
+  docPut(site, 'payment', pay);
+  return { ok: true, payment: pay };
+}
+
+function reversePayment_(site, body) {
+  var phone = normPhone_(body.phone);
+  var id = String(body.paymentId || '').trim();
+  if (!phone || !id) return { ok: false, error: 'الدفعة مش محددة.' };
+  var original = docGet(site, 'payment', id);
+  if (!original || normPhone_(original.phone) !== phone) return { ok: false, error: 'الدفعة مش موجودة.' };
+  if (String(original.kind) !== 'payment') return { ok: false, error: 'ينفع نعكس دفعة أصلية بس.' };
+  var existing = docList(site, 'payment').filter(function (p) { return String(p.reverses) === id; });
+  if (existing.length) return { ok: false, error: 'الدفعة دي اتعكست قبل كده.' };
+  var rev = {
+    id: nextId_('R'),
+    phone: phone,
+    kind: 'reversal',
+    reverses: id,
+    amount: -Math.abs(parseInt(original.amount, 10) || 0),
+    date: today_(),
+    method: String(original.method || ''),
+    note: String(body.note || 'عكس دفعة'),
+    by: String(body.by || 'المكتب').trim(),
+    createdAt: now_()
+  };
+  docPut(site, 'payment', rev);
+  return { ok: true, reversal: rev };
 }
 
 /* ---------- قضايا وجلسات ---------- */
@@ -487,6 +603,9 @@ function fullList_(site) {
   base.cases = docList(site, 'case');
   base.hearings = docList(site, 'hearing');
   base.clients = clients_(site);
+  var money = accountsAll_(site);
+  base.accounts = money.accounts;
+  base.totals = money.totals;
   return base;
 }
 
@@ -709,6 +828,18 @@ function admin_(body) {
     doc.setAt = now_();
     docPut(site, 'client', doc);
     return fullList_(site);
+  }
+  if (op === 'setFee') {
+    var resFee = setFee_(site, body);
+    return resFee.ok ? fullList_(site) : resFee;
+  }
+  if (op === 'addPayment') {
+    var resPay = addPayment_(site, body);
+    return resPay.ok ? fullList_(site) : resPay;
+  }
+  if (op === 'reversePayment') {
+    var resRev = reversePayment_(site, body);
+    return resRev.ok ? fullList_(site) : resRev;
   }
   if (op === 'saveCase') {
     var resCase = saveCase_(site, body);

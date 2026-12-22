@@ -7,7 +7,7 @@
 <meta name="description" content="لوحة متابعة طلبات الاستشارة (نسخة تجريبية).">
 <meta name="theme-color" content="#0d1b31">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="product.css?v=51ca142f">
+<link rel="stylesheet" href="product.css?v=0316d2fe">
 </head>
 <body class="p-app">
 <div class="gate-wrap" id="gate">
@@ -36,6 +36,7 @@
       </div>
       <a class="dash-link on" href="#requests"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg> الطلبات</a>
       <a class="dash-link" href="#clientsPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/></svg> الموكلون والقضايا</a>
+      <a class="dash-link" href="#moneyPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"/><path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> حسابات الموكلين</a>
       <a class="dash-link" href="#courtPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M7 21h10"/><path d="M5 7h14"/><path d="M5 7 2 14h6L5 7Z"/><path d="M19 7l-3 7h6l-3-7Z"/></svg> الأجندة القضائية</a>
       <a class="dash-link" href="#agendaPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg> الأجندة</a>
       <a class="dash-link" href="consultation.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5"/><path d="M9 13h6M9 17h4"/></svg> صفحة العميل</a>
@@ -103,6 +104,22 @@
                 <tr><th>القضية</th><th>العميل</th><th>المحكمة</th><th>رقم القضية</th><th>الحالة</th><th>الجلسات</th><th>إجراء</th></tr>
               </thead>
               <tbody id="casesBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel" id="moneyPanel">
+          <div class="panel-head">
+            <h2>حسابات الموكلين</h2>
+            <span class="small muted">الرسوم والمدفوعات والمتبقي</span>
+          </div>
+          <div class="money-totals" id="moneyTotals"></div>
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead>
+                <tr><th>الموكل</th><th>الرسوم</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th><th>إجراء</th></tr>
+              </thead>
+              <tbody id="moneyBody"></tbody>
             </table>
           </div>
         </div>
@@ -181,6 +198,60 @@
     </div>
   </div>
 
+  <div class="modal" id="payModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+      <h3 id="payTitle">دفعة جديدة</h3>
+      <p class="small muted" id="payWho" style="margin:0 0 10px"></p>
+      <div class="field"><label for="payAmount">المبلغ (ج.م)</label><input class="p-in" id="payAmount" type="text" inputmode="decimal" dir="ltr" placeholder="0.00"></div>
+      <div class="field"><label for="payDate">التاريخ</label><input class="p-in" id="payDate" type="date" dir="ltr"></div>
+      <div class="field"><label for="payMethod">طريقة الدفع</label>
+        <select class="p-in" id="payMethod"><option>كاش</option><option>فودافون كاش</option><option>تحويل بنكي</option><option>شيك</option></select>
+      </div>
+      <div class="field"><label for="payNote">ملاحظة</label><input class="p-in" id="payNote" type="text" placeholder="اختياري"></div>
+      <p class="small muted" style="margin:6px 0 0">الدفعة بتتسجل كسطر ثابت. لو اتحسبت غلط، اعكسها من كشف الحساب بدل ما تعدّلها.</p>
+      <div class="modal-actions">
+        <button class="btn-mini primary" id="paySave" type="button">سجّل الدفعة</button>
+        <button class="btn-mini" id="payCancel" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="feeModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="feeTitle">
+      <h3 id="feeTitle">رسوم الاتفاق</h3>
+      <p class="small muted" id="feeWho" style="margin:0 0 10px"></p>
+      <div class="field"><label for="feeAmount">المبلغ المتفق عليه (ج.م)</label><input class="p-in" id="feeAmount" type="text" inputmode="decimal" dir="ltr" placeholder="0.00"></div>
+      <p class="small muted" style="margin:6px 0 0">المتبقي بيتحسب من الرسوم ناقص الدفعات، مش رقم بيتكتب بإيدك.</p>
+      <div class="modal-actions">
+        <button class="btn-mini primary" id="feeSave" type="button">حفظ الرسوم</button>
+        <button class="btn-mini" id="feeCancel" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="stmtModal" hidden>
+    <div class="modal-box wide" role="dialog" aria-modal="true" aria-labelledby="stmtTitle">
+      <h3 id="stmtTitle">كشف حساب</h3>
+      <p class="small muted" id="stmtWho" style="margin:0 0 10px"></p>
+      <div id="stmtBody"></div>
+      <div class="modal-actions">
+        <button class="btn-mini" id="stmtClose" type="button">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="revModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="revTitle">
+      <h3 id="revTitle">عكس دفعة</h3>
+      <p id="revText" style="margin:0 0 6px"></p>
+      <p class="small muted" style="margin:0">العكس بيسجل سطر جديد بالسالب، والدفعة الأصلية بتفضل زي ما هي في الكشف.</p>
+      <div class="modal-actions">
+        <button class="btn-mini danger" id="revYes" type="button">اعكس الدفعة</button>
+        <button class="btn-mini" id="revNo" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal" id="delModal" hidden>
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="delTitle">
       <h3 id="delTitle">حذف الطلب</h3>
@@ -196,7 +267,7 @@
   <div class="toast" id="toast"></div>
 
 <script src="system.js?v=b9f1b5fb"></script>
-<script src="dash.js?v=e63f64a0"></script>
+<script src="dash.js?v=7671bf81"></script>
 <script>document.getElementById("year")&&(document.getElementById("year").textContent=new Date().getFullYear());</script>
 </body>
 </html>

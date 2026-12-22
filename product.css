@@ -247,3 +247,17 @@ table.tbl{width:100%;border-collapse:collapse;min-width:820px}
 .modal-box .field{margin-bottom:10px}
 .modal-box .field label{display:block;font-size:.8rem;color:var(--mut);margin-bottom:4px}
 .modal-box .p-in{width:100%}
+
+/* ---------- حسابات الموكلين ---------- */
+.money-totals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 16px 12px}
+.money-totals .mt{background:#f6f8fc;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.money-totals .mt u{display:block;font-size:.76rem;color:var(--mut);text-decoration:none;margin-bottom:2px}
+.money-totals .mt b{font-size:1.02rem;font-variant-numeric:tabular-nums}
+.tbl .num{font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+.modal-box.wide{max-width:560px}
+.stmt-sum{display:flex;gap:14px;flex-wrap:wrap;background:#f6f8fc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:.86rem}
+.stmt-sum b{font-variant-numeric:tabular-nums}
+.stmt-row{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px dashed var(--line);padding:8px 0;font-size:.85rem;flex-wrap:wrap}
+.stmt-row:first-of-type{border-top:0}
+.stmt-row.rev{color:#8f1d15}
+@media(max-width:640px){.money-totals{grid-template-columns:1fr}}

@@ -12,7 +12,7 @@
   };
   var STATUSES = (window.SYSTEM && SYSTEM.statuses) || ["جديد", "قيد المراجعة", "محدد له ميعاد", "مكتمل"];
 
-  var state = { code: "", requests: [], appointments: [], cases: [], hearings: [], clients: [], q: "", filter: "all" };
+  var state = { code: "", requests: [], appointments: [], cases: [], hearings: [], clients: [], accounts: [], totals: { fee: 0, paid: 0, balance: 0 }, q: "", filter: "all" };
 
   function pillClass(status) {
     return { "جديد": "pill-new", "قيد المراجعة": "pill-review", "محدد له ميعاد": "pill-booked", "مكتمل": "pill-done" }[status] || "pill-none";
@@ -39,6 +39,8 @@
       state.cases = res.cases || [];
       state.hearings = res.hearings || [];
       state.clients = res.clients || [];
+      state.accounts = res.accounts || [];
+      state.totals = res.totals || { fee: 0, paid: 0, balance: 0 };
       render();
       return res;
     });
@@ -73,6 +75,7 @@
 
     renderAgenda();
     renderClients();
+    renderMoney();
     renderCases();
     renderCourt();
     $("lastSync").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
@@ -174,6 +177,127 @@
         (c.hasPassword ? "تغيير كلمة السر" : "كلمة سر") + '</button></td>' +
         '</tr>';
     }).join("") : '<tr><td colspan="6"><div class="empty">مفيش موكلين لسه. أول طلب أو قضية بيضيفوا العميل هنا.</div></td></tr>';
+  }
+
+
+  /* ---------- حسابات الموكلين: كل الحساب بالقروش ---------- */
+  function fmtP(p) {
+    var n = Math.abs(parseInt(p, 10) || 0);
+    var egp = Math.floor(n / 100);
+    var cents = n % 100;
+    var s = String(egp).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return (p < 0 ? "-" : "") + s + "." + (cents < 10 ? "0" : "") + cents + " ج.م";
+  }
+  function accountOf(phone) {
+    return (state.accounts || []).filter(function (a) { return String(a.phone) === String(phone); })[0] || null;
+  }
+  function clientName(phone) {
+    var c = (state.clients || []).filter(function (x) { return String(x.phone) === String(phone); })[0];
+    return c && c.name ? c.name : phone;
+  }
+
+  function renderMoney() {
+    if (!$("moneyBody")) return;
+    var t = state.totals || { fee: 0, paid: 0, balance: 0 };
+    $("moneyTotals").innerHTML =
+      '<div class="mt"><u>إجمالي الرسوم</u><b>' + fmtP(t.fee) + '</b></div>' +
+      '<div class="mt"><u>المحصّل</u><b>' + fmtP(t.paid) + '</b></div>' +
+      '<div class="mt"><u>المتبقي</u><b>' + fmtP(t.balance) + '</b></div>';
+    var list = (state.accounts || []).slice().sort(function (a, b) {
+      return String(clientName(a.phone)).localeCompare(String(clientName(b.phone)), "ar");
+    });
+    $("moneyBody").innerHTML = list.length ? list.map(function (a) {
+      var state2 = a.balance > 0 ? '<span class="pill pill-wait">متبقي</span>'
+        : (a.balance < 0 ? '<span class="pill pill-review">دفع زيادة</span>' : '<span class="pill pill-ok">مسدد</span>');
+      return '<tr data-phone="' + esc(a.phone) + '">' +
+        '<td class="client"><b>' + esc(clientName(a.phone)) + '</b><small dir="ltr">' + esc(a.phone) + '</small></td>' +
+        '<td class="num">' + fmtP(a.fee) + '</td>' +
+        '<td class="num">' + fmtP(a.paid) + '</td>' +
+        '<td class="num"><b>' + fmtP(a.balance) + '</b></td>' +
+        '<td>' + state2 + '</td>' +
+        '<td><div class="row-actions">' +
+        '<button class="btn-mini" data-act="pay2" data-phone="' + esc(a.phone) + '" type="button">دفعة</button>' +
+        '<button class="btn-mini" data-act="fee" data-phone="' + esc(a.phone) + '" type="button">الرسوم</button>' +
+        '<button class="btn-mini" data-act="stmt" data-phone="' + esc(a.phone) + '" type="button">كشف</button>' +
+        '</div></td></tr>';
+    }).join("") : '<tr><td colspan="6"><div class="empty">مفيش حسابات لسه. اعملي قضية أو طلب الأول، وبعدين حددي الرسوم.</div></td></tr>';
+  }
+
+  var payPhone = "", feePhone = "", stmtPhone = "", revTarget = "";
+
+  function openFee(phone) {
+    var a = accountOf(phone);
+    feePhone = phone;
+    $("feeWho").textContent = clientName(phone) + " · " + phone;
+    $("feeAmount").value = a && a.fee ? (a.fee / 100).toFixed(2) : "";
+    $("feeModal").hidden = false;
+    $("feeAmount").focus();
+  }
+  function saveFee() {
+    var v = ($("feeAmount").value || "").trim();
+    if (!v) { toast("اكتب مبلغ الرسوم."); return; }
+    var phone = feePhone;
+    $("feeModal").hidden = true;
+    refreshAfter(Store.admin({ code: state.code, op: "setFee", phone: phone, feeEgp: v }));
+  }
+
+  function openPay(phone) {
+    payPhone = phone;
+    $("payWho").textContent = clientName(phone) + " · " + phone;
+    $("payAmount").value = "";
+    $("payDate").value = todayStr();
+    $("payMethod").value = "كاش";
+    $("payNote").value = "";
+    $("payModal").hidden = false;
+    $("payAmount").focus();
+  }
+  function savePay() {
+    var v = ($("payAmount").value || "").trim();
+    if (!v) { toast("اكتب مبلغ الدفعة."); return; }
+    var body = {
+      code: state.code, op: "addPayment", phone: payPhone, amountEgp: v,
+      date: $("payDate").value || todayStr(), method: $("payMethod").value, note: $("payNote").value.trim()
+    };
+    $("payModal").hidden = true;
+    refreshAfter(Store.admin(body));
+  }
+
+  function openStmt(phone) {
+    var a = accountOf(phone);
+    stmtPhone = phone;
+    $("stmtWho").textContent = clientName(phone) + " · " + phone;
+    if (!a) { $("stmtBody").innerHTML = '<div class="empty">مفيش حساب.</div>'; }
+    else {
+      var rows = (a.payments || []).map(function (p) {
+        var isRev = p.kind === "reversal";
+        return '<div class="stmt-row' + (isRev ? " rev" : "") + '">' +
+          '<span dir="ltr" class="num">' + esc(p.date) + '</span>' +
+          '<span>' + esc(p.method || "") + (p.note ? " · " + esc(p.note) : "") + (isRev ? " (عكس)" : "") + '</span>' +
+          '<span class="num">' + fmtP(p.amount) + '</span>' +
+          '<span class="small muted">' + esc(p.by || "") + '</span>' +
+          '<span>' + (isRev ? "" : '<button class="btn-mini" data-act="rev" data-id="' + esc(p.id) + '" type="button">عكس</button>') + '</span>' +
+          '</div>';
+      }).join("");
+      $("stmtBody").innerHTML =
+        '<div class="stmt-sum"><span>الرسوم: <b>' + fmtP(a.fee) + '</b></span><span>المدفوع: <b>' + fmtP(a.paid) + '</b></span><span>المتبقي: <b>' + fmtP(a.balance) + '</b></span></div>' +
+        (rows || '<div class="empty">مفيش دفعات مسجلة.</div>');
+    }
+    $("stmtModal").hidden = false;
+  }
+
+  function askReverse(id) {
+    var a = accountOf(stmtPhone);
+    var p = a && (a.payments || []).filter(function (x) { return String(x.id) === String(id); })[0];
+    if (!p) return;
+    revTarget = id;
+    $("revText").textContent = "هتعكس دفعة " + fmtP(p.amount) + " بتاريخ " + p.date + " للعميل " + clientName(stmtPhone) + "؟";
+    $("revModal").hidden = false;
+  }
+  function doReverse() {
+    var id = revTarget;
+    $("revModal").hidden = true;
+    refreshAfter(Store.admin({ code: state.code, op: "reversePayment", phone: stmtPhone, paymentId: id }));
+    $("stmtModal").hidden = true;
   }
 
   /* ---------- القضايا ---------- */
@@ -389,6 +513,8 @@
       state.cases = res.cases || state.cases;
       state.hearings = res.hearings || state.hearings;
       state.clients = res.clients || state.clients;
+      state.accounts = res.accounts || state.accounts;
+      state.totals = res.totals || state.totals;
       render();
       toast("اتحفظ التعديل.");
     });
@@ -461,6 +587,10 @@
         return;
       }
       if (act === "pw") openPw(b.getAttribute("data-phone"));
+      else if (act === "pay2") openPay(b.getAttribute("data-phone"));
+      else if (act === "fee") openFee(b.getAttribute("data-phone"));
+      else if (act === "stmt") openStmt(b.getAttribute("data-phone"));
+      else if (act === "rev") askReverse(b.getAttribute("data-id"));
       else if (act === "cedit") openCase(b.getAttribute("data-case"));
       else if (act === "cdel") askDeleteCase(b.getAttribute("data-case"));
       else if (act === "hnew") openHearing("", b.getAttribute("data-case"));
@@ -469,13 +599,20 @@
     });
     if ($("newCaseBtn")) $("newCaseBtn").addEventListener("click", function () { openCase(""); });
     if ($("newHearingBtn")) $("newHearingBtn").addEventListener("click", function () { openHearing(""); });
+    if ($("paySave")) $("paySave").addEventListener("click", savePay);
+    if ($("payCancel")) $("payCancel").addEventListener("click", function () { $("payModal").hidden = true; });
+    if ($("feeSave")) $("feeSave").addEventListener("click", saveFee);
+    if ($("feeCancel")) $("feeCancel").addEventListener("click", function () { $("feeModal").hidden = true; });
+    if ($("stmtClose")) $("stmtClose").addEventListener("click", function () { $("stmtModal").hidden = true; });
+    if ($("revYes")) $("revYes").addEventListener("click", doReverse);
+    if ($("revNo")) $("revNo").addEventListener("click", function () { $("revModal").hidden = true; });
     if ($("caseSave")) $("caseSave").addEventListener("click", saveCase);
     if ($("caseCancel")) $("caseCancel").addEventListener("click", closeCase);
     if ($("hSave")) $("hSave").addEventListener("click", saveHearing);
     if ($("hCancel")) $("hCancel").addEventListener("click", closeHearing);
     if ($("pwSave")) $("pwSave").addEventListener("click", savePw);
     if ($("pwCancel")) $("pwCancel").addEventListener("click", closePw);
-    ["caseModal", "hearingModal", "pwModal"].forEach(function (id) {
+    ["caseModal", "hearingModal", "pwModal", "payModal", "feeModal", "stmtModal", "revModal"].forEach(function (id) {
       var m = $(id);
       if (m) m.addEventListener("click", function (e) { if (e.target === m) m.hidden = true; });
     });
