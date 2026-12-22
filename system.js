@@ -327,6 +327,33 @@ var Store = (function () {
         return post({ action: "clientData", token: token });
       });
     },
+    staffLogin: function (phone, password) {
+      return ready().then(function () {
+        if (!online()) return { ok: false, error: "صفحة الفريق بتشتغل لما السجل المشترك يتشغّل." };
+        return post({ action: "staffLogin", phone: phone, password: password });
+      });
+    },
+    staffData: function (token) {
+      return ready().then(function () {
+        if (!online()) return { ok: false, error: "صفحة الفريق بتشتغل لما السجل المشترك يتشغّل." };
+        return post({ action: "staffData", token: token });
+      });
+    },
+    staffLogout: function (token) {
+      return ready().then(function () {
+        if (!online()) return { ok: true };
+        return post({ action: "staffLogout", token: token });
+      });
+    },
+    staffAdd: function (payload) {
+      var body = {};
+      for (var k in payload) if (Object.prototype.hasOwnProperty.call(payload, k)) body[k] = payload[k];
+      body.action = "staffAdd";
+      return ready().then(function () {
+        if (!online()) return { ok: false, error: "صفحة الفريق بتشتغل لما السجل المشترك يتشغّل." };
+        return post(body);
+      });
+    },
     clientLogout: function (token) {
       return ready().then(function () {
         if (!online()) return { ok: true };

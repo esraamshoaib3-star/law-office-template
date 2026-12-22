@@ -278,3 +278,24 @@ table.tbl{width:100%;border-collapse:collapse;min-width:820px}
   #moneyPanel table.tbl td[data-label="إجراء"]::before, #clientsPanel table.tbl td[data-label="إجراء"]::before{display:none}
   #moneyPanel table.tbl td.num, #clientsPanel table.tbl td.num{text-align:right}
 }
+
+/* ---------- لوحة المكتب: صفحة رئيسية بمربعات ---------- */
+.hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:16px}
+.tile{position:relative;display:flex;flex-direction:column;gap:6px;padding:18px 18px 16px;background:#fff;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:inherit;transition:box-shadow .16s ease,transform .16s ease,border-color .16s ease}
+.tile:hover{box-shadow:0 10px 26px rgba(15,23,42,.08);transform:translateY(-1px);border-color:#c9d3e2}
+.tile b{font-size:1rem;color:var(--ink)}
+.tile small{color:var(--mut);font-size:.82rem;line-height:1.6}
+.tile-ico{width:42px;height:42px;border-radius:11px;background:#f2f5fa;display:grid;place-items:center;margin-bottom:4px}
+.tile-ico svg{width:21px;height:21px;stroke:#24365a}
+.tile-count{position:absolute;top:16px;left:16px;font-variant-numeric:tabular-nums;font-weight:700;font-size:1.05rem;color:#24365a}
+@media(max-width:720px){.hub{grid-template-columns:1fr 1fr;gap:10px}.tile{padding:14px}.tile small{display:none}.tile b{font-size:.92rem}}
+
+/* ---------- صفحة الفريق ---------- */
+.staff-list{padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+.staff-card{border:1px solid var(--line);border-radius:12px;padding:14px}
+.staff-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.staff-hearings{margin:8px 0}
+.log-list{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:.84rem}
+.log-list li{background:#f7f9fc;border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.note-form{margin-top:10px}
+.note-form textarea{width:100%;font-family:inherit;resize:vertical}

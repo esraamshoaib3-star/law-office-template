@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الموكلون والقضايا | مكتب المحاماة والاستشارات القانونية</title>
+<meta name="description" content="الموكلون وقضاياهم وجلساتهم.">
+<meta name="theme-color" content="#0d1b31">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="product.css?v=b7c41f902">
+</head>
+<body class="p-app">
+<div class="gate-wrap" id="gate">
+    <div class="gate">
+      <span class="p-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M7 21h10"/><path d="M5 7h14"/><path d="M5 7 2 14h6L5 7Z"/><path d="M19 7l-3 7h6l-3-7Z"/></svg></span>
+      <h1>دخول لوحة المكتب</h1>
+      <p>الطلبات، الموكلون، الأجندة، والحسابات.</p>
+      <form id="gateForm">
+        <div class="field">
+          <label for="code">رمز الدخول</label>
+          <input class="p-in" id="code" type="password" autocomplete="off" dir="ltr" placeholder="OFFICE-2026">
+        </div>
+        <button class="p-btn p-btn-primary" style="width:100%" type="submit">دخول</button>
+        <div class="err" id="gateErr"></div>
+      </form>
+      <div class="hintline">رمز العرض التجريبي: <strong dir="ltr">OFFICE-2026</strong> — حماية بسيطة للعرض، مش حماية حقيقية.</div>
+      <p style="text-align:center;margin:14px 0 0"><a class="small" href="index.html">رجوع للموقع</a> · <a class="small" href="staff.html">دخول المحامين والمساعدين</a></p>
+    </div>
+  </div>
+
+  <div class="dash" id="dash" style="display:none">
+    <aside class="dash-side">
+      <div class="dash-brand">
+        <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M7 21h10"/><path d="M5 7h14"/><path d="M5 7 2 14h6L5 7Z"/><path d="M19 7l-3 7h6l-3-7Z"/></svg></i>
+        <span><b>مكتب المحاماة</b><small>لوحة المكتب</small></span>
+      </div>
+      <a class="dash-link" href="admin.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg> الرئيسية</a>
+      <a class="dash-link" href="requests.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg> الطلبات</a>
+      <a class="dash-link on" href="clients.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/></svg> الموكلون والقضايا</a>
+      <a class="dash-link" href="agenda.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M7 21h10"/><path d="M5 7h14"/><path d="M5 7 2 14h6L5 7Z"/><path d="M19 7l-3 7h6l-3-7Z"/></svg> الأجندة القضائية</a>
+      <a class="dash-link" href="accounts.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"/><path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> حسابات الموكلين</a>
+      <a class="dash-link" href="team.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/><path d="M18 3l1 1 1-1"/></svg> المحامون والمساعدون</a>
+      <a class="dash-link" href="portal.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg> بوابة الموكلين</a>
+      <a class="dash-link" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></svg> الموقع</a>
+      <div class="dash-note">البيانات بتتحفظ في سجل المكتب المشترك.<br><a href="setup.html" style="text-decoration:underline">تشغيل السجل المشترك</a></div>
+    </aside>
+    <div class="dash-main">
+      <div class="dash-top">
+        <h1>الموكلون والقضايا</h1>
+        <span class="small muted" id="lastSync"></span>
+        <div class="who">
+          <span>مكتب المحاماة والاستشارات القانونية</span>
+          <span class="avatar">م</span>
+          <button class="btn-mini" id="logoutBtn" type="button">خروج</button>
+        </div>
+      </div>
+      <div class="dash-body">
+<div class="demo-banner" id="modeNote"></div>
+<div class="panel" id="clientsPanel">
+          <div class="panel-head">
+            <h2>الموكلون والقضايا</h2>
+            <span class="small muted" id="clientsCount"></span>
+            <div class="tools">
+              <button class="chip on" type="button" data-ctab="clients">الموكلون</button>
+              <button class="chip" type="button" data-ctab="cases">القضايا</button>
+              <button class="p-btn p-btn-primary" id="newCaseBtn" type="button" style="padding:8px 14px">قضية جديدة</button>
+            </div>
+          </div>
+          <div class="tbl-wrap" id="clientsWrap">
+            <table class="tbl">
+              <thead>
+                <tr><th>الموكل</th><th>الموبايل</th><th>قضايا</th><th>طلبات</th><th>بوابة الموكلين</th><th>إجراء</th></tr>
+              </thead>
+              <tbody id="clientsBody"></tbody>
+            </table>
+          </div>
+          <div class="tbl-wrap" id="casesWrap" style="display:none">
+            <table class="tbl">
+              <thead>
+                <tr><th>القضية</th><th>العميل</th><th>المحكمة</th><th>رقم القضية</th><th>الحالة</th><th>الجلسات</th><th>إجراء</th></tr>
+              </thead>
+              <tbody id="casesBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<div class="modal" id="caseModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="caseModalTitle">
+      <h3 id="caseModalTitle">قضية جديدة</h3>
+      <div class="field"><label for="caseSubject">موضوع القضية</label><input class="p-in" id="caseSubject" type="text" placeholder="مثال: نزاع إيجار شقة المعادي"></div>
+      <div class="field"><label for="casePhone">موبايل العميل</label><input class="p-in" id="casePhone" type="tel" dir="ltr" placeholder="01XXXXXXXXX"></div>
+      <div class="field"><label for="caseName">اسم العميل</label><input class="p-in" id="caseName" type="text" placeholder="الاسم"></div>
+      <div class="field"><label for="caseCourt">المحكمة</label><input class="p-in" id="caseCourt" type="text" placeholder="محكمة جنوب القاهرة"></div>
+      <div class="field"><label for="caseNo">رقم القضية</label><input class="p-in" id="caseNo" type="text" dir="ltr" placeholder="1234/2026"></div>
+      <div class="field"><label for="caseType">نوع القضية</label><input class="p-in" id="caseType" type="text" placeholder="مدني، أسرة، جنائي…"></div>
+      <div class="field"><label for="caseStatus">الحالة</label>
+        <select class="p-in" id="caseStatus"><option>قيد النظر</option><option>مؤجلة</option><option>محجوزة للحكم</option><option>منتهية</option></select>
+      </div>
+      <div class="field"><label for="caseNote">ملاحظات</label><input class="p-in" id="caseNote" type="text" placeholder="اختياري"></div>
+      <div class="field"><label for="caseAssign">المسؤول عن الملف</label><select class="p-in" id="caseAssign"></select></div>
+      <div class="field"><label>ملاحظات الفريق على القضية</label><ul class="log-list" id="caseLog"></ul></div>
+      <div class="modal-actions">
+        <button class="btn-mini primary" id="caseSave" type="button">حفظ القضية</button>
+        <button class="btn-mini" id="caseCancel" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="hearingModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="hearingModalTitle">
+      <h3 id="hearingModalTitle">جلسة جديدة</h3>
+      <div class="field"><label for="hCase">القضية</label><select class="p-in" id="hCase"></select></div>
+      <div class="field"><label for="hDate">التاريخ</label><input class="p-in" id="hDate" type="date" dir="ltr"></div>
+      <div class="field"><label for="hTime">الوقت</label><input class="p-in" id="hTime" type="time" dir="ltr"></div>
+      <div class="field"><label for="hCourt">المحكمة</label><input class="p-in" id="hCourt" type="text" placeholder="نفس محكمة القضية لو فاضية"></div>
+      <div class="field"><label for="hNo">رقم القضية</label><input class="p-in" id="hNo" type="text" dir="ltr" placeholder="اختياري"></div>
+      <div class="field"><label for="hType">نوع الجلسة</label><input class="p-in" id="hType" type="text" placeholder="مرافعة، إجرائية، استئناف…"></div>
+      <div class="field"><label for="hNote">ملاحظات</label><input class="p-in" id="hNote" type="text" placeholder="اختياري"></div>
+      <div class="field"><label for="hAssign">المسؤول عن الجلسة</label><select class="p-in" id="hAssign"></select></div>
+      <div class="modal-actions">
+        <button class="btn-mini primary" id="hSave" type="button">حفظ الجلسة</button>
+        <button class="btn-mini" id="hCancel" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="pwModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+      <h3 id="pwTitle">كلمة سر بوابة الموكلين</h3>
+      <p class="small muted" id="pwWho" style="margin:0 0 10px"></p>
+      <div class="field"><label for="pwValue">كلمة السر الجديدة</label><input class="p-in" id="pwValue" type="text" autocomplete="off" placeholder="6 حروف أو أرقام على الأقل"></div>
+      <p class="small muted" style="margin:6px 0 0">بتتحفظ مشفّرة، ومش هتظهر تاني. لو العميل نسيها، اعملي واحدة جديدة من هنا.</p>
+      <div class="modal-actions">
+        <button class="btn-mini primary" id="pwSave" type="button">حفظ كلمة السر</button>
+        <button class="btn-mini" id="pwCancel" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="payModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+      <h3 id="payTitle">دفعة جديدة</h3>
+      <p class="small muted" id="payWho" style="margin:0 0 10px"></p>
+      <div class="field"><label for="payAmount">المبلغ (ج.م)</label><input class="p-in" id="payAmount" type="text" inputmode="decimal" dir="ltr" placeholder="0.00"></div>
+      <div class="field"><label for="payDate">التاريخ</label><input class="p-in" id="payDate" type="date" dir="ltr"></div>
+      <div class="field"><label for="payMethod">طريقة الدفع</label>
+        <select class="p-in" id="payMethod"><option>كاش</option><option>فودافون كاش</option><option>تحويل بنكي</option><option>شيك</option></select>
+      </div>
+      <div class="field"><label for="payNote">ملاحظة</label><input class="p-in" id="payNote" type="text" placeholder="اختياري"></div>
+      <p class="small muted" style="margin:6px 0 0">الدفعة بتتسجل كسطر ثابت. لو اتحسبت غلط، اعكسها من كشف الحساب بدل ما تعدّلها.</p>
+      <div class="modal-actions">
+        <button class="btn-mini primary" id="paySave" type="button">سجّل الدفعة</button>
+        <button class="btn-mini" id="payCancel" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="feeModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="feeTitle">
+      <h3 id="feeTitle">رسوم الاتفاق</h3>
+      <p class="small muted" id="feeWho" style="margin:0 0 10px"></p>
+      <div class="field"><label for="feeAmount">المبلغ المتفق عليه (ج.م)</label><input class="p-in" id="feeAmount" type="text" inputmode="decimal" dir="ltr" placeholder="0.00"></div>
+      <p class="small muted" style="margin:6px 0 0">المتبقي بيتحسب من الرسوم ناقص الدفعات، مش رقم بيتكتب بإيدك.</p>
+      <div class="modal-actions">
+        <button class="btn-mini primary" id="feeSave" type="button">حفظ الرسوم</button>
+        <button class="btn-mini" id="feeCancel" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="stmtModal" hidden>
+    <div class="modal-box wide" role="dialog" aria-modal="true" aria-labelledby="stmtTitle">
+      <h3 id="stmtTitle">كشف حساب</h3>
+      <p class="small muted" id="stmtWho" style="margin:0 0 10px"></p>
+      <div id="stmtBody"></div>
+      <div class="modal-actions">
+        <button class="btn-mini" id="stmtClose" type="button">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="revModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="revTitle">
+      <h3 id="revTitle">عكس دفعة</h3>
+      <p id="revText" style="margin:0 0 6px"></p>
+      <p class="small muted" style="margin:0">العكس بيسجل سطر جديد بالسالب، والدفعة الأصلية بتفضل زي ما هي في الكشف.</p>
+      <div class="modal-actions">
+        <button class="btn-mini danger" id="revYes" type="button">اعكس الدفعة</button>
+        <button class="btn-mini" id="revNo" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="delModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="delTitle">
+      <h3 id="delTitle">حذف الطلب</h3>
+      <p>هتحذف الطلب <strong dir="ltr" id="delNum"></strong> للعميل <strong id="delName"></strong>؟</p>
+      <p class="small muted" style="margin:6px 0 0">الحذف نهائي، ومش هينفع ترجعه.</p>
+      <div class="modal-actions">
+        <button class="btn-mini danger" id="delYes" type="button">احذف الطلب</button>
+        <button class="btn-mini" id="delNo" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+    <div class="toast" id="toast"></div>
+
+<script src="system.js?v=e58a7c114"></script>
+<script src="dash.js?v=2f9d60a71"></script>
+</body>
+</html>

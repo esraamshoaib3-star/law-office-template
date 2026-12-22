@@ -1,0 +1,261 @@
+/* صفحة المحامين والمساعدين: كل واحد بيشوف الملفات المسندة له بس.
+   مفيش أي بيانات حسابات أو فلوس في الرد أصلاً — السجل مش بيبعتها. */
+(function () {
+  "use strict";
+  var KEY = "template_staff_token";
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+  var state = { token: "", me: null, cases: [], hearings: [], requests: [], team: [] };
+
+  function toast(msg) {
+    var t = $("toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._h);
+    t._h = setTimeout(function () { t.classList.remove("show"); }, 2400);
+  }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+  function dayLabel(dateStr) {
+    if (!dateStr) return "";
+    var a = new Date(String(dateStr) + "T00:00:00");
+    var b = new Date(todayStr() + "T00:00:00");
+    if (isNaN(a.getTime())) return "";
+    var n = Math.round((a.getTime() - b.getTime()) / 86400000);
+    if (n === 0) return "النهاردة";
+    if (n === 1) return "بكرة";
+    if (n > 1) return "بعد " + n + " يوم";
+    return "فاتت من " + Math.abs(n) + " يوم";
+  }
+  function roleLabel(r) { return r === "lawyer" ? "محامي" : "مساعد"; }
+
+  function kpi(label, val, hint) {
+    return '<div class="kpi"><u>' + label + '</u><b>' + val + '</b><i>' + hint + "</i></div>";
+  }
+
+  function load() {
+    return Store.staffData(state.token).then(function (res) {
+      if (!res || !res.ok) { logout(true); return res; }
+      state.me = res.me;
+      state.cases = res.cases || [];
+      state.hearings = res.hearings || [];
+      state.requests = res.requests || [];
+      state.team = res.team || [];
+      render();
+      return res;
+    });
+  }
+
+  function render() {
+    var me = state.me || {};
+    $("whoName").textContent = (me.name || "") + " · " + roleLabel(me.role);
+    $("whoAvatar").textContent = (me.name || "م").trim().charAt(0);
+    var nextHearing = null;
+    state.cases.forEach(function (c) {
+      (c.hearings || []).forEach(function (h) {
+        if (String(h.date) >= todayStr() && (!nextHearing || String(h.date) < String(nextHearing.date))) nextHearing = h;
+      });
+    });
+    state.hearings.forEach(function (h) {
+      if (String(h.date) >= todayStr() && (!nextHearing || String(h.date) < String(nextHearing.date))) nextHearing = h;
+    });
+    $("staffKpis").innerHTML =
+      kpi("ملفات مسندة لك", state.cases.length, "قضايا") +
+      kpi("جلسات قادمة", (state.cases.reduce(function (n, c) { return n + (c.hearings || []).filter(function (h) { return String(h.date) >= todayStr(); }).length; }, 0)) + state.hearings.filter(function (h) { return String(h.date) >= todayStr(); }).length, nextHearing ? dayLabel(nextHearing.date) + " · " + nextHearing.date : "مفيش جلسات") +
+      kpi("طلبات مسندة", state.requests.length, "من الموقع");
+    $("lastSync").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+
+    var html = "";
+    if (!state.cases.length && !state.hearings.length && !state.requests.length) {
+      html = '<div class="panel"><div class="empty" style="padding:26px">مفيش حاجة مسندة لك لسه. المكتب بيسند الملفات من لوحة المكتب.</div></div>';
+    }
+
+    if (state.cases.length) {
+      html += '<div class="panel"><div class="panel-head"><h2>قضاياي</h2><span class="small muted">' + state.cases.length + "</span></div><div class=\"staff-list\">";
+      html += state.cases.map(caseCard).join("");
+      html += "</div></div>";
+    }
+    if (state.hearings.length) {
+      html += '<div class="panel"><div class="panel-head"><h2>جلسات مسندة لي</h2></div><div class="staff-list">';
+      html += state.hearings.map(function (h) {
+        return '<div class="staff-card">' +
+          '<div class="staff-card-head"><b>' + esc(h.caseTitle || "جلسة") + '</b><span class="pill pill-booked">' + esc(h.date) + (h.time ? " · " + esc(h.time) : "") + "</span></div>" +
+          '<p class="small muted">' + esc(h.court || "") + (h.caseNo ? " · قضية " + esc(h.caseNo) : "") + (h.clientName ? " · " + esc(h.clientName) : "") + "</p>" +
+          '<p class="small muted">' + esc(h.type || "جلسة") + (h.note ? " · " + esc(h.note) : "") + "</p>" +
+          "</div>";
+      }).join("");
+      html += "</div></div>";
+    }
+    if (state.requests.length) {
+      html += '<div class="panel"><div class="panel-head"><h2>طلبات مسندة لي</h2></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>الطلب</th><th>العميل</th><th>النوع</th><th>الحالة</th></tr></thead><tbody>';
+      html += state.requests.map(function (r) {
+        var opts = ["جديد", "قيد المراجعة", "محدد له ميعاد", "مكتمل"].map(function (s) {
+          return '<option value="' + esc(s) + '"' + (s === r.status ? " selected" : "") + ">" + esc(s) + "</option>";
+        }).join("");
+        return '<tr><td><span class="ref">' + esc(r.number) + '</span><br><span class="small muted">' + esc(r.createdAt || "") + "</span></td>" +
+          '<td class="client"><b>' + esc(r.name || "") + '</b><small dir="ltr">' + esc(r.phone || "") + "</small></td>" +
+          "<td>" + esc(r.type || "") + '<br><span class="small muted">' + esc((r.details || "").slice(0, 60)) + "</span></td>" +
+          '<td><select class="p-in" data-act="status" data-num="' + esc(r.number) + '">' + opts + "</select></td></tr>";
+      }).join("");
+      html += "</tbody></table></div></div>";
+    }
+    $("work").innerHTML = html;
+  }
+
+  function caseCard(c) {
+    var hearings = (c.hearings || []).map(function (h) {
+      return '<div class="ag-item court"><time dir="ltr">' + esc(h.time || "") + "</time><span><b>" + esc(h.date) + "</b> " +
+        '<span class="small muted">' + esc(h.type || "جلسة") + (h.court ? " · " + esc(h.court) : "") + "</span></span></div>";
+    }).join("");
+    var log = (c.log || []).map(function (l) {
+      return '<li><span class="small muted" dir="ltr">' + esc(l.at) + "</span> · <b>" + esc(l.by || "") + "</b> · " + esc(l.text) + "</li>";
+    }).join("");
+    var assign = "";
+    if (state.me && state.me.canAssign && state.team.length) {
+      assign = '<div class="row-actions" style="margin-top:8px">' +
+        '<select class="p-in" data-assign-target="' + esc(c.id) + '">' + state.team.map(function (t) {
+          return '<option value="' + esc(t.id) + '">' + esc(t.name + " · " + roleLabel(t.role)) + "</option>";
+        }).join("") + "</select>" +
+        '<button class="btn-mini" data-act="handover" data-case="' + esc(c.id) + '" type="button">أسند لغيري</button></div>';
+    }
+    return '<div class="staff-card">' +
+      '<div class="staff-card-head"><b>' + esc(c.title || "قضية") + '</b><span class="pill pill-review">' + esc(c.status || "") + "</span></div>" +
+      '<p class="small muted">' + esc(c.name || "") + (c.phone ? " · " + esc(c.phone) : "") +
+      (c.court ? " · " + esc(c.court) : "") + (c.caseNo ? " · قضية " + esc(c.caseNo) : "") + "</p>" +
+      (hearings ? '<div class="staff-hearings">' + hearings + "</div>" : '<p class="small muted">مفيش جلسات مسجلة.</p>') +
+      (log ? '<ul class="log-list">' + log + "</ul>" : "") +
+      '<div class="note-form">' +
+      '<textarea class="p-in" rows="2" data-note="' + esc(c.id) + '" placeholder="أضف ملاحظة على الملف (تظهر للمكتب)"></textarea>' +
+      '<div class="row-actions" style="margin-top:8px">' +
+      '<button class="btn-mini primary" data-act="note" data-case="' + esc(c.id) + '" type="button">أضف ملاحظة</button>' +
+      '<input class="p-in" type="date" data-hdate="' + esc(c.id) + '" style="max-width:150px">' +
+      '<input class="p-in" type="time" data-htime="' + esc(c.id) + '" style="max-width:120px">' +
+      '<button class="btn-mini" data-act="hearing" data-case="' + esc(c.id) + '" type="button">أضف جلسة</button>' +
+      "</div></div>" + assign +
+      "</div>";
+  }
+
+  function addNote(caseId, btn) {
+    var box = document.querySelector('[data-note="' + caseId + '"]');
+    var text = box ? box.value.trim() : "";
+    if (text.length < 2) { toast("اكتب الملاحظة الأول."); return; }
+    btn.disabled = true;
+    Store.staffAdd({ token: state.token, op: "note", caseId: caseId, text: text }).then(function (res) {
+      btn.disabled = false;
+      if (!res || !res.ok) { toast((res && res.error) || "مش قادرين نحفظ الملاحظة."); return; }
+      toast("اتحفظت الملاحظة.");
+      load();
+    });
+  }
+
+  function addHearing(caseId, btn) {
+    var d = document.querySelector('[data-hdate="' + caseId + '"]');
+    var t = document.querySelector('[data-htime="' + caseId + '"]');
+    var date = d ? d.value : "";
+    if (!date) { toast("اختار تاريخ الجلسة."); return; }
+    btn.disabled = true;
+    Store.staffAdd({ token: state.token, op: "hearing", caseId: caseId, date: date, time: t ? t.value : "", type: "جلسة" }).then(function (res) {
+      btn.disabled = false;
+      if (!res || !res.ok) { toast((res && res.error) || "مش قادرين نضيف الجلسة."); return; }
+      toast("اتضافت الجلسة.");
+      load();
+    });
+  }
+
+  function handover(caseId, btn) {
+    var sel = document.querySelector('[data-assign-target="' + caseId + '"]');
+    if (!sel || !sel.value) return;
+    btn.disabled = true;
+    Store.staffAdd({ token: state.token, op: "assign", kind: "case", id: caseId, staffId: sel.value }).then(function (res) {
+      btn.disabled = false;
+      if (!res || !res.ok) { toast((res && res.error) || "الإسناد للمكتب بس."); return; }
+      toast("اتحوّل الملف.");
+      load();
+    });
+  }
+
+  function showWork() {
+    $("gate").style.display = "none";
+    $("dash").style.display = "grid";
+    bind();
+    load();
+  }
+
+  function logout(silent) {
+    var token = state.token;
+    state.token = "";
+    state.me = null;
+    try { sessionStorage.removeItem(KEY); } catch (e) {}
+    if (token) Store.staffLogout(token);
+    $("dash").style.display = "none";
+    $("gate").style.display = "grid";
+    if (!silent) $("gateErr").textContent = "";
+  }
+
+  var bound = false;
+  function bind() {
+    if (bound) return;
+    bound = true;
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-act]") : null;
+      if (!b) return;
+      var act = b.getAttribute("data-act");
+      if (act === "note") addNote(b.getAttribute("data-case"), b);
+      else if (act === "hearing") addHearing(b.getAttribute("data-case"), b);
+      else if (act === "handover") handover(b.getAttribute("data-case"), b);
+    });
+    document.addEventListener("change", function (e) {
+      var t = e.target;
+      if (!t || t.getAttribute("data-act") !== "status") return;
+      var num = t.getAttribute("data-num");
+      Store.staffAdd({ token: state.token, op: "status", number: num, status: t.value }).then(function (res) {
+        if (!res || !res.ok) { toast((res && res.error) || "مش قادرين نغيّر الحالة."); return; }
+        toast("اتغيّرت الحالة.");
+        load();
+      });
+    });
+    $("logoutBtn").addEventListener("click", function () { logout(false); });
+  }
+
+  function start() {
+    var online = Store.online && Store.online();
+    $("modeNote").innerHTML = online
+      ? "<strong>السجل المشترك شغال:</strong> اللي بتضيفه هنا بيتحفظ في ملف المكتب وبيظهر للمكتب على طول. الحسابات والفلوس مش بتظهر في الصفحة دي."
+      : "<strong>السجل المشترك مش متشغّل:</strong> صفحة المحامين والمساعدين بتشتغل لما يتشغّل السجل المشترك من لوحة المكتب.";
+    $("dash").style.display = "none";
+    $("gate").style.display = "grid";
+    $("gateForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var phone = ($("stPhoneLogin").value || "").trim();
+      var pass = $("stPassLogin").value || "";
+      if (!phone || !pass) { $("gateErr").textContent = "اكتب رقم الموبايل وكلمة السر."; return; }
+      $("gateErr").textContent = "";
+      Store.staffLogin(phone, pass).then(function (res) {
+        if (!res || !res.ok) { $("gateErr").textContent = (res && res.error) || "مش قادرين ندخّلك دلوقتي."; return; }
+        state.token = res.token;
+        try { sessionStorage.setItem(KEY, res.token); } catch (e2) {}
+        $("stPassLogin").value = "";
+        showWork();
+      });
+    });
+    var saved = "";
+    try { saved = sessionStorage.getItem(KEY) || ""; } catch (e) {}
+    if (saved) {
+      state.token = saved;
+      Store.staffData(saved).then(function (res) {
+        if (res && res.ok) { showWork(); }
+        else { try { sessionStorage.removeItem(KEY); } catch (e3) {} state.token = ""; }
+      });
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", start);
+})();

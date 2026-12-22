@@ -12,7 +12,7 @@
   };
   var STATUSES = (window.SYSTEM && SYSTEM.statuses) || ["جديد", "قيد المراجعة", "محدد له ميعاد", "مكتمل"];
 
-  var state = { code: "", requests: [], appointments: [], cases: [], hearings: [], clients: [], accounts: [], totals: { fee: 0, paid: 0, balance: 0 }, q: "", filter: "all" };
+  var state = { code: "", requests: [], appointments: [], cases: [], hearings: [], clients: [], accounts: [], staff: [], reqAssign: {}, totals: { fee: 0, paid: 0, balance: 0 }, q: "", filter: "all" };
 
   function pillClass(status) {
     return { "جديد": "pill-new", "قيد المراجعة": "pill-review", "محدد له ميعاد": "pill-booked", "مكتمل": "pill-done" }[status] || "pill-none";
@@ -40,6 +40,8 @@
       state.hearings = res.hearings || [];
       state.clients = res.clients || [];
       state.accounts = res.accounts || [];
+      state.staff = res.staff || [];
+      state.reqAssign = res.reqAssign || {};
       state.totals = res.totals || { fee: 0, paid: 0, balance: 0 };
       render();
       return res;
@@ -62,23 +64,30 @@
     rs.forEach(function (r) { counts[r.status] = (counts[r.status] || 0) + 1; });
     var waiting = rs.filter(function (r) { return r.payStatus === "بانتظار تأكيد التحويل"; }).length;
 
-    $("kpis").innerHTML =
-      kpi("إجمالي الطلبات", rs.length, "كل الطلبات المسجلة") +
-      kpi("جديد", counts["جديد"] || 0, "محتاج مراجعة") +
-      kpi("محدد له ميعاد", counts["محدد له ميعاد"] || 0, "عليه موعد") +
-      kpi("بانتظار تأكيد التحويل", waiting, "دفع محتاج تأكيد") +
-      kpi("جلسات قادمة", upcomingHearings(), nextHearingLabel());
+    if ($("kpis")) {
+      $("kpis").innerHTML =
+        kpi("إجمالي الطلبات", rs.length, "كل الطلبات المسجلة") +
+        kpi("جديد", counts["جديد"] || 0, "محتاج مراجعة") +
+        kpi("محدد له ميعاد", counts["محدد له ميعاد"] || 0, "عليه موعد") +
+        kpi("بانتظار تأكيد التحويل", waiting, "دفع محتاج تأكيد") +
+        kpi("جلسات قادمة", upcomingHearings(), nextHearingLabel());
+    }
 
-    var rows = filtered().map(rowHTML).join("");
-    $("reqBody").innerHTML = rows || '<tr><td colspan="7"><div class="empty">مفيش طلبات مطابقة.</div></td></tr>';
-    $("reqCount").textContent = filtered().length + " من " + rs.length;
+    if ($("reqBody")) {
+      var rows = filtered().map(rowHTML).join("");
+      $("reqBody").innerHTML = rows || '<tr><td colspan="8"><div class="empty">مفيش طلبات مطابقة.</div></td></tr>';
+      if ($("reqCount")) $("reqCount").textContent = filtered().length + " من " + rs.length;
+    }
 
+    renderHub();
     renderAgenda();
     renderClients();
     renderMoney();
     renderCases();
     renderCourt();
-    $("lastSync").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+    renderTeam();
+    renderAssign();
+    if ($("lastSync")) $("lastSync").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
   }
 
   function kpi(label, val, hint) {
@@ -100,6 +109,7 @@
       '<td><select class="p-in" data-act="status" data-num="' + esc(r.number) + '">' + opts + "</select></td>" +
       '<td><input class="p-in" type="datetime-local" value="' + esc(at) + '" data-act="at" data-num="' + esc(r.number) + '"><div class="row-actions" style="margin-top:6px"><button class="btn-mini" data-act="saveAt" data-num="' + esc(r.number) + '">حفظ الميعاد</button></div></td>' +
       '<td>' + payPill(r.payStatus) + '<div class="row-actions" style="margin-top:6px">' + payActions + "</div></td>" +
+      '<td data-label="المسؤول"><select class="p-in" data-act="assign" data-num="' + esc(r.number) + '">' + staffOptions(state.reqAssign[String(r.number).toUpperCase()]) + "</select></td>" +
       '<td><button class="btn-mini danger" data-act="del" data-num="' + esc(r.number) + '" type="button">حذف</button></td>' +
       "</tr>";
   }
@@ -158,6 +168,83 @@
       (c && c.title ? " (" + c.title + ")" : "") +
       ". مكتب المحاماة والاستشارات القانونية.";
     return "https://wa.me/" + waNumber(c ? c.phone : "") + "?text=" + encodeURIComponent(text);
+  }
+
+
+  /* ---------- الفريق والإسناد ---------- */
+  function staffOptions(selected) {
+    var opts = '<option value="">بدون إسناد</option>';
+    (state.staff || []).filter(function (x) { return x.active; }).forEach(function (x) {
+      opts += '<option value="' + esc(x.id) + '"' + (String(selected || '') === String(x.id) ? " selected" : "") + ">" + esc(x.name) + "</option>";
+    });
+    return opts;
+  }
+  function staffName(id) {
+    var s = (state.staff || []).filter(function (x) { return String(x.id) === String(id); })[0];
+    return s ? s.name : "";
+  }
+  function roleLabel(r) { return r === "lawyer" ? "محامي" : "مساعد"; }
+  function assignedCount(id) {
+    var n = 0;
+    (state.cases || []).forEach(function (c) { if (String(c.assignedTo || '') === String(id)) n++; });
+    (state.hearings || []).forEach(function (h) { if (String(h.assignedTo || '') === String(id)) n++; });
+    Object.keys(state.reqAssign || {}).forEach(function (k) { if (String(state.reqAssign[k]) === String(id)) n++; });
+    return n;
+  }
+
+  function renderHub() {
+    if (!$("hub")) return;
+    var counts = {
+      requests: (state.requests || []).length,
+      clients: (state.clients || []).length,
+      hearings: (state.hearings || []).length,
+      accounts: (state.accounts || []).length,
+      staff: (state.staff || []).length
+    };
+    Array.prototype.forEach.call(document.querySelectorAll("[data-count]"), function (el) {
+      var k = el.getAttribute("data-count");
+      el.textContent = counts[k] == null ? "—" : String(counts[k]);
+    });
+  }
+
+  function renderTeam() {
+    if (!$("teamBody")) return;
+    var list = state.staff || [];
+    if ($("teamCount")) $("teamCount").textContent = list.length + " حساب";
+    $("teamBody").innerHTML = list.length ? list.map(function (s2) {
+      return '<tr data-staff="' + esc(s2.id) + '">' +
+        '<td class="client"><b>' + esc(s2.name) + '</b></td>' +
+        '<td dir="ltr" data-label="الموبايل">' + esc(s2.phone) + '</td>' +
+        '<td data-label="الدور">' + roleLabel(s2.role) + (s2.canAssign ? ' <span class="pill pill-none">يسند</span>' : '') + '</td>' +
+        '<td data-label="كلمة السر">' + (s2.hasPassword ? '<span class="pill pill-ok">مفعّلة</span>' : '<span class="pill pill-wait">مش متحددة</span>') + '</td>' +
+        '<td data-label="الملف المسند">' + assignedCount(s2.id) + '</td>' +
+        '<td data-label="الحالة">' + (s2.active ? '<span class="pill pill-ok">شغال</span>' : '<span class="pill pill-none">موقوف</span>') + '</td>' +
+        '<td data-label="إجراء"><div class="row-actions">' +
+        '<button class="btn-mini" data-act="stedit" data-staff="' + esc(s2.id) + '" type="button">تعديل</button>' +
+        '<button class="btn-mini" data-act="stpw" data-staff="' + esc(s2.id) + '" type="button">كلمة السر</button>' +
+        '<button class="btn-mini danger" data-act="stdel" data-staff="' + esc(s2.id) + '" type="button">حذف</button>' +
+        '</div></td></tr>';
+    }).join("") : '<tr><td colspan="7"><div class="empty">مفيش حسابات للفريق لسه. اضغط «محامي أو مساعد جديد».</div></td></tr>';
+  }
+
+  function renderAssign() {
+    if (!$("assignBody")) return;
+    var rows = [];
+    (state.cases || []).forEach(function (c) {
+      if (!c.assignedTo) return;
+      rows.push('<tr><td data-label="النوع">قضية</td><td class="client"><b>' + esc(c.title || "") + '</b><small>' + esc(c.name || "") + '</small></td><td data-label="المسؤول">' + esc(staffName(c.assignedTo)) + '</td></tr>');
+    });
+    (state.hearings || []).forEach(function (h) {
+      if (!h.assignedTo) return;
+      var c = caseById(h.caseId) || {};
+      rows.push('<tr><td data-label="النوع">جلسة</td><td class="client"><b>' + esc((c.title || "جلسة") + " · " + (h.date || "")) + '</b><small>' + esc(h.time || "") + '</small></td><td data-label="المسؤول">' + esc(staffName(h.assignedTo)) + '</td></tr>');
+    });
+    Object.keys(state.reqAssign || {}).forEach(function (num) {
+      if (!state.reqAssign[num]) return;
+      var r = (state.requests || []).filter(function (x) { return String(x.number).toUpperCase() === String(num); })[0] || {};
+      rows.push('<tr><td data-label="النوع">طلب</td><td class="client"><b dir="ltr">' + esc(num) + '</b><small>' + esc(r.name || "") + '</small></td><td data-label="المسؤول">' + esc(staffName(state.reqAssign[num])) + '</td></tr>');
+    });
+    $("assignBody").innerHTML = rows.length ? rows.join("") : '<tr><td colspan="3"><div class="empty">مفيش حاجة مسندة لحد لسه. الإسناد من صفحة القضية أو الجلسة أو الطلب.</div></td></tr>';
   }
 
   /* ---------- الموكلون ---------- */
@@ -376,6 +463,18 @@
     $("caseType").value = c.type || "";
     $("caseStatus").value = c.status || "قيد النظر";
     $("caseNote").value = c.note || "";
+    if ($("caseAssign")) {
+      $("caseAssign").innerHTML = staffOptions(c.assignedTo);
+      $("caseAssign").value = String(c.assignedTo || "");
+    }
+    if ($("caseLog")) {
+      var log = c.log || [];
+      $("caseLog").innerHTML = log.length
+        ? log.map(function (l) {
+            return '<li><span class="small muted" dir="ltr">' + esc(l.at) + "</span> · <b>" + esc(l.by || "") + "</b> · " + esc(l.text) + "</li>";
+          }).join("")
+        : '<li class="small muted">مفيش ملاحظات من الفريق على القضية دي.</li>';
+    }
     $("caseModal").hidden = false;
     $("caseSubject").focus();
   }
@@ -386,7 +485,8 @@
       title: $("caseSubject").value.trim(), phone: $("casePhone").value.trim(),
       name: $("caseName").value.trim(), court: $("caseCourt").value.trim(),
       caseNo: $("caseNo").value.trim(), type: $("caseType").value.trim(),
-      status: $("caseStatus").value, note: $("caseNote").value.trim()
+      status: $("caseStatus").value, note: $("caseNote").value.trim(),
+      assignedTo: $("caseAssign") ? $("caseAssign").value : ""
     };
     if (!body.title || !body.phone) { toast("اكتب موضوع القضية وموبايل العميل."); return; }
     closeCase();
@@ -414,6 +514,10 @@
     $("hNo").value = h.caseNo || c.caseNo || "";
     $("hType").value = h.type || "مرافعة";
     $("hNote").value = h.note || "";
+    if ($("hAssign")) {
+      $("hAssign").innerHTML = staffOptions(h.assignedTo || c.assignedTo);
+      $("hAssign").value = String(h.assignedTo || "");
+    }
     $("hearingModal").hidden = false;
   }
   function closeHearing() { $("hearingModal").hidden = true; editingHearing = ""; }
@@ -425,7 +529,8 @@
       date: $("hDate").value, time: $("hTime").value,
       court: $("hCourt").value.trim() || c.court || "",
       caseNo: $("hNo").value.trim() || c.caseNo || "",
-      type: $("hType").value.trim(), note: $("hNote").value.trim()
+      type: $("hType").value.trim(), note: $("hNote").value.trim(),
+      assignedTo: $("hAssign") ? $("hAssign").value : ""
     };
     if (!body.caseId || !body.date) { toast("اختاري القضية والتاريخ."); return; }
     closeHearing();
@@ -449,7 +554,52 @@
     refreshAfter(Store.admin({ code: state.code, op: "setClientPassword", phone: phone, password: v }));
   }
 
+
+  /* ---------- نوافذ الفريق ---------- */
+  var editingStaff = "", spwStaff = "";
+
+  function openStaff(id) {
+    var st = id ? (state.staff || []).filter(function (x) { return String(x.id) === String(id); })[0] : null;
+    editingStaff = id || "";
+    $("staffModalTitle").textContent = id ? "تعديل حساب" : "محامي أو مساعد جديد";
+    $("stName").value = st ? (st.name || "") : "";
+    $("stPhone").value = st ? (st.phone || "") : "";
+    $("stRole").value = st ? (st.role || "assistant") : "assistant";
+    $("stCanAssign").checked = st ? !!st.canAssign : false;
+    $("stActive").checked = st ? st.active !== false : true;
+    $("staffModal").hidden = false;
+    $("stName").focus();
+  }
+  function closeStaff() { if ($("staffModal")) $("staffModal").hidden = true; editingStaff = ""; }
+  function saveStaff() {
+    var body = {
+      code: state.code, op: "staffSave", id: editingStaff,
+      name: $("stName").value.trim(), phone: $("stPhone").value.trim(),
+      role: $("stRole").value, canAssign: $("stCanAssign").checked, active: $("stActive").checked
+    };
+    if (!body.name || !body.phone) { toast("اكتب الاسم والموبايل."); return; }
+    closeStaff();
+    refreshAfter(Store.admin(body));
+  }
+  function openSpw(id) {
+    var st = (state.staff || []).filter(function (x) { return String(x.id) === String(id); })[0] || {};
+    spwStaff = id;
+    $("spwWho").textContent = st.name ? st.name + " · " + (st.phone || "") : "";
+    $("spwValue").value = "";
+    $("spwModal").hidden = false;
+    $("spwValue").focus();
+  }
+  function closeSpw() { if ($("spwModal")) $("spwModal").hidden = true; spwStaff = ""; }
+  function saveSpw() {
+    var v = $("spwValue").value.trim();
+    if (v.length < 6) { toast("كلمة السر لازم 6 حروف أو أرقام على الأقل."); return; }
+    var id = spwStaff;
+    closeSpw();
+    refreshAfter(Store.admin({ code: state.code, op: "staffPassword", id: id, password: v }));
+  }
+
   function renderAgenda() {
+    if (!$("agenda")) return;
     var list = (state.appointments || []).slice().sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
     if (!list.length) {
       $("agenda").innerHTML = '<div class="empty">مفيش مواعيد محددة.</div>';
@@ -521,6 +671,8 @@
       state.hearings = res.hearings || state.hearings;
       state.clients = res.clients || state.clients;
       state.accounts = res.accounts || state.accounts;
+      state.staff = res.staff || state.staff;
+      state.reqAssign = res.reqAssign || state.reqAssign;
       state.totals = res.totals || state.totals;
       render();
       toast("اتحفظ التعديل.");
@@ -528,13 +680,17 @@
   }
 
   function bind() {
-    $("reqBody").addEventListener("change", function (e) {
+    if ($("reqBody")) $("reqBody").addEventListener("change", function (e) {
+      if (e.target.getAttribute("data-act") === "assign") {
+        refreshAfter(Store.admin({ code: state.code, op: "assign", kind: "request", number: e.target.getAttribute("data-num"), staffId: e.target.value }));
+        return;
+      }
       var t = e.target;
       if (t.getAttribute("data-act") !== "status") return;
       var num = t.getAttribute("data-num");
       refreshAfter(Store.admin({ code: state.code, op: "setStatus", number: num, status: t.value }));
     });
-    $("reqBody").addEventListener("click", function (e) {
+    if ($("reqBody")) $("reqBody").addEventListener("click", function (e) {
       var b = e.target.closest("[data-act]");
       if (!b) return;
       var act = b.getAttribute("data-act");
@@ -552,7 +708,7 @@
         refreshAfter(Store.admin({ code: state.code, op: "setAppointment", number: num, at: val, kind: "استشارة في المكتب" }));
       }
     });
-    $("q").addEventListener("input", function (e) { state.q = e.target.value; render(); });
+    if ($("q")) $("q").addEventListener("input", function (e) { state.q = e.target.value; render(); });
     Array.prototype.forEach.call(document.querySelectorAll("[data-filter]"), function (chip) {
       chip.addEventListener("click", function () {
         state.filter = chip.getAttribute("data-filter");
@@ -603,9 +759,22 @@
       else if (act === "hnew") openHearing("", b.getAttribute("data-case"));
       else if (act === "hedit") openHearing(b.getAttribute("data-h"));
       else if (act === "hdel") askDeleteHearing(b.getAttribute("data-h"));
+      else if (act === "stedit") openStaff(b.getAttribute("data-staff"));
+      else if (act === "stpw") openSpw(b.getAttribute("data-staff"));
+      else if (act === "stdel") {
+        var st = (state.staff || []).filter(function (x) { return String(x.id) === String(b.getAttribute("data-staff")); })[0] || {};
+        if (window.confirm("تحذف حساب " + (st.name || "") + "؟ الملفات المسندة له هتفضل زي ما هي.")) {
+          refreshAfter(Store.admin({ code: state.code, op: "staffDelete", id: b.getAttribute("data-staff") }));
+        }
+      }
     });
     if ($("newCaseBtn")) $("newCaseBtn").addEventListener("click", function () { openCase(""); });
     if ($("newHearingBtn")) $("newHearingBtn").addEventListener("click", function () { openHearing(""); });
+    if ($("newStaffBtn")) $("newStaffBtn").addEventListener("click", function () { openStaff(""); });
+    if ($("stSave")) $("stSave").addEventListener("click", saveStaff);
+    if ($("stCancel")) $("stCancel").addEventListener("click", closeStaff);
+    if ($("spwSave")) $("spwSave").addEventListener("click", saveSpw);
+    if ($("spwCancel")) $("spwCancel").addEventListener("click", closeSpw);
     if ($("paySave")) $("paySave").addEventListener("click", savePay);
     if ($("payCancel")) $("payCancel").addEventListener("click", function () { $("payModal").hidden = true; });
     if ($("feeSave")) $("feeSave").addEventListener("click", saveFee);
@@ -619,12 +788,12 @@
     if ($("hCancel")) $("hCancel").addEventListener("click", closeHearing);
     if ($("pwSave")) $("pwSave").addEventListener("click", savePw);
     if ($("pwCancel")) $("pwCancel").addEventListener("click", closePw);
-    ["caseModal", "hearingModal", "pwModal", "payModal", "feeModal", "stmtModal", "revModal"].forEach(function (id) {
+    ["caseModal", "hearingModal", "pwModal", "payModal", "feeModal", "stmtModal", "revModal", "staffModal", "spwModal"].forEach(function (id) {
       var m = $(id);
       if (m) m.addEventListener("click", function (e) { if (e.target === m) m.hidden = true; });
     });
 
-    $("logoutBtn").addEventListener("click", function () {
+    if ($("logoutBtn")) $("logoutBtn").addEventListener("click", function () {
       try { sessionStorage.removeItem(KEY); } catch (e) {}
       location.reload();
     });
