@@ -7,13 +7,20 @@
   "whatsapp": "201000000000",
   "address": "شارع الجمهورية – القاهرة",
   "hours": "السبت – الخميس، 10 ص – 6 م",
-  "practice_areas": ["قضايا جنائية", "مدنية وتعويضات", "عقارية وإيجارات", "أسرة وميراث", "شركات وعقود", "تنفيذ وتحصيل"],
+  "practice_areas": [
+    "قضايا جنائية",
+    "مدنية وتعويضات",
+    "عقارية وإيجارات",
+    "أسرة وميراث",
+    "شركات وعقود",
+    "تنفيذ وتحصيل"
+  ],
   "admin_code": "OFFICE-2026",
   "deposit": 200,
   "vodafone": "01000000000",
   "storage_key": "template_system_v1",
   "site_id": "",
-  "endpoint": "",
+  "endpoint": "https://script.google.com/macros/s/AKfycbw6bIxcUaXnrfv1-CbKquQVmFFRlh8PmBg8ZOfP7nLjThCulXkcaAGv1CjkFYS3PedK/exec",
   "sheet_id": "1NgFt_SpbnyvyHlZHckNvme4uZkqrbUKb_XkyII0tvMc",
   "sheet_url": "https://docs.google.com/spreadsheets/d/1NgFt_SpbnyvyHlZHckNvme4uZkqrbUKb_XkyII0tvMc/edit"
 }
