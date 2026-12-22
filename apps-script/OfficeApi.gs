@@ -618,6 +618,8 @@ function fullList_(site) {
   base.reqAssign = reqAssignMap_(site);
   base.reminder = reminderCfg_(site);
   base.reminderTrigger = reminderTriggerExists_();
+  base.notify = notifyPublic_(site);
+  base.events = eventsList_(site, 30);
   var money = accountsAll_(site);
   base.accounts = money.accounts;
   base.totals = money.totals;
@@ -765,11 +767,20 @@ function dbAddAppointment(site, appt) {
 function create_(site, data) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
+  var res;
   try {
-    return dbCreate(site, data);
+    res = dbCreate(site, data);
   } finally {
     lock.releaseLock();
   }
+  /* تنبيه المكتب بطلب جديد — مرة واحدة لكل طلب */
+  if (res && res.ok && res.number) {
+    emitEvent_(site, 'request.created', res.number, 'طلب جديد من الموقع',
+      ['الاسم: ' + (data.name || '—'), 'الموبايل: ' + (data.phone || '—'),
+       'النوع: ' + (data.type || '—'), 'رقم الطلب: ' + res.number,
+       'التفاصيل: ' + String(data.details || '').slice(0, 140)]);
+  }
+  return res;
 }
 
 function track_(site, number, phone) {
@@ -836,12 +847,17 @@ function admin_(body) {
     var pass = String(body.password == null ? '' : body.password);
     if (!phone) return { ok: false, error: 'رقم الموبايل مطلوب.' };
     if (pass.length < 6) return { ok: false, error: 'كلمة السر لازم 6 حروف أو أرقام على الأقل.' };
+    var isNewClient = !docGet(site, 'client', phone);
     var doc = docGet(site, 'client', phone) || { id: phone, phone: phone, name: '' };
     doc.salt = newSalt_();
     doc.hash = hash_(pass, doc.salt);
     doc.name = String(body.name || doc.name || '').trim();
     doc.setAt = now_();
     docPut(site, 'client', doc);
+    if (isNewClient) {
+      emitEvent_(site, 'client.created', phone, 'عميل جديد على بوابة الموكلين',
+        ['الاسم: ' + (doc.name || '—'), 'الموبايل: ' + phone]);
+    }
     return fullList_(site);
   }
   if (op === 'setFee') {
@@ -857,7 +873,12 @@ function admin_(body) {
     return resRev.ok ? fullList_(site) : resRev;
   }
   if (op === 'saveCase') {
+    var hadCase = docList(site, 'case').some(function (c) { return normPhone_(c.phone) === normPhone_(body.phone); });
     var resCase = saveCase_(site, body);
+    if (resCase.ok && !hadCase && !body.id) {
+      emitEvent_(site, 'client.created', normPhone_(body.phone), 'عميل جديد في المكتب',
+        ['الاسم: ' + (body.name || '—'), 'الموبايل: ' + normPhone_(body.phone), 'القضية: ' + (body.title || '—')]);
+    }
     return resCase.ok ? fullList_(site) : resCase;
   }
   if (op === 'deleteCase') {
@@ -896,6 +917,20 @@ function admin_(body) {
     var outRem = fullList_(site);
     outRem.trigger = trig;
     return outRem;
+  }
+  if (op === 'notifySave') {
+    var resN = notifySave_(site, body);
+    if (!resN.ok) return resN;
+    var outN = fullList_(site);
+    return outN;
+  }
+  if (op === 'notifyTest') {
+    var testEvt = { id: 'test:' + new Date().getTime(), type: 'test', at: now_(), title: 'تنبيه تجربة من سجل المكتب',
+      lines: ['ده تنبيه تجربة عشان تتأكد إن القناة شغالة.', 'لو وصل، التنبيهات الحقيقية هتوصل بنفس الشكل.'] };
+    var dres = notifyDeliver_(site, testEvt);
+    var outT = fullList_(site);
+    outT.delivery = dres;
+    return outT;
   }
   if (op === 'reminderNow') {
     var resNow = sendDigest_(site, { force: true, to: body.email });
@@ -1260,7 +1295,7 @@ function reminderSave_(site, body) {
   doc.hour = body.hour == null ? (doc.hour == null ? 7 : Number(doc.hour)) : Number(body.hour);
   doc.updatedAt = now_();
   docPut(site, 'reminder', doc);
-  reminderSitesSave_(site, doc.enabled);
+  reminderSitesSave_(site, doc.enabled || !!notifyCfg_(site).channel);
   return { ok: true, reminder: reminderCfg_(site) };
 }
 
@@ -1365,6 +1400,10 @@ function sendDigest_(site, opts) {
 }
 
 function sendDailyDigests_() {
+  /* أحداث الجلسات بتتولد في نفس التشغيل اليومي، ومرة واحدة لكل جلسة */
+  try {
+    reminderSites_().forEach(function (site) { emitHearingEvents_(site); });
+  } catch (e) {}
   var results = [];
   reminderSites_().forEach(function (site) {
     var cfg = reminderCfg_(site);
@@ -1373,6 +1412,138 @@ function sendDailyDigests_() {
     results.push({ site: site, ok: !!res.ok, sent: !!res.sent, count: res.count || 0, error: res.error || '' });
   });
   return { ok: true, ran: results.length, results: results };
+}
+
+
+/* ---------- التنبيهات: أحداث بتتحسب مرة واحدة، وقناة توصيل منفصلة ----------
+   الحدث بيتسجل في سجل أحداث قبل أي إرسال، ومفتاحه بيخلي الحدث ما يتكررش أبدًا
+   (طلب جديد، عميل جديد، جلسة بكرة، جلسة النهاردة).
+   التوصيل في دالة واحدة (notifyDeliver_) عشان تغيير القناة يبقى تعديل صغير.
+   القناة فاضية معناها: بنسجل الحدث وبنستنى، ومفيش أي ادعاء إنه اتوصل. */
+function notifyCfg_(site) {
+  var d = docGet(site, 'notify', 'main') || {};
+  return {
+    channel: String(d.channel || ''),              /* '' | email | telegram | whatsapp */
+    email: String(d.email || '').trim(),
+    telegramToken: String(d.telegramToken || ''),
+    telegramChat: String(d.telegramChat || ''),
+    updatedAt: String(d.updatedAt || '')
+  };
+}
+
+/* نسخة آمنة للعرض: توكن البوت مابيرجعش للصفحة تاني */
+function notifyPublic_(site) {
+  var c = notifyCfg_(site);
+  return { channel: c.channel, email: c.email, telegramChat: c.telegramChat, hasTelegram: !!(c.telegramToken && c.telegramChat), updatedAt: c.updatedAt };
+}
+
+function notifySave_(site, body) {
+  var ch = String(body.channel || '');
+  if (ch && ['email', 'telegram', 'whatsapp'].indexOf(ch) < 0) return { ok: false, error: 'قناة غير معروفة.' };
+  var doc = docGet(site, 'notify', 'main') || { id: 'main' };
+  doc.channel = ch;
+  doc.email = String(body.email == null ? (doc.email || '') : body.email).trim();
+  doc.telegramToken = String(body.telegramToken == null ? (doc.telegramToken || '') : body.telegramToken).trim();
+  doc.telegramChat = String(body.telegramChat == null ? (doc.telegramChat || '') : body.telegramChat).trim();
+  doc.updatedAt = now_();
+  docPut(site, 'notify', doc);
+  /* لو في قناة متحددة، محتاجين التشغيل اليومي يشتغل عشان أحداث الجلسات */
+  if (doc.channel) {
+    reminderSitesSave_(site, true);
+    ensureDigestTrigger_(reminderCfg_(site).hour);
+  }
+  return { ok: true, notify: notifyCfg_(site) };
+}
+
+function eventText_(evt) {
+  return evt.title + '\n' + (evt.lines || []).join('\n') + '\n' + evt.at;
+}
+
+/* التوصيل: كل القنوات من هنا. القناة الفاضية = تسجيل بس. */
+function notifyDeliver_(site, evt) {
+  var cfg = notifyCfg_(site);
+  var ch = cfg.channel;
+  if (!ch) return { ok: true, delivered: false, reason: 'channel unset' };
+  var text = eventText_(evt);
+  if (ch === 'email') {
+    var to = cfg.email || reminderCfg_(site).email;
+    if (!to) return { ok: false, delivered: false, error: 'مفيش إيميل للتنبيهات.' };
+    try {
+      MailApp.sendEmail({ to: to, subject: evt.title, body: text, name: 'مكتب المحاماة' });
+      return { ok: true, delivered: true, via: 'email', to: to };
+    } catch (err) {
+      return { ok: false, delivered: false, needsPerm: true, error: 'الإرسال محتاج صلاحية الإيميل: ' + String((err && err.message) || err) };
+    }
+  }
+  if (ch === 'telegram') {
+    if (!cfg.telegramToken || !cfg.telegramChat) return { ok: false, delivered: false, error: 'تيليجرام محتاج توكن البوت ومعرّف المحادثة.' };
+    try {
+      var res = UrlFetchApp.fetch('https://api.telegram.org/bot' + cfg.telegramToken + '/sendMessage', {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        payload: JSON.stringify({ chat_id: cfg.telegramChat, text: text })
+      });
+      var code = res.getResponseCode();
+      if (code >= 200 && code < 300) return { ok: true, delivered: true, via: 'telegram' };
+      return { ok: false, delivered: false, error: 'تيليجرام رجّع ' + code };
+    } catch (err2) {
+      return { ok: false, delivered: false, error: 'تيليجرام مش متاح: ' + String((err2 && err2.message) || err2) };
+    }
+  }
+  if (ch === 'whatsapp') {
+    return { ok: false, delivered: false, error: 'واتساب التلقائي محتاج خدمة مدفوعة، فمش جزء من النسخة دي.' };
+  }
+  return { ok: false, delivered: false, error: 'قناة غير معروفة.' };
+}
+
+/* حدث واحد بس لكل مفتاح: لو موجود قبل كده مابنعملش حاجة */
+function emitEvent_(site, type, key, title, lines) {
+  var id = type + ':' + String(key);
+  var existing = docGet(site, 'event', id);
+  if (existing) return { ok: true, duplicate: true, id: id };
+  var evt = { id: id, type: type, key: String(key), at: now_(), title: title, lines: lines || [], delivered: false, channel: '', note: '' };
+  docPut(site, 'event', evt);
+  var res = notifyDeliver_(site, evt);
+  if (res && res.delivered) {
+    evt.delivered = true;
+    evt.channel = res.via || '';
+    evt.sentAt = now_();
+  } else {
+    evt.note = (res && (res.reason || res.error)) || '';
+  }
+  docPut(site, 'event', evt);
+  return { ok: true, duplicate: false, id: id, delivered: !!evt.delivered, note: evt.note };
+}
+
+function eventsList_(site, limit) {
+  var list = docList(site, 'event').sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+  return list.slice(0, limit || 30).map(function (e) {
+    return { id: e.id, type: e.type, at: e.at, title: e.title, delivered: !!e.delivered, channel: e.channel || '', note: e.note || '' };
+  });
+}
+
+/* أحداث الجلسات: بتتولّد من التشغيل اليومي، ومفتاحها الجلسة + يوم التنبيه */
+function emitHearingEvents_(site) {
+  var cfg = reminderCfg_(site);
+  var notifyCh = notifyCfg_(site).channel;
+  /* لو ملخص الإيميل اليومي شغال، الجلسات بتوصل فيه، فمابنكررهاش كتنبيهات */
+  if (cfg.enabled && cfg.email && notifyCh === 'email') return { skipped: 'digest covers hearings' };
+  var today = today_();
+  var tomorrow = addDays_(today, 1);
+  var cases = docList(site, 'case');
+  var byId = {};
+  cases.forEach(function (c) { byId[String(c.id)] = c; });
+  var out = [];
+  docList(site, 'hearing').forEach(function (h) {
+    if (String(h.date) !== today && String(h.date) !== tomorrow) return;
+    var c = byId[String(h.caseId)] || {};
+    var isToday = String(h.date) === today;
+    out.push(emitEvent_(site, isToday ? 'hearing.today' : 'hearing.tomorrow', String(h.id) + '@' + String(h.date),
+      isToday ? 'جلسة النهاردة' : 'جلسة بكرة',
+      ['العميل: ' + (c.name || '—'), 'القضية: ' + (c.title || '—'),
+       'المحكمة: ' + (h.court || c.court || '—'), 'رقم القضية: ' + (h.caseNo || c.caseNo || '—'),
+       'الوقت: ' + (h.time || '—')]));
+  });
+  return { count: out.length };
 }
 
 /* ---------- نقاط الدخول ---------- */

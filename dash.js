@@ -12,7 +12,7 @@
   };
   var STATUSES = (window.SYSTEM && SYSTEM.statuses) || ["جديد", "قيد المراجعة", "محدد له ميعاد", "مكتمل"];
 
-  var state = { code: "", requests: [], appointments: [], cases: [], hearings: [], clients: [], accounts: [], staff: [], reqAssign: {}, reminder: null, reminderTrigger: null, totals: { fee: 0, paid: 0, balance: 0 }, q: "", filter: "all" };
+  var state = { code: "", requests: [], appointments: [], cases: [], hearings: [], clients: [], accounts: [], staff: [], reqAssign: {}, reminder: null, reminderTrigger: null, notify: null, events: [], totals: { fee: 0, paid: 0, balance: 0 }, q: "", filter: "all" };
 
   function pillClass(status) {
     return { "جديد": "pill-new", "قيد المراجعة": "pill-review", "محدد له ميعاد": "pill-booked", "مكتمل": "pill-done" }[status] || "pill-none";
@@ -44,6 +44,8 @@
       state.reqAssign = res.reqAssign || {};
       state.reminder = res.reminder || null;
       state.reminderTrigger = res.reminderTrigger;
+      state.notify = res.notify || null;
+      state.events = res.events || [];
       state.totals = res.totals || { fee: 0, paid: 0, balance: 0 };
       render();
       return res;
@@ -90,6 +92,7 @@
     renderTeam();
     renderAssign();
     renderReminder();
+    renderNotify();
     if ($("lastSync")) $("lastSync").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
   }
 
@@ -640,6 +643,8 @@
       }
       state.reminder = res.reminder || state.reminder;
       state.reminderTrigger = res.reminderTrigger === undefined ? state.reminderTrigger : res.reminderTrigger;
+      state.notify = res.notify || state.notify;
+      state.events = res.events || state.events;
       state.requests = res.requests || state.requests;
       state.cases = res.cases || state.cases;
       state.hearings = res.hearings || state.hearings;
@@ -656,6 +661,52 @@
         else msg = res.send.error || "الإرسال مش ناجح.";
       }
       if ($("remindOut")) $("remindOut").textContent = msg;
+      return res;
+    });
+  }
+
+  /* ---------- التنبيهات: القناة والأحداث ---------- */
+  var EVENT_LABEL = {
+    "request.created": "طلب جديد",
+    "client.created": "عميل جديد",
+    "hearing.today": "جلسة النهاردة",
+    "hearing.tomorrow": "جلسة بكرة",
+    "test": "تنبيه تجربة"
+  };
+
+  function renderNotify() {
+    if (!$("notifyState")) return;
+    var n = state.notify || { channel: "" };
+    var label = n.channel === "email" ? "إيميل" : (n.channel === "telegram" ? "تيليجرام" : "مش متحددة");
+    $("notifyState").innerHTML = (n.channel ? '<span class="pill pill-ok">' + label + "</span>" : '<span class="pill pill-none">مش متحددة</span>') +
+      (n.hasTelegram ? ' · تيليجرام متسجل' : "");
+    if ($("notifyChannel") && !$("notifyChannel").dataset.touched) $("notifyChannel").value = n.channel || "";
+    if ($("notifyEmail") && !$("notifyEmail").value) $("notifyEmail").value = n.email || "";
+    if ($("notifyTgChat") && !$("notifyTgChat").value) $("notifyTgChat").value = n.telegramChat || "";
+    var list = state.events || [];
+    $("eventsList").innerHTML = list.length ? list.map(function (e) {
+      return "<li><span class=\"small muted\" dir=\"ltr\">" + esc(e.at) + "</span> · <b>" + esc(EVENT_LABEL[e.type] || e.type) + "</b> · " + esc(e.title) +
+        ' · <span class="pill ' + (e.delivered ? "pill-ok" : "pill-none") + '">' + (e.delivered ? "اتوصل" : "مسجل، مفيش قناة") + "</span></li>";
+    }).join("") : '<li class="small muted">مفيش أحداث مسجلة لسه.</li>';
+  }
+
+  function notifyAction(payload, okMsg) {
+    var body = { code: state.code };
+    for (var k in payload) if (Object.prototype.hasOwnProperty.call(payload, k)) body[k] = payload[k];
+    return Store.admin(body).then(function (res) {
+      if (!res || !res.ok) {
+        if ($("notifyOut")) $("notifyOut").textContent = (res && res.error) || "مش قادرين نحفظ.";
+        return res;
+      }
+      state.notify = res.notify || state.notify;
+      state.events = res.events || state.events;
+      render();
+      var msg = okMsg || "";
+      if (res.delivery) {
+        if (res.delivery.delivered) msg = "التنبيه التجريبي اتوصل عن طريق " + (res.delivery.via === "telegram" ? "تيليجرام" : "الإيميل") + ".";
+        else msg = res.delivery.error || res.delivery.reason || "التنبيه ماتوصلش.";
+      }
+      if ($("notifyOut")) $("notifyOut").textContent = msg;
       return res;
     });
   }
@@ -835,6 +886,20 @@
     if ($("newCaseBtn")) $("newCaseBtn").addEventListener("click", function () { openCase(""); });
     if ($("newHearingBtn")) $("newHearingBtn").addEventListener("click", function () { openHearing(""); });
     if ($("printAgendaBtn")) $("printAgendaBtn").addEventListener("click", function () { window.print(); });
+    if ($("notifyChannel")) $("notifyChannel").addEventListener("change", function () { $("notifyChannel").dataset.touched = "1"; });
+    if ($("notifySaveBtn")) $("notifySaveBtn").addEventListener("click", function () {
+      notifyAction({
+        op: "notifySave",
+        channel: $("notifyChannel").value,
+        email: ($("notifyEmail").value || "").trim(),
+        telegramToken: ($("notifyTgToken").value || "").trim(),
+        telegramChat: ($("notifyTgChat").value || "").trim()
+      }, "اتحفظت القناة.");
+      if ($("notifyTgToken")) $("notifyTgToken").value = "";
+    });
+    if ($("notifyTestBtn")) $("notifyTestBtn").addEventListener("click", function () {
+      notifyAction({ op: "notifyTest" }, "بنبعت تجربة…");
+    });
     if ($("remindOn")) $("remindOn").addEventListener("click", function () {
       var email = ($("remindEmail").value || "").trim();
       if (!email) { toast("اكتب إيميل المكتب الأول."); return; }

@@ -7,7 +7,7 @@
 <meta name="description" content="الجلسات ومواعيد الاستشارات.">
 <meta name="theme-color" content="#0d1b31">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="product.css?v=4c8b2e610">
+<link rel="stylesheet" href="product.css?v=0e7d51ba3">
 </head>
 <body class="p-app">
 <div class="gate-wrap" id="gate">
@@ -96,6 +96,32 @@
             </div>
             <p class="small" id="remindOut" style="margin:10px 0 0"></p>
             <p class="small muted" style="margin:10px 0 0">أول مرة بس جوجل هتطلب صلاحية إرسال إيميل من حساب المكتب. لو الطلب مظهرش، اعملي خطوة «تذكير الجلسات» في <a href="setup.html" style="text-decoration:underline">صفحة التشغيل</a>.</p>
+          </div>
+        </div>
+<div class="panel" id="notifyPanel">
+          <div class="panel-head">
+            <h2>تنبيهات الموبايل</h2>
+            <span class="small muted" id="notifyState">—</span>
+          </div>
+          <div style="padding:14px">
+            <p class="small muted" style="margin:0 0 10px">تنبيه لكل حدث: طلب جديد، عميل جديد، جلسة النهاردة، جلسة بكرة. كل حدث بيتبعت مرة واحدة بس، ومفيش رسالة بتوصل للعميل.</p>
+            <div class="row-actions" style="gap:8px;flex-wrap:wrap;align-items:center">
+              <select class="p-in" id="notifyChannel" style="min-width:200px">
+                <option value="">مش متحددة</option>
+                <option value="email">إيميل المكتب</option>
+                <option value="telegram">تيليجرام</option>
+              </select>
+              <input class="p-in" id="notifyEmail" type="email" dir="ltr" placeholder="إيميل التنبيهات" style="min-width:200px" autocomplete="off">
+              <input class="p-in" id="notifyTgToken" dir="ltr" placeholder="توكن بوت تيليجرام (مرة واحدة)" style="min-width:220px" autocomplete="off">
+              <input class="p-in" id="notifyTgChat" dir="ltr" placeholder="معرّف المحادثة" style="min-width:150px" autocomplete="off">
+            </div>
+            <div class="row-actions" style="gap:8px;margin-top:10px">
+              <button class="btn-mini primary" id="notifySaveBtn" type="button">حفظ القناة</button>
+              <button class="btn-mini" id="notifyTestBtn" type="button">ابعت تنبيه تجربة</button>
+            </div>
+            <p class="small" id="notifyOut" style="margin:10px 0 0"></p>
+            <h4 style="margin:14px 0 6px;font-size:.86rem">آخر الأحداث</h4>
+            <ul class="log-list" id="eventsList"></ul>
           </div>
         </div>
 <div class="panel" id="agendaPanel">
@@ -237,6 +263,6 @@
     <div class="toast" id="toast"></div>
 
 <script src="system.js?v=5b2d90e83"></script>
-<script src="dash.js?v=a71f3c295"></script>
+<script src="dash.js?v=6b0e92f47"></script>
 </body>
 </html>
