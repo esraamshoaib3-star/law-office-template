@@ -11,7 +11,14 @@ function fakeDigest(str) { const out = []; let h1 = 0x811c9dc5, h2 = 0x1000193;
   for (let i = 0; i < str.length; i++) { h1 = (h1 ^ str.charCodeAt(i)) * 16777619 >>> 0; h2 = (h2 + str.charCodeAt(i) * (i + 7)) >>> 0; }
   for (let i = 0; i < 32; i++) out.push(((h1 >> (i % 24)) ^ (h2 >> (i % 16)) ^ (i * 37)) & 0xff); return out; }
 let uuidSeq = 0;
-const Utilities = { DigestAlgorithm: { SHA_256: 'SHA_256' }, computeDigest(a, s) { return fakeDigest(String(s)); },
+const Utilities = { DigestAlgorithm: { SHA_256: 'SHA_256' },
+  computeHmacSha256Signature(value, key) {
+    const crypto = require('crypto');
+    const toBuf = (x) => Array.isArray(x) ? Buffer.from(x.map(b => (b + 256) % 256)) : Buffer.from(String(x), 'utf8');
+    const sig = crypto.createHmac('sha256', toBuf(key)).update(toBuf(value)).digest();
+    return Array.from(sig).map(b => (b > 127 ? b - 256 : b));
+  },
+ computeDigest(a, s) { return fakeDigest(String(s)); },
   getUuid() { uuidSeq++; return 'uuid-' + uuidSeq + '-' + Math.random().toString(16).slice(2, 10); },
   base64Decode(b64) { return Array.from(Buffer.from(String(b64), 'base64')); },
   base64Encode(bytes) { return Buffer.from(bytes).toString('base64'); },

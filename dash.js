@@ -262,9 +262,16 @@
   /* ---------- الفريق والإسناد ---------- */
   function staffOptions(selected) {
     var opts = '<option value="">بدون إسناد</option>';
-    (state.staff || []).filter(function (x) { return x.active; }).forEach(function (x) {
-      opts += '<option value="' + esc(x.id) + '"' + (String(selected || '') === String(x.id) ? " selected" : "") + ">" + esc(x.name) + "</option>";
+    var found = false;
+    (state.staff || []).forEach(function (x) {
+      var isSel = String(selected || '') === String(x.id);
+      if (!x.active && !isSel) return;
+      if (isSel) found = true;
+      opts += '<option value="' + esc(x.id) + '"' + (isSel ? " selected" : "") + ">" + esc(x.name) + (x.active ? "" : " (مش مفعّل)") + "</option>";
     });
+    if (selected && !found) {
+      opts += '<option value="' + esc(selected) + '" selected>(مش في الفريق)</option>';
+    }
     return opts;
   }
   function staffName(id) {
@@ -527,7 +534,7 @@
         '<button class="btn-mini primary" data-act="cfile" data-case="' + esc(c.id) + '" type="button">ملف القضية</button>' +
         '<button class="btn-mini" data-act="docs" data-case="' + esc(c.id) + '" type="button">مستندات (' + docsCount(c.id) + ')</button>' +
         '<button class="btn-mini" data-act="hnew" data-case="' + esc(c.id) + '" type="button">جلسة</button>' +
-        '<button class="btn-mini" data-act="cedit" data-case="' + esc(c.id) + '" type="button">تعديل</button>' +
+        '<button class="btn-mini" data-act="cedit" data-case="' + esc(c.id) + '" type="button">تعديل القضية</button>' +
         '<button class="btn-mini danger" data-act="cdel" data-case="' + esc(c.id) + '" type="button">حذف</button>' +
         '</div></td></tr>';
     }).join("") : '<tr><td colspan="7"><div class="empty">مفيش قضايا مسجلة. اضغطي «قضية جديدة».</div></td></tr>';
@@ -647,6 +654,7 @@
       }).join("");
     }
     if ($("printCaseBtn")) $("printCaseBtn").href = "case-print.html?case=" + encodeURIComponent(cid) + "&auto=1";
+    if ($("caseEditBtn")) $("caseEditBtn").setAttribute("data-case", cid);
 
     if ($("sessionsCount")) $("sessionsCount").textContent = list.length ? list.length + " جلسة" : "";
     if (!list.length) {
@@ -1630,6 +1638,7 @@
       }
     });
     if ($("newCaseBtn")) $("newCaseBtn").addEventListener("click", function () { openCase(""); });
+    if ($("caseEditBtn")) $("caseEditBtn").addEventListener("click", function () { openCase(caseIdFromUrl()); });
     if ($("newHearingBtn")) $("newHearingBtn").addEventListener("click", function () {
       openHearing("", $("sessionsBody") ? caseIdFromUrl() : "");
     });

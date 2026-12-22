@@ -641,6 +641,9 @@ function saveCase_(site, body) {
     updatedAt: now_()
   };
   if (!doc.phone || !doc.title) return { ok: false, error: 'لازم رقم موبايل العميل وموضوع القضية.' };
+  if (doc.assignedTo && String(doc.assignedTo) !== String(existing.assignedTo || '') && !staffById_(site, doc.assignedTo)) {
+    return { ok: false, error: 'الشخص ده مش موجود.' };
+  }
   docPut(site, 'case', doc);
   return { ok: true, case: doc };
 }

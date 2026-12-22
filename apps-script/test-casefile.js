@@ -11,7 +11,14 @@ function fakeDigest(str) { const out = []; let h1 = 0x811c9dc5, h2 = 0x1000193;
   for (let i = 0; i < str.length; i++) { h1 = (h1 ^ str.charCodeAt(i)) * 16777619 >>> 0; h2 = (h2 + str.charCodeAt(i) * (i + 7)) >>> 0; }
   for (let i = 0; i < 32; i++) out.push(((h1 >> (i % 24)) ^ (h2 >> (i % 16)) ^ (i * 37)) & 0xff); return out; }
 let uuidSeq = 0;
-const Utilities = { DigestAlgorithm: { SHA_256: 'SHA_256' }, computeDigest(a, s) { return fakeDigest(String(s)); },
+const Utilities = { DigestAlgorithm: { SHA_256: 'SHA_256' },
+  computeHmacSha256Signature(value, key) {
+    const crypto = require('crypto');
+    const toBuf = (x) => Array.isArray(x) ? Buffer.from(x.map(b => (b + 256) % 256)) : Buffer.from(String(x), 'utf8');
+    const sig = crypto.createHmac('sha256', toBuf(key)).update(toBuf(value)).digest();
+    return Array.from(sig).map(b => (b > 127 ? b - 256 : b));
+  },
+ computeDigest(a, s) { return fakeDigest(String(s)); },
   getUuid() { uuidSeq++; return 'uuid-' + uuidSeq + '-' + Math.random().toString(16).slice(2, 10); },
   base64Decode(b64) { return Array.from(Buffer.from(String(b64), 'base64')); },
   base64Encode(bytes) { return Buffer.from(bytes).toString('base64'); },
@@ -94,6 +101,17 @@ check('البوابة لسه شايفة مواعيد الجلسات', (cd.cases[
 l = post(api, { action: 'admin', site: SITE, code: CODE, op: 'saveHearing', id: ids[2], caseId: c.id, date: dates[2], time: '11:00' });
 const edited = (l.hearings || []).filter(h => h.id === ids[2])[0];
 check('تعديل الجلسة بيحافظ على القرار والرول', edited.decision === 'حجز للحكم' && edited.roll === 'رول 122' && edited.time === '11:00', edited);
+
+// إسناد القضية مايضيعش لوحده
+const caseId0 = c.id;
+l = post(api, { action: 'admin', site: SITE, code: CODE, op: 'saveCase', id: caseId0, title: 'نزاع إيجار شقة المعادي', phone: '01011112222', name: 'أحمد سالم', court: 'محكمة جنوب القاهرة', caseNo: '1234/2026' });
+let kept = (l.cases || []).filter(x => x.id === caseId0)[0] || {};
+check('تعديل القضية من غير خانة المسؤول بيحافظ على الإسناد', String(kept.assignedTo) === String(mona.id), kept.assignedTo);
+l = post(api, { action: 'admin', site: SITE, code: CODE, op: 'saveCase', id: caseId0, title: 'نزاع إيجار شقة المعادي', phone: '01011112222', name: 'أحمد سالم', assignedTo: 'S-NOPE' });
+check('مش بيقبل إسناد لشخص مش موجود', l.ok === false && /مش موجود/.test(l.error || ''), l);
+l = post(api, { action: 'admin', site: SITE, code: CODE, op: 'list' });
+kept = (l.cases || []).filter(x => x.id === caseId0)[0] || {};
+check('الإسناد فضل زي ما هو بعد المحاولة المرفوضة', String(kept.assignedTo) === String(mona.id), kept.assignedTo);
 
 console.log(fails ? `\n${fails} FAILURES` : '\nALL PASS');
 process.exit(fails ? 1 : 0);

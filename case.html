@@ -58,7 +58,7 @@
       <div class="dash-top">
         <h1 id="caseFileTitle">ملف القضية</h1>
         <span class="small muted" id="lastSync"></span>
-        <div class="page-actions"><button class="p-btn p-btn-primary" id="newHearingBtn" type="button">جلسة جديدة</button></div>
+        <div class="page-actions"><button class="p-btn p-btn-ghost" id="caseEditBtn" type="button" style="padding:8px 14px">تعديل القضية</button><button class="p-btn p-btn-primary" id="newHearingBtn" type="button">جلسة جديدة</button></div>
         <div class="who">
           <span>مكتب المحاماة والاستشارات القانونية</span>
           <span class="avatar">م</span>
@@ -120,6 +120,60 @@
           <div id="caseDocsList" style="padding:0 14px 14px"></div>
         </div>
 
+      </div>
+    </div>
+  </div>
+
+<div class="modal" id="caseModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="caseModalTitle">
+      <h3 id="caseModalTitle">قضية جديدة</h3>
+      <div class="field"><label for="caseSubject">موضوع القضية</label><input class="p-in" id="caseSubject" type="text" placeholder="مثال: نزاع إيجار شقة المعادي"></div>
+      <div class="field"><label for="casePhone">موبايل العميل</label><input class="p-in" id="casePhone" type="tel" dir="ltr" placeholder="01XXXXXXXXX"></div>
+      <div class="field"><label for="caseName">اسم العميل</label><input class="p-in" id="caseName" type="text" placeholder="الاسم"></div>
+      <div class="field"><label for="caseOpponent">اسم الخصم</label><input class="p-in" id="caseOpponent" type="text" placeholder="الطرف الآخر في الدعوى"></div>
+      <div class="field"><label for="caseFiledAt">تاريخ رفع الدعوى</label><input class="p-in" id="caseFiledAt" type="date" dir="ltr"></div>
+      <div class="field"><label for="caseCourt">المحكمة</label><input class="p-in" id="caseCourt" type="text" placeholder="محكمة جنوب القاهرة"></div>
+      <div class="field"><label for="caseNo">رقم القضية</label><input class="p-in" id="caseNo" type="text" dir="ltr" placeholder="1234/2026"></div>
+      <div class="field"><label for="caseType">نوع القضية</label>
+        <select class="p-in" id="caseType">
+          <option value="">اختار النوع</option>
+          <option>مدني</option><option>جنائي</option><option>تجاري</option>
+          <option>أحوال شخصية</option><option>إداري</option><option>عمالي</option>
+          <option>إيجارات</option><option>أخرى</option>
+        </select>
+      </div>
+      <div class="field"><label for="caseStatus">الحالة</label>
+        <select class="p-in" id="caseStatus"><option>قيد النظر</option><option>مؤجلة</option><option>محجوزة للحكم</option><option>منتهية</option></select>
+      </div>
+      <div class="field"><label for="caseNote">ملاحظات</label><input class="p-in" id="caseNote" type="text" placeholder="اختياري"></div>
+      <div class="field"><label for="caseAssign">المسؤول عن الملف</label><select class="p-in" id="caseAssign"></select></div>
+      <div class="field"><label>ملاحظات الفريق على القضية</label><ul class="log-list" id="caseLog"></ul></div>
+      <div class="modal-actions">
+        <button class="btn-mini primary" id="caseSave" type="button">حفظ القضية</button>
+        <button class="btn-mini" id="caseCancel" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="hearingModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="hearingModalTitle">
+      <h3 id="hearingModalTitle">جلسة جديدة</h3>
+      <div class="field"><label for="hCase">القضية</label><select class="p-in" id="hCase"></select></div>
+      <div class="field"><label for="hDate">التاريخ</label><input class="p-in" id="hDate" type="date" dir="ltr"></div>
+      <div class="field"><label for="hTime">الوقت</label><input class="p-in" id="hTime" type="time" dir="ltr"></div>
+      <div class="field"><label for="hCourt">المحكمة</label><input class="p-in" id="hCourt" type="text" placeholder="نفس محكمة القضية لو فاضية"></div>
+      <div class="field"><label for="hNo">رقم القضية</label><input class="p-in" id="hNo" type="text" dir="ltr" placeholder="اختياري"></div>
+      <div class="field"><label for="hType">نوع الجلسة</label><input class="p-in" id="hType" type="text" placeholder="مرافعة، إجرائية، استئناف…"></div>
+      <div class="field"><label for="hRoll">رول الجلسة (رقم الترتيب في رول المحكمة)</label><input class="p-in" id="hRoll" type="text" inputmode="numeric" dir="ltr" placeholder="مثال: 12"></div>
+      <div class="field"><label for="hDecision">قرار الجلسة</label><input class="p-in" id="hDecision" type="text" placeholder="مثال: حجز للحكم، تأجيل لجلسة ٢٠…"></div>
+      <div class="field"><label for="hNext">تاريخ الجلسة الجاية (لو دي آخر جلسة)</label><input class="p-in" id="hNext" type="date" dir="ltr">
+        <p class="small muted" style="margin:4px 0 0">لو فيه جلسة بعدها في الجدول، التاريخ بيتاخد منها أوتوماتيك واللي هنا مش بيتستخدم.</p>
+      </div>
+      <div class="field"><label for="hNote">ملاحظات</label><input class="p-in" id="hNote" type="text" placeholder="اختياري"></div>
+      <div class="field"><label for="hAssign">المسؤول عن الجلسة</label><select class="p-in" id="hAssign"></select></div>
+      <div class="modal-actions">
+        <button class="btn-mini primary" id="hSave" type="button">حفظ الجلسة</button>
+        <button class="btn-mini" id="hCancel" type="button">إلغاء</button>
       </div>
     </div>
   </div>
