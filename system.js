@@ -245,7 +245,10 @@ var Store = (function () {
       return run({ action: "pay", number: number, phone: phone, ref: ref }, function () { return local.pay(number, phone, ref); });
     },
     admin: function (payload) {
-      return run(payload, function () { return local.admin(payload); });
+      var body = {};
+      for (var k in payload) if (Object.prototype.hasOwnProperty.call(payload, k)) body[k] = payload[k];
+      body.action = "admin";
+      return run(body, function () { return local.admin(payload); });
     }
   };
 })();
