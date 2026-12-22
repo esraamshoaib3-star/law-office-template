@@ -7,7 +7,7 @@
 <meta name="description" content="الجلسات ومواعيد الاستشارات.">
 <meta name="theme-color" content="#0d1b31">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="product.css?v=0e7d51ba3">
+<link rel="stylesheet" href="product.css?v=5a93c7e21">
 </head>
 <body class="p-app">
 <div class="gate-wrap" id="gate">
@@ -90,6 +90,9 @@
             <p class="small muted" style="margin:0 0 10px">كل صباح الساعة ٧، المكتب بيوصله إيميل فيه جلسات النهاردة وبكرة. الإيميل بيتبعت من حساب المكتب نفسه، ومفيش أي رسالة بتوصل للعميل.</p>
             <div class="row-actions" style="gap:8px;flex-wrap:wrap;align-items:center">
               <input class="p-in" id="remindEmail" type="email" dir="ltr" placeholder="office@example.com" style="min-width:230px" autocomplete="off">
+              <label class="small muted" for="remindHour" style="display:inline-flex;align-items:center;gap:6px">الساعة
+                <input class="p-in" id="remindHour" type="number" min="0" max="23" step="1" value="7" dir="ltr" style="width:74px">
+              </label>
               <button class="btn-mini primary" id="remindOn" type="button">شغّل التذكير</button>
               <button class="btn-mini" id="remindNow" type="button">ابعت تجربة دلوقتي</button>
               <button class="btn-mini" id="remindOff" type="button">وقّفه</button>
@@ -262,7 +265,7 @@
 
     <div class="toast" id="toast"></div>
 
-<script src="system.js?v=5b2d90e83"></script>
-<script src="dash.js?v=6b0e92f47"></script>
+<script src="system.js?v=a3c86d14f"></script>
+<script src="dash.js?v=18f4b7c60"></script>
 </body>
 </html>

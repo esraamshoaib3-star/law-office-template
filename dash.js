@@ -48,8 +48,24 @@
       state.events = res.events || [];
       state.totals = res.totals || { fee: 0, paid: 0, balance: 0 };
       render();
+      bootstrapOfficeEmail();
       return res;
     });
+  }
+
+  /* إيميل المكتب في office.json بيكفي: أول مرة بيتظبط التذكير والتنبيهات عليه لوحده */
+  var officeEmailDone = false;
+  function bootstrapOfficeEmail() {
+    if (officeEmailDone) return;
+    var email = (window.SYSTEM && SYSTEM.officeEmail) ? String(SYSTEM.officeEmail).trim() : "";
+    if (!email) return;
+    if (state.reminder && state.reminder.email) { officeEmailDone = true; return; }
+    if (!Store.online()) return;
+    officeEmailDone = true;
+    var hour = Number($("remindHour") ? $("remindHour").value : (state.reminder && state.reminder.hour) || 7);
+    reminderAction({ op: "reminderSave", email: email, enabled: true, hour: hour },
+      "التذكير اليومي اتظبط على إيميل المكتب اللي في office.json (" + email + ").");
+    notifyAction({ op: "notifySave", channel: "email", email: email }, "");
   }
 
   function filtered() {
@@ -625,6 +641,7 @@
     if (!$("remindState")) return;
     var r = state.reminder || { email: "", enabled: false, lastSent: "" };
     if ($("remindEmail") && !$("remindEmail").value) $("remindEmail").value = r.email || "";
+    if ($("remindHour") && !$("remindHour").dataset.touched) $("remindHour").value = (r.hour == null ? 7 : r.hour);
     var parts = [];
     parts.push(r.enabled ? '<span class="pill pill-ok">شغال</span>' : '<span class="pill pill-none">مقفول</span>');
     if (r.email) parts.push(r.email);
@@ -886,6 +903,7 @@
     if ($("newCaseBtn")) $("newCaseBtn").addEventListener("click", function () { openCase(""); });
     if ($("newHearingBtn")) $("newHearingBtn").addEventListener("click", function () { openHearing(""); });
     if ($("printAgendaBtn")) $("printAgendaBtn").addEventListener("click", function () { window.print(); });
+    if ($("remindHour")) $("remindHour").addEventListener("input", function () { $("remindHour").dataset.touched = "1"; });
     if ($("notifyChannel")) $("notifyChannel").addEventListener("change", function () { $("notifyChannel").dataset.touched = "1"; });
     if ($("notifySaveBtn")) $("notifySaveBtn").addEventListener("click", function () {
       notifyAction({
@@ -903,11 +921,11 @@
     if ($("remindOn")) $("remindOn").addEventListener("click", function () {
       var email = ($("remindEmail").value || "").trim();
       if (!email) { toast("اكتب إيميل المكتب الأول."); return; }
-      reminderAction({ op: "reminderSave", email: email, enabled: true }, "التذكير اتشغّل.");
+      reminderAction({ op: "reminderSave", email: email, enabled: true, hour: Number($("remindHour") ? $("remindHour").value : 7) }, "التذكير اتشغّل.");
     });
     if ($("remindOff")) $("remindOff").addEventListener("click", function () {
       var email = ($("remindEmail").value || "").trim();
-      reminderAction({ op: "reminderSave", email: email, enabled: false }, "التذكير اتوقف.");
+      reminderAction({ op: "reminderSave", email: email, enabled: false, hour: Number($("remindHour") ? $("remindHour").value : 7) }, "التذكير اتوقف.");
     });
     if ($("remindNow")) $("remindNow").addEventListener("click", function () {
       var email = ($("remindEmail").value || "").trim();

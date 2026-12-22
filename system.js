@@ -7,7 +7,7 @@
    السجل المشترك: نشر واحد بيخدم كل نسخ القالب، وكل نسخة ليها «اسم موقع» (site)
    بيتحدد من رابط الصفحة، فالبيانات بتفضل منفصلة.
 */
-var SYSTEM = {
+var SYSTEM = { officeEmail: "",
   endpoint: "",                       // ← رابط /exec بعد النشر (أو من office.json)
   siteId: "",                         // ← اسم النسخة في السجل المشترك (فاضي = من رابط الصفحة)
   adminCode: "OFFICE-2026",
@@ -69,6 +69,7 @@ var Store = (function () {
             if (cfg.deposit != null && !isNaN(Number(cfg.deposit))) SYSTEM.deposit = Number(cfg.deposit);
             if (cfg.sheet_url) SYSTEM.sheetUrl = String(cfg.sheet_url);
             if (cfg.sheet_id) SYSTEM.sheetId = String(cfg.sheet_id);
+            if (typeof cfg.office_email === "string") SYSTEM.officeEmail = cfg.office_email.trim();
           }
           clearTimeout(timer);
           finish();

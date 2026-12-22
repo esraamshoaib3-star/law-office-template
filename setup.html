@@ -71,6 +71,7 @@ pre.code::selection,.code-sel{background:#2f6bff;color:#fff}
       <li><span class="mono" dir="ltr">Execute as: Me</span> و<span class="mono" dir="ltr">Who has access: Anyone</span>.</li>
       <li>بعدين <span class="mono" dir="ltr">Deploy</span> ← <span class="mono" dir="ltr">Authorize access</span> ← <span class="mono" dir="ltr">Advanced</span> ← <span class="mono" dir="ltr">Go to … (unsafe)</span> ← <span class="mono" dir="ltr">Allow</span>.</li>
       <li>هيظهرلك رابط بينتهي بـ <code>/exec</code>. الصقيه في الخانة اللي تحت واضغطي «اختبر الرابط».</li>
+      <li>حطي إيميل المكتب في <span class="mono" dir="ltr">office_email</span> في <span class="mono" dir="ltr">office.json</span> عشان التذكير والتنبيهات يشتغلوا عليه.</li>
       <li>لو ظهر <code>{"ok":true}</code> يبقى شغال: ابعتيلي الرابط وأنا أركبه في الموقع.</li>
     </ol>
 
@@ -98,6 +99,24 @@ function boot_(e) {
     <div class="note">الطريقة التانية: «حددي الكود» بيعلّم الكود كله على الشاشة. على الموبايل اضغطي مطوّلاً جوه الكود واختاري «نسخ»، وعلى الكمبيوتر Ctrl+C.<br>سطر <span class="mono" dir="ltr">perms_</span> اللي جوه الكود بيخلّي جوجل تطلب صلاحية الشيتات وقت الموافقة، فالطلبات بتتحفظ في شيت. لو الصلاحية مش متوفرة، الطلبات بتتحفظ في سجل السكريبت نفسه، وبتنقل للشيت لوحدها لما الصلاحية تتوفر.</div>
   </div>
 
+
+
+  <div class="card" id="perOfficeCard">
+    <h2>مكتب جديد: قائمة التشغيل خطوة بخطوة</h2>
+    <p class="small" style="margin:0 0 12px">كل مكتب بياخد حسابه الخاص. الخطوات دي بتتعمل مرة واحدة لكل مكتب، وبتخلي التذكير والتنبيهات تتبعت من إيميل المكتب نفسه.</p>
+    <ol class="steps">
+      <li>اعملي حساب جيميل جديد للمكتب (مثال: <span class="mono" dir="ltr">office.name@gmail.com</span>).</li>
+      <li>ادخلي بيه على <span class="mono" dir="ltr">script.new</span> واعملي مشروع جديد.</li>
+      <li>انسخي اللصقة من «الخطوات» فوق، الصقيها في المحرر، واحفظي (💾).</li>
+      <li>Deploy ← Web app ← Execute as: Me ← Who has access: Anyone ← Deploy ← Authorize access ← Advanced ← Go to … (unsafe) ← Allow.</li>
+      <li>خدي رابط <span class="mono" dir="ltr">/exec</span> وحطيه في <span class="mono" dir="ltr">endpoint</span> في <span class="mono" dir="ltr">office.json</span>.</li>
+      <li>حطي إيميل المكتب في <span class="mono" dir="ltr">office_email</span> في نفس الملف، وارفعي الملف.</li>
+      <li>لو عايزة التذكير اليومي: اعملي خطوة «تذكير الجلسات» تحت بنفس الحساب، ووافقي على صلاحية الإيميل.</li>
+      <li>من لوحة المكتب ← الأجندة القضائية: اتأكدي إن إيميل المكتب ظاهر، واختاري ساعة التذكير.</li>
+      <li>سلّمي المحامي إيميل المكتب وكلمة سرها، وغيّريها لحاجة هو بس يعرفها.</li>
+    </ol>
+    <div class="note">لو مكتب مش عايز تذكير ولا تنبيهات، سيب <span class="mono" dir="ltr">office_email</span> فاضي: كل حاجة تانية بتشتغل عادي.</div>
+  </div>
 
   <div class="card" id="remindCard">
     <h2>تذكير الجلسات بالإيميل (اختياري)</h2>

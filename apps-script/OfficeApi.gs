@@ -1308,16 +1308,23 @@ function reminderTriggerExists_() {
 }
 
 function ensureDigestTrigger_(hour) {
-  var exists = reminderTriggerExists_();
-  if (exists === null) {
-    return { ok: false, needsPerm: true, error: 'السجل محتاج صلاحية إضافية عشان يظبط التذكير اليومي: لازم الصلقة تتلصق تاني من صفحة التشغيل وانتِ موافقة على صلاحية الإيميل.' };
-  }
-  if (exists) return { ok: true, existing: true };
+  var h = hour == null ? 7 : Number(hour);
+  if (isNaN(h) || h < 0 || h > 23) h = 7;
+  var all;
   try {
-    ScriptApp.newTrigger('doGet').timeBased().atHour(hour == null ? 7 : Number(hour)).everyDays(1).create();
-    return { ok: true, created: true };
+    all = ScriptApp.getProjectTriggers();
   } catch (err) {
-    return { ok: false, needsPerm: true, error: 'مش قادرين نضبط التذكير اليومي: ' + String((err && err.message) || err) };
+    return { ok: false, needsPerm: true, error: 'السجل محتاج صلاحية إضافية عشان يظبط التذكير اليومي: لازم اللصقة تتلصق تاني من صفحة التشغيل وانتِ موافقة على صلاحية الإيميل.' };
+  }
+  try {
+    /* مؤقت واحد بس: بنشيل القديم ونعمل واحد على الساعة المطلوبة */
+    for (var i = 0; i < all.length; i++) {
+      if (String(all[i].getHandlerFunction()) === 'doGet') ScriptApp.deleteTrigger(all[i]);
+    }
+    ScriptApp.newTrigger('doGet').timeBased().atHour(h).everyDays(1).create();
+    return { ok: true, created: true, hour: h };
+  } catch (err2) {
+    return { ok: false, needsPerm: true, error: 'مش قادرين نضبط التذكير اليومي: ' + String((err2 && err2.message) || err2) };
   }
 }
 
