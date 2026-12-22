@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الأجندة القضائية — ورقة للطباعة | مكتب المحاماة والاستشارات القانونية</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  @page{size:A4 landscape;margin:12mm}
+  *{box-sizing:border-box}
+  body{margin:0;padding:18px;font-family:"Plex Ar",Tahoma,Arial,sans-serif;color:#16202e;background:#fff}
+  .sheet{max-width:1120px;margin:0 auto}
+  .head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;border-bottom:2px solid #16202e;padding-bottom:8px;margin-bottom:12px}
+  .head h1{margin:0;font-size:19pt}
+  .head .office{font-size:11pt;color:#333;margin:4px 0 0}
+  .head .range{font-size:9.5pt;color:#555;margin:2px 0 0}
+  table{width:100%;border-collapse:collapse;font-size:9.5pt}
+  th,td{border:1px solid #8d8d8d;padding:5px 6px;text-align:right;vertical-align:top}
+  th{background:#eee;font-weight:700}
+  tr.next td{background:#fff8e6}
+  tr.next td:first-child{font-weight:700}
+  td.client small{display:block;color:#555;font-size:8.5pt;direction:ltr}
+  .note{font-size:8.5pt;color:#666;margin-top:10px}
+  .tools{margin:0 0 12px;display:flex;gap:8px}
+  .tools button,.tools a{font-family:inherit;font-size:10pt;padding:8px 14px;border-radius:8px;border:1px solid #c9d3e2;background:#fff;color:#16202e;text-decoration:none;cursor:pointer}
+  .tools button.primary{background:#13233c;color:#fff;border-color:#13233c}
+  .empty{padding:20px;border:1px dashed #bbb;color:#666;text-align:center}
+  @media print{.tools{display:none}body{padding:0}.sheet{max-width:none}}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="tools">
+    <button class="primary" id="printBtn" type="button">اطبع</button>
+    <a href="agenda.html">رجوع للأجندة</a>
+  </div>
+  <div class="head">
+    <div>
+      <h1>الأجندة القضائية</h1>
+      <p class="office" id="officeName">مكتب المحاماة والاستشارات القانونية</p>
+      <p class="range" id="range"></p>
+    </div>
+    <div class="range" id="stamp"></div>
+  </div>
+  <div id="sheetBody"></div>
+  <p class="note">الأجندة دي متولدة من سجل المكتب. أي تعديل بيتعمل من لوحة المكتب ← الأجندة القضائية.</p>
+</div>
+<script src="system.js?v=a3c86d14f"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+  var KEY = "template_admin_code";
+  var code = "";
+  try { code = sessionStorage.getItem(KEY) || ""; } catch (e) {}
+  if (!code) { location.replace("agenda.html"); return; }
+
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function todayStr() { var d = new Date(); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+  function dayName(dateStr) {
+    try { var d = new Date(String(dateStr) + "T00:00:00"); if (isNaN(d.getTime())) return ""; return d.toLocaleDateString("ar-EG", { weekday: "long" }); }
+    catch (e) { return ""; }
+  }
+
+  Store.admin({ code: code, op: "list" }).then(function (res) {
+    if (!res || !res.ok) { location.replace("agenda.html"); return; }
+    var cases = res.cases || [];
+    var byId = {};
+    cases.forEach(function (c) { byId[String(c.id)] = c; });
+    var hearings = (res.hearings || []).slice().sort(function (a, b) {
+      return String(a.date + " " + (a.time || "")).localeCompare(String(b.date + " " + (b.time || "")));
+    });
+    var today = todayStr();
+    var next = hearings.filter(function (h) { return String(h.date) >= today; })[0] || {};
+    if ($("officeName")) {
+      var nm = (window.SYSTEM && SYSTEM.brand_full) ? SYSTEM.brand_full : "";
+      if (!nm) { try { nm = (JSON.parse(sessionStorage.getItem("office_brand") || "null") || {}).name || ""; } catch (e) {} }
+      if (nm) $("officeName").textContent = nm;
+    }
+    $("range").textContent = hearings.length
+      ? "من " + hearings[0].date + " إلى " + hearings[hearings.length - 1].date + " · " + hearings.length + " جلسة"
+      : "";
+    $("stamp").textContent = "مطبوعة " + today;
+
+    if (!hearings.length) {
+      $("sheetBody").innerHTML = '<div class="empty">مفيش جلسات مسجلة.</div>';
+    } else {
+      var rows = hearings.map(function (h) {
+        var c = byId[String(h.caseId)] || {};
+        var isNext = String(h.id) === String(next.id);
+        return '<tr class="' + (isNext ? "next" : "") + '">' +
+          "<td>" + esc(h.date) + (isNext ? " (الجلسة الجاية)" : "") + "</td>" +
+          "<td>" + esc(dayName(h.date)) + "</td>" +
+          "<td>" + esc(h.time || "—") + "</td>" +
+          "<td>" + esc(h.court || c.court || "—") + "</td>" +
+          "<td>" + esc(h.caseNo || c.caseNo || "—") + "</td>" +
+          '<td class="client">' + esc(c.name || "—") + "<small>" + esc(c.phone || "") + "</small></td>" +
+          "<td>" + esc(h.type || "جلسة") + "</td>" +
+          "<td>" + esc(h.note || "") + "</td></tr>";
+      }).join("");
+      $("sheetBody").innerHTML = '<table><thead><tr>' +
+        ["التاريخ", "اليوم", "الوقت", "المحكمة", "رقم القضية", "الموكل", "نوع الجلسة", "ملاحظات"].map(function (x) {
+          return "<th>" + x + "</th>";
+        }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table>";
+    }
+    $("printBtn").addEventListener("click", function () { window.print(); });
+    if (location.search.indexOf("auto=1") >= 0) setTimeout(function () { window.print(); }, 400);
+  });
+})();
+</script>
+</body>
+</html>

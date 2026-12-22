@@ -902,7 +902,6 @@
     });
     if ($("newCaseBtn")) $("newCaseBtn").addEventListener("click", function () { openCase(""); });
     if ($("newHearingBtn")) $("newHearingBtn").addEventListener("click", function () { openHearing(""); });
-    if ($("printAgendaBtn")) $("printAgendaBtn").addEventListener("click", function () { window.print(); });
     if ($("remindHour")) $("remindHour").addEventListener("input", function () { $("remindHour").dataset.touched = "1"; });
     if ($("notifyChannel")) $("notifyChannel").addEventListener("change", function () { $("notifyChannel").dataset.touched = "1"; });
     if ($("notifySaveBtn")) $("notifySaveBtn").addEventListener("click", function () {
