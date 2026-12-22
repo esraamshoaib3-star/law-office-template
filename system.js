@@ -328,6 +328,38 @@ var Store = (function () {
         return post({ action: "clientData", token: token });
       });
     },
+    ownerState: function () {
+      return ready().then(function () {
+        if (!online()) return { ok: false, error: "لوحة المكتب بتشتغل لما السجل المشترك يتشغّل." };
+        return post({ action: "ownerState" });
+      });
+    },
+    ownerLogin: function (login, password) {
+      return ready().then(function () {
+        if (!online()) return { ok: false, error: "لوحة المكتب بتشتغل لما السجل المشترك يتشغّل." };
+        return post({ action: "ownerLogin", login: login, password: password });
+      });
+    },
+    ownerSetup: function (login, password) {
+      return ready().then(function () {
+        if (!online()) return { ok: false, error: "لوحة المكتب بتشتغل لما السجل المشترك يتشغّل." };
+        return post({ action: "ownerSetup", login: login, password: password });
+      });
+    },
+    ownerLogout: function (token) {
+      return ready().then(function () {
+        if (!online()) return { ok: true };
+        return post({ action: "ownerLogout", token: token });
+      });
+    },
+    ownerChange: function (token, payload) {
+      var body = { action: "ownerChange", token: token };
+      for (var k in payload) if (Object.prototype.hasOwnProperty.call(payload, k)) body[k] = payload[k];
+      return ready().then(function () {
+        if (!online()) return { ok: false, error: "لوحة المكتب بتشتغل لما السجل المشترك يتشغّل." };
+        return post(body);
+      });
+    },
     staffLogin: function (phone, password) {
       return ready().then(function () {
         if (!online()) return { ok: false, error: "صفحة الفريق بتشتغل لما السجل المشترك يتشغّل." };

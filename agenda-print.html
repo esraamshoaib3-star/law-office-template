@@ -46,7 +46,7 @@
   <div id="sheetBody"></div>
   <p class="note">الأجندة دي متولدة من سجل المكتب. أي تعديل بيتعمل من لوحة المكتب ← الأجندة القضائية.</p>
 </div>
-<script src="system.js?v=a3c86d14f"></script>
+<script src="system.js?v=71b4e0c92"></script>
 <script>
 (function () {
   "use strict";
@@ -56,11 +56,11 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   };
-  var KEY = "template_admin_code";
+  var KEY = "template_owner_token";
   var code = "";
-  try { code = localStorage.getItem(KEY) || ""; } catch (e) {}
-  if (!code) { try { code = sessionStorage.getItem(KEY) || ""; } catch (e2) {} }
-  if (!code) { location.replace("agenda.html"); return; }
+  var token = "";
+  try { token = localStorage.getItem(KEY) || ""; } catch (e) {}
+  if (!token) { location.replace("agenda.html"); return; }
 
   function pad2(n) { return (n < 10 ? "0" : "") + n; }
   function todayStr() { var d = new Date(); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
@@ -69,7 +69,7 @@
     catch (e) { return ""; }
   }
 
-  Store.admin({ code: code, op: "list" }).then(function (res) {
+  Store.admin({ token: token, op: "list" }).then(function (res) {
     if (!res || !res.ok) { location.replace("agenda.html"); return; }
     var cases = res.cases || [];
     var byId = {};

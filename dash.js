@@ -3,7 +3,7 @@
 (function () {
   "use strict";
 
-  var KEY = "template_admin_code";
+  var KEY = "template_owner_token";
   /* الرمز بيتحفظ على الجهاز لحد ما صاحبه يضغط «خروج» */
   function rememberCode(v) {
     try { localStorage.setItem(KEY, v); } catch (e) {}
@@ -27,7 +27,7 @@
   };
   var STATUSES = (window.SYSTEM && SYSTEM.statuses) || ["جديد", "قيد المراجعة", "محدد له ميعاد", "مكتمل"];
 
-  var state = { code: "", requests: [], appointments: [], cases: [], hearings: [], clients: [], accounts: [], staff: [], reqAssign: {}, reminder: null, reminderTrigger: null, notify: null, events: [], totals: { fee: 0, paid: 0, balance: 0 }, q: "", filter: "all" };
+  var state = { code: "", token: "", ownerLogin: "", requests: [], appointments: [], cases: [], hearings: [], clients: [], accounts: [], staff: [], reqAssign: {}, reminder: null, reminderTrigger: null, notify: null, events: [], totals: { fee: 0, paid: 0, balance: 0 }, q: "", filter: "all" };
 
   function pillClass(status) {
     return { "جديد": "pill-new", "قيد المراجعة": "pill-review", "محدد له ميعاد": "pill-booked", "مكتمل": "pill-done" }[status] || "pill-none";
@@ -46,8 +46,16 @@
     t._h = setTimeout(function () { t.classList.remove("show"); }, 2200);
   }
 
+  function api(payload) {
+    var body = {};
+    for (var k in payload) if (Object.prototype.hasOwnProperty.call(payload, k)) body[k] = payload[k];
+    if (state.token) body.token = state.token;
+    if (state.code) body.code = state.code;
+    return Store.admin(body);
+  }
+
   function load() {
-    return Store.admin({ code: state.code, op: "list" }).then(function (res) {
+    return api({ op: "list" }).then(function (res) {
       if (!res || !res.ok) return res;
       state.requests = res.requests || [];
       state.appointments = res.appointments || [];
@@ -124,6 +132,7 @@
     renderAssign();
     renderReminder();
     renderNotify();
+    renderOwner();
     if ($("lastSync")) $("lastSync").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
   }
 
@@ -369,7 +378,7 @@
     if (!v) { toast("اكتب مبلغ الرسوم."); return; }
     var phone = feePhone;
     $("feeModal").hidden = true;
-    refreshAfter(Store.admin({ code: state.code, op: "setFee", phone: phone, feeEgp: v }));
+    refreshAfter(api({ code: state.code, op: "setFee", phone: phone, feeEgp: v }));
   }
 
   function openPay(phone) {
@@ -394,7 +403,7 @@
       date: $("payDate").value || todayStr(), method: $("payMethod").value, note: $("payNote").value.trim()
     };
     $("payModal").hidden = true;
-    refreshAfter(Store.admin(body));
+    refreshAfter(api(body));
   }
 
   function openStmt(phone) {
@@ -431,7 +440,7 @@
   function doReverse() {
     var id = revTarget;
     $("revModal").hidden = true;
-    refreshAfter(Store.admin({ code: state.code, op: "reversePayment", phone: stmtPhone, paymentId: id }));
+    refreshAfter(api({ code: state.code, op: "reversePayment", phone: stmtPhone, paymentId: id }));
     $("stmtModal").hidden = true;
   }
 
@@ -547,7 +556,7 @@
     };
     if (!body.title || !body.phone) { toast("اكتب موضوع القضية وموبايل العميل."); return; }
     closeCase();
-    refreshAfter(Store.admin(body));
+    refreshAfter(api(body));
   }
 
   function fillCaseSelect(selected) {
@@ -591,7 +600,7 @@
     };
     if (!body.caseId || !body.date) { toast("اختاري القضية والتاريخ."); return; }
     closeHearing();
-    refreshAfter(Store.admin(body));
+    refreshAfter(api(body));
   }
 
   function openClient() {
@@ -613,10 +622,10 @@
     closeClient();
     if (!pass) {
       /* موكل من غير كلمة سر: بنفتح قضية فاضية على رقمه عشان يظهر في القايمة */
-      refreshAfter(Store.admin({ code: state.code, op: "saveCase", title: "ملف جديد — " + name, phone: phone, name: name, status: "قيد النظر" }));
+      refreshAfter(api({ code: state.code, op: "saveCase", title: "ملف جديد — " + name, phone: phone, name: name, status: "قيد النظر" }));
       return;
     }
-    refreshAfter(Store.admin({ code: state.code, op: "setClientPassword", phone: phone, name: name, password: pass }));
+    refreshAfter(api({ code: state.code, op: "setClientPassword", phone: phone, name: name, password: pass }));
   }
 
   /* دفعة جديدة من أول الصفحة: بنختار الموكل الأول */
@@ -650,7 +659,7 @@
     if (v.length < 6) { toast("كلمة السر لازم 6 حروف أو أرقام على الأقل."); return; }
     var phone = pwPhone;
     closePw();
-    refreshAfter(Store.admin({ code: state.code, op: "setClientPassword", phone: phone, password: v }));
+    refreshAfter(api({ code: state.code, op: "setClientPassword", phone: phone, password: v }));
   }
 
 
@@ -678,7 +687,7 @@
     };
     if (!body.name || !body.phone) { toast("اكتب الاسم والموبايل."); return; }
     closeStaff();
-    refreshAfter(Store.admin(body));
+    refreshAfter(api(body));
   }
   function openSpw(id) {
     var st = (state.staff || []).filter(function (x) { return String(x.id) === String(id); })[0] || {};
@@ -694,7 +703,7 @@
     if (v.length < 6) { toast("كلمة السر لازم 6 حروف أو أرقام على الأقل."); return; }
     var id = spwStaff;
     closeSpw();
-    refreshAfter(Store.admin({ code: state.code, op: "staffPassword", id: id, password: v }));
+    refreshAfter(api({ code: state.code, op: "staffPassword", id: id, password: v }));
   }
 
   /* ---------- تذكير الجلسات بالإيميل ---------- */
@@ -714,7 +723,7 @@
   function reminderAction(payload, okMsg) {
     var body = { code: state.code };
     for (var k in payload) if (Object.prototype.hasOwnProperty.call(payload, k)) body[k] = payload[k];
-    return Store.admin(body).then(function (res) {
+    return api(body).then(function (res) {
       if (!res || !res.ok) {
         if ($("remindOut")) $("remindOut").textContent = (res && res.error) || "مش قادرين ننفّذ الطلب.";
         return res;
@@ -771,7 +780,7 @@
   function notifyAction(payload, okMsg) {
     var body = { code: state.code };
     for (var k in payload) if (Object.prototype.hasOwnProperty.call(payload, k)) body[k] = payload[k];
-    return Store.admin(body).then(function (res) {
+    return api(body).then(function (res) {
       if (!res || !res.ok) {
         if ($("notifyOut")) $("notifyOut").textContent = (res && res.error) || "مش قادرين نحفظ.";
         return res;
@@ -786,6 +795,31 @@
       }
       if ($("notifyOut")) $("notifyOut").textContent = msg;
       return res;
+    });
+  }
+
+  function renderOwner() {
+    if (!$("ownerState")) return;
+    $("ownerState").textContent = state.ownerLogin ? "اسم الدخول: " + state.ownerLogin : "—";
+  }
+
+  function saveOwner() {
+    var cur = $("ownPassCurrent").value;
+    var nw = $("ownPassNew").value;
+    var lg = ($("ownLoginNew").value || "").trim();
+    if (!cur) { $("ownOut").textContent = "اكتب كلمة السر الحالية."; return; }
+    if (!nw && !lg) { $("ownOut").textContent = "اكتب اسم دخول جديد أو كلمة سر جديدة."; return; }
+    var payload = { password: cur };
+    if (nw) payload.newPassword = nw;
+    if (lg) payload.newLogin = lg;
+    Store.ownerChange(state.token, payload).then(function (res) {
+      if (!res || !res.ok) { $("ownOut").textContent = (res && res.error) || "مش قادرين نحفظ."; return; }
+      state.ownerLogin = res.login || state.ownerLogin;
+      $("ownOut").textContent = "اتحفظ. الدخول بقى باسم " + (res.login || "") + (nw ? " وكلمة السر الجديدة." : ".");
+      $("ownPassCurrent").value = "";
+      $("ownPassNew").value = "";
+      $("ownLoginNew").value = "";
+      render();
     });
   }
 
@@ -875,13 +909,13 @@
   function bind() {
     if ($("reqBody")) $("reqBody").addEventListener("change", function (e) {
       if (e.target.getAttribute("data-act") === "assign") {
-        refreshAfter(Store.admin({ code: state.code, op: "assign", kind: "request", number: e.target.getAttribute("data-num"), staffId: e.target.value }));
+        refreshAfter(api({ code: state.code, op: "assign", kind: "request", number: e.target.getAttribute("data-num"), staffId: e.target.value }));
         return;
       }
       var t = e.target;
       if (t.getAttribute("data-act") !== "status") return;
       var num = t.getAttribute("data-num");
-      refreshAfter(Store.admin({ code: state.code, op: "setStatus", number: num, status: t.value }));
+      refreshAfter(api({ code: state.code, op: "setStatus", number: num, status: t.value }));
     });
     if ($("reqBody")) $("reqBody").addEventListener("click", function (e) {
       var b = e.target.closest("[data-act]");
@@ -890,7 +924,7 @@
       var num = b.getAttribute("data-num");
       if (act === "pay") {
         b.disabled = true;
-        refreshAfter(Store.admin({ code: state.code, op: "confirmPay", number: num }));
+        refreshAfter(api({ code: state.code, op: "confirmPay", number: num }));
       } else if (act === "del") {
         askDelete(num);
       } else if (act === "saveAt") {
@@ -898,7 +932,7 @@
         var val = input && input.value ? input.value.replace("T", " ") : "";
         if (!val) { toast("اختار تاريخ ووقت الأول."); return; }
         b.disabled = true;
-        refreshAfter(Store.admin({ code: state.code, op: "setAppointment", number: num, at: val, kind: "استشارة في المكتب" }));
+        refreshAfter(api({ code: state.code, op: "setAppointment", number: num, at: val, kind: "استشارة في المكتب" }));
       }
     });
     if ($("q")) $("q").addEventListener("input", function (e) { state.q = e.target.value; render(); });
@@ -915,9 +949,9 @@
         var kind = pendingKind, id = pendingId;
         if (kind === "request" && !num) return;
         closeDelete();
-        if (kind === "case") refreshAfter(Store.admin({ code: state.code, op: "deleteCase", id: id }));
-        else if (kind === "hearing") refreshAfter(Store.admin({ code: state.code, op: "deleteHearing", id: id }));
-        else refreshAfter(Store.admin({ code: state.code, op: "deleteRequest", number: num }));
+        if (kind === "case") refreshAfter(api({ code: state.code, op: "deleteCase", id: id }));
+        else if (kind === "hearing") refreshAfter(api({ code: state.code, op: "deleteHearing", id: id }));
+        else refreshAfter(api({ code: state.code, op: "deleteRequest", number: num }));
       });
     }
     if ($("delNo")) $("delNo").addEventListener("click", closeDelete);
@@ -957,7 +991,7 @@
       else if (act === "stdel") {
         var st = (state.staff || []).filter(function (x) { return String(x.id) === String(b.getAttribute("data-staff")); })[0] || {};
         if (window.confirm("تحذف حساب " + (st.name || "") + "؟ الملفات المسندة له هتفضل زي ما هي.")) {
-          refreshAfter(Store.admin({ code: state.code, op: "staffDelete", id: b.getAttribute("data-staff") }));
+          refreshAfter(api({ code: state.code, op: "staffDelete", id: b.getAttribute("data-staff") }));
         }
       }
     });
@@ -992,6 +1026,7 @@
       reminderAction({ op: "reminderNow", email: email }, "بنبعت تجربة…");
     });
     if ($("newStaffBtn")) $("newStaffBtn").addEventListener("click", function () { openStaff(""); });
+    if ($("ownSave")) $("ownSave").addEventListener("click", saveOwner);
     if ($("newClientBtn")) $("newClientBtn").addEventListener("click", function () { openClient(); });
     if ($("newCaseTopBtn")) $("newCaseTopBtn").addEventListener("click", function () { openCase(""); });
     if ($("newPaymentTopBtn")) $("newPaymentTopBtn").addEventListener("click", function () { openPayTop(); });
@@ -1025,7 +1060,9 @@
     });
 
     if ($("logoutBtn")) $("logoutBtn").addEventListener("click", function () {
+      var t = state.token;
       forgetCode();
+      try { Store.ownerLogout(t); } catch (e) {}
       location.reload();
     });
   }
@@ -1041,8 +1078,8 @@
     var el = $("modeNote");
     if (!el) return;
     el.innerHTML = Store.online()
-      ? '<strong>متصل بالسجل المشترك:</strong> كل طلب بيتسجل من صفحة العميل بيظهر هنا، وبيفضل محفوظ بعد قفل الصفحة ومن أي جهاز. البيانات تجريبية، ومتقدرش تعتمد عليها كسجل مكتب حقيقي. رمز العرض: <strong dir="ltr">OFFICE-2026</strong>.'
-      : '<strong>وضع تجريبي محلي:</strong> البيانات هنا وهمية (عميل تجريبي 1، 2، 3…) وبتتخزن في المتصفح ده بس. الحماية برمز دخول بسيط للعرض، مش حماية حقيقية، وأي حد يعرف الرابط والرمز يقدر يدخل. رمز العرض: <strong dir="ltr">OFFICE-2026</strong>.';
+      ? '<strong>متصل بالسجل المشترك:</strong> كل طلب وموكل وقضية ودفعة بيتسجلوا في سجل المكتب، وبيفضلوا محفوظين بعد قفل الصفحة ومن أي جهاز. الدخول بحساب المكتب، والمحامون والمساعدون ليهم حساباتهم على <a href="staff.html" style="text-decoration:underline">صفحة الفريق</a> ومابيشوفوش الحسابات.'
+      : '<strong>وضع محلي:</strong> السجل المشترك مش متشغّل، فالبيانات بتتخزن في المتصفح ده بس. شغّليه من <a href="setup.html" style="text-decoration:underline">صفحة التشغيل</a>.';
   }
 
   function startGate() {
@@ -1050,20 +1087,68 @@
     Store.ready().then(applyModeNote);
     $("dash").style.display = "none";
     $("gate").style.display = "grid";
+    var mode = "login";
+    function setMode(next) {
+      mode = next;
+      if ($("gateTitle")) $("gateTitle").textContent = next === "setup" ? "إنشاء حساب المكتب" : "دخول لوحة المكتب";
+      if ($("gateSub")) $("gateSub").textContent = next === "setup"
+        ? "أول مرة بس: اختاري اسم دخول وكلمة سر للمكتب."
+        : "اسم الدخول وكلمة السر اللي ظبطتيهم.";
+      if ($("setupFields")) $("setupFields").hidden = next !== "setup";
+      if ($("gateBtn")) $("gateBtn").textContent = next === "setup" ? "إنشاء حساب المكتب" : "دخول";
+      if ($("gateHint")) $("gateHint").innerHTML = next === "setup"
+        ? "كلمة السر 8 حروف أو أرقام على الأقل، وبتتحفظ مشفّرة. مش هتظهر تاني على الشاشة."
+        : "الدخول لصاحب المكتب بس. المحامون والمساعدون بيدخلوا من <a href=\"staff.html\" style=\"text-decoration:underline\">صفحة الفريق</a> بحسابهم.";
+    }
+    Store.ownerState().then(function (res) {
+      if (res && res.ok && res.hasOwner) state.ownerLogin = res.login || "";
+      if (res && res.ok && res.hasOwner === false) setMode("setup");
+      else setMode("login");
+      if (res && res.ok && res.hasOwner) { try { sessionStorage.removeItem(KEY); } catch (e) {} }
+    }, function () { setMode("login"); });
+
     var form = $("gateForm");
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      var code = $("code").value.trim();
-      if (!code) { $("gateErr").textContent = "اكتب رمز الدخول."; return; }
-      Store.admin({ code: code, op: "list" }).then(function (res) {
-        if (!res || !res.ok) { $("gateErr").textContent = (res && res.error) || "رمز الدخول غلط."; return; }
-        state.code = code;
-        rememberCode(code);
+      var login = ($("ownLogin").value || "").trim();
+      var pass = $("ownPass").value || "";
+      if (!login || !pass) { $("gateErr").textContent = "اكتب اسم الدخول وكلمة السر."; return; }
+      $("gateErr").textContent = "";
+      var work;
+      if (mode === "setup") {
+        if (pass.length < 8) { $("gateErr").textContent = "كلمة السر لازم 8 حروف أو أرقام على الأقل."; return; }
+        if ($("ownPass2") && $("ownPass2").value !== pass) { $("gateErr").textContent = "تأكيد كلمة السر مش مطابق."; return; }
+        work = Store.ownerSetup(login, pass);
+      } else {
+        work = Store.ownerLogin(login, pass);
+      }
+      work.then(function (res) {
+        if (!res || !res.ok) {
+          if (res && res.needsSetup) { setMode("setup"); return; }
+          $("gateErr").textContent = (res && res.error) || "مش قادرين ندخّلك دلوقتي.";
+          return;
+        }
+        state.token = res.token;
+        state.code = "";
+        try { localStorage.setItem(KEY, res.token); } catch (e2) {}
+        if ($("ownPass")) $("ownPass").value = "";
+        if ($("ownPass2")) $("ownPass2").value = "";
         showDash();
       });
     });
-    var saved = savedCode();
-    if (saved) { $("code").value = saved; form.dispatchEvent(new Event("submit", { cancelable: true })); }
+
+    var saved = "";
+    try { saved = localStorage.getItem(KEY) || ""; } catch (e) {}
+    if (saved) {
+      state.token = saved;
+      Store.ownerState().then(function (res) {
+        if (!res || !res.ok || !res.hasOwner) { return; }
+        api({ op: "list" }).then(function (r2) {
+          if (r2 && r2.ok) showDash();
+          else { state.token = ""; try { localStorage.removeItem(KEY); } catch (e3) {} }
+        });
+      });
+    }
   }
 
   document.addEventListener("DOMContentLoaded", startGate);

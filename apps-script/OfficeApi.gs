@@ -833,10 +833,19 @@ function list_(site) {
 
 function admin_(body) {
   var site = site_(body.site);
-  var set = settings_(site);
-  var expected = set.code || ADMIN_CODE;
-  if (String(body.code == null ? '' : body.code) !== expected) {
-    return { ok: false, error: 'رمز الدخول غلط.' };
+  var owner = ownerGet_(site);
+  var allowed = false;
+  if (owner) {
+    /* بعد ما حساب المكتب يتعمل: الجلسة بس هي اللي تفتح */
+    allowed = !!ownerSession_(site, body.token);
+  } else {
+    /* قبل ما الحساب يتعمل، رمز الإعداد القديم بيفتح عشان المكتب يظبط نفسه */
+    var set = settings_(site);
+    var expected = set.code || ADMIN_CODE;
+    allowed = String(body.code == null ? '' : body.code) === expected;
+  }
+  if (!allowed) {
+    return { ok: false, error: owner ? 'الجلسة خلصت. ادخل تاني.' : 'رمز الدخول غلط.' };
   }
   var op = String(body.op || '');
   if (op === 'list') return fullList_(site);
@@ -1553,6 +1562,75 @@ function emitHearingEvents_(site) {
   return { count: out.length };
 }
 
+
+/* ---------- حساب المالك ----------
+   بدل رمز واحد مطبوع على الصفحة: اسم دخول وكلمة سر، متشفّرة بملح،
+   وبتتغيّر من لوحة المكتب. أول مرة بس: المكتب بيعمل الحساب بنفسه. */
+function ownerGet_(site) { return docGet(site, 'owner', 'main'); }
+
+function ownerPublic_(site) {
+  var o = ownerGet_(site);
+  return { ok: true, hasOwner: !!o, login: o ? String(o.login || '') : '', setAt: o ? String(o.setAt || '') : '' };
+}
+
+function ownerSetup_(site, body) {
+  if (ownerGet_(site)) return { ok: false, error: 'حساب المكتب معمول بالفعل. ادخل باسم الدخول وكلمة السر.' };
+  var login = String(body.login || '').trim().toLowerCase();
+  var pass = String(body.password == null ? '' : body.password);
+  if (login.length < 3) return { ok: false, error: 'اسم الدخول لازم 3 حروف على الأقل.' };
+  if (!/^[a-z0-9._@-]+$/.test(login)) return { ok: false, error: 'اسم الدخول بحروف إنجليزي أو أرقام أو نقطة بس.' };
+  if (pass.length < 8) return { ok: false, error: 'كلمة السر لازم 8 حروف أو أرقام على الأقل.' };
+  var salt = newSalt_();
+  docPut(site, 'owner', { id: 'main', login: login, salt: salt, hash: hash_(pass, salt), setAt: now_(), updatedAt: now_() });
+  return ownerLogin_(site, login, pass);
+}
+
+function ownerLogin_(site, login, password) {
+  var o = ownerGet_(site);
+  var l = String(login || '').trim().toLowerCase();
+  var pass = String(password == null ? '' : password);
+  if (!o) return { ok: false, error: 'حساب المكتب لسه مش معمول.', needsSetup: true };
+  if (l !== String(o.login || '').toLowerCase() || hash_(pass, o.salt) !== o.hash) {
+    hash_(pass, 'unknown-owner-salt');   /* نفس التكلفة */
+    return { ok: false, error: 'اسم الدخول أو كلمة السر غلط.' };
+  }
+  var token = newToken_();
+  docPut(site, 'ownersession', { id: token, exp: new Date().getTime() + SESSION_HOURS * 3600 * 1000 });
+  return { ok: true, token: token, login: o.login };
+}
+
+function ownerSession_(site, token) {
+  var t = String(token == null ? '' : token);
+  if (!t) return null;
+  var sess = docGet(site, 'ownersession', t);
+  if (!sess) return null;
+  if (Number(sess.exp) < new Date().getTime()) { docDelete(site, 'ownersession', t); return null; }
+  if (!ownerGet_(site)) return null;
+  return sess;
+}
+
+function ownerChange_(site, token, body) {
+  if (!ownerSession_(site, token)) return { ok: false, error: 'الجلسة خلصت. ادخل تاني.' };
+  var o = ownerGet_(site);
+  var pass = String(body.password == null ? '' : body.password);
+  if (hash_(pass, o.salt) !== o.hash) return { ok: false, error: 'كلمة السر الحالية غلط.' };
+  var newPass = body.newPassword == null ? null : String(body.newPassword);
+  var newLogin = body.newLogin == null ? null : String(body.newLogin).trim().toLowerCase();
+  if (newLogin != null) {
+    if (newLogin.length < 3 || !/^[a-z0-9._@-]+$/.test(newLogin)) return { ok: false, error: 'اسم الدخول لازم 3 حروف إنجليزي أو أرقام.' };
+    o.login = newLogin;
+  }
+  if (newPass != null) {
+    if (newPass.length < 8) return { ok: false, error: 'كلمة السر الجديدة لازم 8 حروف أو أرقام على الأقل.' };
+    var salt = newSalt_();
+    o.salt = salt;
+    o.hash = hash_(newPass, salt);
+  }
+  o.updatedAt = now_();
+  docPut(site, 'owner', o);
+  return { ok: true, login: o.login };
+}
+
 /* ---------- نقاط الدخول ---------- */
 function doPost(e) {
   var body = {};
@@ -1568,6 +1646,14 @@ function doPost(e) {
     if (action === 'track') return out_(track_(site, body.number, body.phone));
     if (action === 'pay') return out_(pay_(site, body.number, body.phone, body.ref));
     if (action === 'admin') return out_(admin_(body));
+    if (action === 'ownerState') return out_(ownerPublic_(site));
+    if (action === 'ownerSetup') return out_(ownerSetup_(site, body));
+    if (action === 'ownerLogin') return out_(ownerLogin_(site, body.login, body.password));
+    if (action === 'ownerLogout') {
+      if (ownerSession_(site, body.token)) docDelete(site, 'ownersession', String(body.token));
+      return out_({ ok: true });
+    }
+    if (action === 'ownerChange') return out_(ownerChange_(site, body.token, body));
     if (action === 'staffLogin') return out_(staffLogin_(site, body.phone, body.password));
     if (action === 'staffData') return out_(staffData_(site, body.token));
     if (action === 'staffLogout') {
@@ -1599,8 +1685,9 @@ function doGet(e) {
     }
     if (action === 'list') {
       var site = site_(p.site);
-      var set = settings_(site);
-      if (String(p.code || '') !== (set.code || ADMIN_CODE)) return out_({ ok: false, error: 'رمز الدخول غلط.' });
+      var own = ownerGet_(site);
+      var okGet = own ? !!ownerSession_(site, p.token) : (String(p.code || '') === (settings_(site).code || ADMIN_CODE));
+      if (!okGet) return out_({ ok: false, error: 'الجلسة خلصت. ادخل تاني.' });
       return out_(fullList_(site));
     }
     return out_({ ok: false, error: 'action غير معروف' });

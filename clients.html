@@ -7,28 +7,36 @@
 <meta name="description" content="الموكلون وقضاياهم وجلساتهم.">
 <meta name="theme-color" content="#0d1b31">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="product.css?v=3f81d0a56">
+<link rel="stylesheet" href="product.css?v=8c14d9e72">
 </head>
 <body class="p-app">
 <div class="gate-wrap" id="gate">
     <div class="gate">
       <span class="p-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M7 21h10"/><path d="M5 7h14"/><path d="M5 7 2 14h6L5 7Z"/><path d="M19 7l-3 7h6l-3-7Z"/></svg></span>
-      <h1>دخول لوحة المكتب</h1>
-      <p>الطلبات، الموكلون، الأجندة، والحسابات.</p>
+      <h1 id="gateTitle">دخول لوحة المكتب</h1>
+      <p id="gateSub">اسم الدخول وكلمة السر اللي ظبطتيهم.</p>
       <form id="gateForm">
         <div class="field">
-          <label for="code">رمز الدخول</label>
-          <input class="p-in" id="code" type="password" autocomplete="off" dir="ltr" placeholder="OFFICE-2026">
+          <label for="ownLogin">اسم الدخول</label>
+          <input class="p-in" id="ownLogin" type="text" autocomplete="username" dir="ltr" placeholder="office">
         </div>
-        <button class="p-btn p-btn-primary" style="width:100%" type="submit">دخول</button>
+        <div class="field">
+          <label for="ownPass">كلمة السر</label>
+          <input class="p-in" id="ownPass" type="password" autocomplete="current-password" placeholder="كلمة السر">
+        </div>
+        <div class="field" id="setupFields" hidden>
+          <label for="ownPass2">تأكيد كلمة السر</label>
+          <input class="p-in" id="ownPass2" type="password" autocomplete="new-password" placeholder="نفس كلمة السر">
+        </div>
+        <button class="p-btn p-btn-primary" style="width:100%" type="submit" id="gateBtn">دخول</button>
         <div class="err" id="gateErr"></div>
       </form>
-      <div class="hintline">رمز العرض التجريبي: <strong dir="ltr">OFFICE-2026</strong> — حماية بسيطة للعرض، مش حماية حقيقية.</div>
+      <div class="hintline" id="gateHint">الدخول لصاحب المكتب بس. المحامون والمساعدون بيدخلوا من <a href="staff.html" style="text-decoration:underline">صفحة الفريق</a> بحسابهم.</div>
       <p style="text-align:center;margin:14px 0 0"><a class="small" href="index.html">رجوع للموقع</a> · <a class="small" href="staff.html">دخول المحامين والمساعدين</a></p>
     </div>
   </div>
 
-  <div class="dash" id="dash" style="display:none">
+<div class="dash" id="dash" style="display:none">
     <aside class="dash-side">
       <div class="dash-brand">
         <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M7 21h10"/><path d="M5 7h14"/><path d="M5 7 2 14h6L5 7Z"/><path d="M19 7l-3 7h6l-3-7Z"/></svg></i>
@@ -225,7 +233,7 @@
 
     <div class="toast" id="toast"></div>
 
-<script src="system.js?v=a3c86d14f"></script>
-<script src="dash.js?v=9e27b0c43"></script>
+<script src="system.js?v=71b4e0c92"></script>
+<script src="dash.js?v=5d0a71c38"></script>
 </body>
 </html>
