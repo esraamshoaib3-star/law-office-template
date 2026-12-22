@@ -168,12 +168,12 @@
     $("clientsBody").innerHTML = list.length ? list.map(function (c) {
       return '<tr data-phone="' + esc(c.phone) + '">' +
         '<td class="client"><b>' + esc(c.name || "بدون اسم") + '</b></td>' +
-        '<td dir="ltr">' + esc(c.phone) + '</td>' +
-        '<td>' + (c.cases || 0) + '</td>' +
-        '<td>' + (c.requests || 0) + '</td>' +
-        '<td>' + (c.hasPassword ? '<span class="pill pill-ok">مفعّلة</span>' : '<span class="pill pill-none">مقفولة</span>') +
+        '<td dir="ltr" data-label="الموبايل">' + esc(c.phone) + '</td>' +
+        '<td data-label="قضايا">' + (c.cases || 0) + '</td>' +
+        '<td data-label="طلبات">' + (c.requests || 0) + '</td>' +
+        '<td data-label="البوابة">' + (c.hasPassword ? '<span class="pill pill-ok">مفعّلة</span>' : '<span class="pill pill-none">مقفولة</span>') +
         (c.nextHearing ? '<br><span class="small muted">أقرب جلسة ' + esc(c.nextHearing) + '</span>' : '') + '</td>' +
-        '<td><button class="btn-mini" data-act="pw" data-phone="' + esc(c.phone) + '" type="button">' +
+        '<td data-label="إجراء"><button class="btn-mini" data-act="pw" data-phone="' + esc(c.phone) + '" type="button">' +
         (c.hasPassword ? "تغيير كلمة السر" : "كلمة سر") + '</button></td>' +
         '</tr>';
     }).join("") : '<tr><td colspan="6"><div class="empty">مفيش موكلين لسه. أول طلب أو قضية بيضيفوا العميل هنا.</div></td></tr>';
@@ -218,11 +218,11 @@
           : (a.balance < 0 ? '<span class="pill pill-review">دفع زيادة</span>' : '<span class="pill pill-ok">مسدد</span>'));
       return '<tr data-phone="' + esc(a.phone) + '">' +
         '<td class="client"><b>' + esc(clientName(a.phone)) + '</b><small dir="ltr">' + esc(a.phone) + '</small></td>' +
-        '<td class="num">' + fmtP(a.fee) + '</td>' +
-        '<td class="num">' + fmtP(a.paid) + '</td>' +
-        '<td class="num"><b>' + fmtP(a.balance) + '</b></td>' +
-        '<td>' + state2 + '</td>' +
-        '<td><div class="row-actions">' +
+        '<td class="num" data-label="الرسوم">' + fmtP(a.fee) + '</td>' +
+        '<td class="num" data-label="المدفوع">' + fmtP(a.paid) + '</td>' +
+        '<td class="num" data-label="المتبقي"><b>' + fmtP(a.balance) + '</b></td>' +
+        '<td data-label="الحالة">' + state2 + '</td>' +
+        '<td data-label="إجراء"><div class="row-actions">' +
         '<button class="btn-mini" data-act="pay2" data-phone="' + esc(a.phone) + '" type="button">دفعة</button>' +
         '<button class="btn-mini" data-act="fee" data-phone="' + esc(a.phone) + '" type="button">الرسوم</button>' +
         '<button class="btn-mini" data-act="stmt" data-phone="' + esc(a.phone) + '" type="button">كشف</button>' +

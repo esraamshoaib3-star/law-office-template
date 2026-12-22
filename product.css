@@ -261,3 +261,20 @@ table.tbl{width:100%;border-collapse:collapse;min-width:820px}
 .stmt-row:first-of-type{border-top:0}
 .stmt-row.rev{color:#8f1d15}
 @media(max-width:640px){.money-totals{grid-template-columns:1fr}}
+
+/* على الموبايل: جداول الموكلين والحسابات بتتحول لكروت مقروءة بدل تمرير أفقي */
+@media(max-width:720px){
+  #moneyPanel .tbl-wrap, #clientsPanel .tbl-wrap{overflow:visible}
+  #moneyPanel table.tbl, #clientsPanel table.tbl{min-width:0;display:block}
+  #moneyPanel table.tbl thead, #clientsPanel table.tbl thead{display:none}
+  #moneyPanel table.tbl tbody, #clientsPanel table.tbl tbody{display:block}
+  #moneyPanel table.tbl tr, #clientsPanel table.tbl tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:12px 14px;border-bottom:1px solid #eef1f6}
+  #moneyPanel table.tbl tr:last-child, #clientsPanel table.tbl tr:last-child{border-bottom:0}
+  #moneyPanel table.tbl td, #clientsPanel table.tbl td{display:flex;align-items:baseline;gap:6px;border:0;padding:0;font-size:.86rem}
+  #moneyPanel table.tbl td::before, #clientsPanel table.tbl td::before{content:attr(data-label);color:var(--mut);font-size:.74rem}
+  #moneyPanel table.tbl td.client, #clientsPanel table.tbl td.client{width:100%}
+  #moneyPanel table.tbl td.client::before, #clientsPanel table.tbl td.client::before{content:"";display:none}
+  #moneyPanel table.tbl td[data-label="إجراء"], #clientsPanel table.tbl td[data-label="إجراء"]{width:100%;margin-top:4px}
+  #moneyPanel table.tbl td[data-label="إجراء"]::before, #clientsPanel table.tbl td[data-label="إجراء"]::before{display:none}
+  #moneyPanel table.tbl td.num, #clientsPanel table.tbl td.num{text-align:right}
+}
