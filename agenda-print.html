@@ -46,7 +46,7 @@
   <div id="sheetBody"></div>
   <p class="note">الأجندة دي متولدة من سجل المكتب. أي تعديل بيتعمل من لوحة المكتب ← الأجندة القضائية.</p>
 </div>
-<script src="system.js?v=71b4e0c92"></script>
+<script src="system.js?v=5b2d8c704"></script>
 <script>
 (function () {
   "use strict";
@@ -109,6 +109,28 @@
         ["التاريخ", "اليوم", "الوقت", "المحكمة", "رقم القضية", "الموكل", "نوع الجلسة", "ملاحظات"].map(function (x) {
           return "<th>" + x + "</th>";
         }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table>";
+    }
+    /* المواعيد القانونية المفتوحة: قسم تاني في نفس الورقة */
+    var deadlines = (res.deadlines || []).filter(function (d) { return !d.done; }).sort(function (a, b) {
+      return String(a.date).localeCompare(String(b.date));
+    });
+    if (deadlines.length) {
+      var dRows = deadlines.map(function (d) {
+        var c = byId[String(d.caseId)] || {};
+        return "<tr>" +
+          "<td>" + esc(d.date) + "</td>" +
+          "<td>" + esc(dayName(d.date)) + "</td>" +
+          "<td>" + esc(d.time || "—") + "</td>" +
+          "<td>" + esc(d.title || "") + "</td>" +
+          "<td>" + esc(d.kind || "ميعاد قانوني") + "</td>" +
+          '<td class="client">' + esc(c.name || "—") + "<small>" + esc(c.phone || "") + "</small></td>" +
+          "<td>" + esc(c.caseNo || "—") + "</td>" +
+          "<td>" + esc(d.note || "") + "</td></tr>";
+      }).join("");
+      $("sheetBody").innerHTML += '<h2 style="font-size:13pt;margin:18px 0 6px">مواعيد قانونية</h2><table><thead><tr>' +
+        ["التاريخ", "اليوم", "الوقت", "الميعاد", "النوع", "الموكل", "رقم القضية", "ملاحظات"].map(function (x) {
+          return "<th>" + x + "</th>";
+        }).join("") + "</tr></thead><tbody>" + dRows + "</tbody></table>";
     }
     $("printBtn").addEventListener("click", function () { window.print(); });
     if (location.search.indexOf("auto=1") >= 0) setTimeout(function () { window.print(); }, 400);

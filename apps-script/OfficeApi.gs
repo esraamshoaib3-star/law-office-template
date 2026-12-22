@@ -568,6 +568,35 @@ function saveHearing_(site, body) {
   return { ok: true, hearing: doc };
 }
 
+/* ---------- المواعيد القانونية (آجال الاستئناف والطعن والتسليم) ----------
+   ميعاد بيتسجل بتاريخ، وبيتبع قضية أو يكون ميعاد للمكتب، وبيتقفل لما يخلص.
+   بيظهر في الأجندة وفي الطباعة وفي ملخص الإيميل الصباحي. */
+function saveDeadline_(site, body) {
+  var id = String(body.id || '').trim() || nextId_('D');
+  var existing = docGet(site, 'deadline', id) || {};
+  var doc = {
+    id: id,
+    caseId: String(body.caseId == null ? (existing.caseId || '') : body.caseId).trim(),
+    title: String(body.title || existing.title || '').trim(),
+    kind: String(body.kind || existing.kind || 'ميعاد قانوني').trim(),
+    date: String(body.date || existing.date || '').trim(),
+    time: String(body.time == null ? (existing.time || '') : body.time).trim(),
+    note: String(body.note == null ? (existing.note || '') : body.note).trim(),
+    assignedTo: String(body.assignedTo == null ? (existing.assignedTo || '') : body.assignedTo).trim(),
+    done: body.done == null ? !!existing.done : !!body.done,
+    doneAt: existing.doneAt || '',
+    createdAt: existing.createdAt || now_(),
+    updatedAt: now_()
+  };
+  if (!doc.title) return { ok: false, error: 'اكتب عنوان الميعاد.' };
+  if (!doc.date) return { ok: false, error: 'لازم تاريخ الميعاد.' };
+  if (doc.caseId && !docGet(site, 'case', doc.caseId)) return { ok: false, error: 'القضية مش موجودة.' };
+  if (doc.assignedTo && !staffById_(site, doc.assignedTo)) return { ok: false, error: 'الشخص ده مش موجود.' };
+  if (doc.done) { if (!doc.doneAt) doc.doneAt = now_(); } else { doc.doneAt = ''; }
+  docPut(site, 'deadline', doc);
+  return { ok: true, deadline: doc };
+}
+
 /* ---------- الموكلون في اللوحة ---------- */
 function clients_(site) {
   var map = {};
@@ -613,6 +642,7 @@ function fullList_(site) {
   var base = list_(site);
   base.cases = docList(site, 'case');
   base.hearings = docList(site, 'hearing');
+  base.deadlines = docList(site, 'deadline');
   base.clients = clients_(site);
   base.staff = staffList_(site);
   base.reqAssign = reqAssignMap_(site);
@@ -896,6 +926,9 @@ function admin_(body) {
     docList(site, 'hearing').forEach(function (h) {
       if (String(h.caseId) === String(body.id)) docDelete(site, 'hearing', h.id);
     });
+    docList(site, 'deadline').forEach(function (d) {
+      if (String(d.caseId) === String(body.id)) docDelete(site, 'deadline', d.id);
+    });
     return fullList_(site);
   }
   if (op === 'saveHearing') {
@@ -904,6 +937,25 @@ function admin_(body) {
   }
   if (op === 'deleteHearing') {
     docDelete(site, 'hearing', body.id);
+    return fullList_(site);
+  }
+
+  /* المواعيد القانونية */
+  if (op === 'saveDeadline') {
+    var resDl = saveDeadline_(site, body);
+    return resDl.ok ? fullList_(site) : resDl;
+  }
+  if (op === 'deleteDeadline') {
+    docDelete(site, 'deadline', body.id);
+    return fullList_(site);
+  }
+  if (op === 'deadlineDone') {
+    var dl = docGet(site, 'deadline', body.id);
+    if (!dl) return { ok: false, error: 'الميعاد مش موجود.' };
+    dl.done = body.done == null ? !dl.done : !!body.done;
+    dl.doneAt = dl.done ? now_() : '';
+    dl.updatedAt = now_();
+    docPut(site, 'deadline', dl);
     return fullList_(site);
   }
 
@@ -1186,7 +1238,22 @@ function staffWork_(site, s) {
   var team = s.canAssign ? staffList_(site).filter(function (x) { return x.active && x.id !== s.id; })
     .map(function (x) { return { id: x.id, name: x.name, role: x.role }; }) : [];
 
-  return { cases: mine, hearings: loose, requests: requests, team: team };
+  /* المواعيد القانونية المسندة له، أو التابعة لقضية مسندة له */
+  var deadlines = docList(site, 'deadline').filter(function (d) {
+    var ownerId = String(d.assignedTo || '');
+    if (ownerId) return ownerId === me;
+    var c = byId[String(d.caseId)];
+    return !!c && String(c.assignedTo || '') === me;
+  }).map(function (d) {
+    var copy = clone(d);
+    var c = byId[String(d.caseId)] || {};
+    copy.caseTitle = c.title || '';
+    copy.clientName = c.name || '';
+    copy.casePhone = c.phone || '';
+    return copy;
+  }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+
+  return { cases: mine, hearings: loose, requests: requests, team: team, deadlines: deadlines };
 }
 
 function staffData_(site, token) {
@@ -1196,7 +1263,8 @@ function staffData_(site, token) {
   return {
     ok: true,
     me: { id: s.id, name: s.name, role: s.role, canAssign: !!s.canAssign },
-    cases: work.cases, hearings: work.hearings, requests: work.requests, team: work.team
+    cases: work.cases, hearings: work.hearings, requests: work.requests, team: work.team,
+    deadlines: work.deadlines || []
   };
 }
 
@@ -1245,6 +1313,20 @@ function staffAdd_(site, token, body) {
       dbUpdate(site, num, { status: newStatus });
       staffLog_(site, s, 'status', 'غيّر حالة الطلب ' + num + ' إلى «' + newStatus + '»', num);
       return { ok: true };
+    }
+    if (op === 'deadlineDone') {
+      var dl = docGet(site, 'deadline', body.id);
+      if (!dl) return { ok: false, error: 'الميعاد مش موجود.' };
+      var dlCase = dl.caseId ? docGet(site, 'case', dl.caseId) : null;
+      var dlOwner = String(dl.assignedTo || (dlCase ? dlCase.assignedTo : '') || '');
+      if (dlOwner !== me) return { ok: false, error: 'الميعاد ده مش مسند لك.' };
+      var wantDone = body.done == null ? !dl.done : !!body.done;
+      dl.done = wantDone;
+      dl.doneAt = wantDone ? now_() : '';
+      dl.updatedAt = now_();
+      docPut(site, 'deadline', dl);
+      staffLog_(site, s, 'deadline', (wantDone ? 'قفل الميعاد «' : 'رجّع الميعاد «') + String(dl.title || '') + '»', String(dl.id));
+      return { ok: true, deadline: dl };
     }
     if (op === 'assign') {
       if (!s.canAssign) return { ok: false, error: 'الإسناد للمكتب بس.' };
@@ -1386,21 +1468,67 @@ function digestRows_(site) {
   });
 }
 
-function digestText_(rows, today) {
-  if (!rows.length) return 'مفيش جلسات مسجلة للنهاردة ولا بكرة (' + today + ').';
+/* المواعيد القانونية اللي بتحل النهاردة أو بكرة */
+function digestDeadlines_(site) {
+  var today = today_();
+  var tomorrow = addDays_(today, 1);
+  var cases = docList(site, 'case');
+  var byId = {};
+  cases.forEach(function (c) { byId[String(c.id)] = c; });
+  return docList(site, 'deadline').filter(function (d) {
+    if (d.done) return false;
+    return String(d.date) === today || String(d.date) === tomorrow;
+  }).sort(function (a, b) { return String(a.date + ' ' + (a.time || '')).localeCompare(String(b.date + ' ' + (b.time || ''))); })
+    .map(function (d) {
+      var c = byId[String(d.caseId)] || {};
+      var ownerId = String(d.assignedTo || c.assignedTo || '');
+      var st = ownerId ? staffById_(site, ownerId) : null;
+      return {
+        day: String(d.date) === today ? 'النهاردة' : 'بكرة',
+        date: String(d.date), time: d.time || '', title: d.title || '',
+        kind: d.kind || 'ميعاد قانوني', client: c.name || '',
+        caseNo: c.caseNo || '', staff: st ? st.name : '', note: d.note || ''
+      };
+    });
+}
+
+function digestText_(rows, today, dls) {
+  dls = dls || [];
+  if (!rows.length && !dls.length) return 'مفيش جلسات ولا مواعيد قانونية للنهاردة ولا بكرة (' + today + ').';
   return 'جلسات النهاردة وبكرة (' + today + '):\n\n' + rows.map(function (r) {
     return '- ' + r.day + ' ' + r.date + (r.time ? ' الساعة ' + r.time : '') +
       ' — ' + (r.client || 'بدون اسم') + (r.title ? ' — ' + r.title : '') +
       (r.court ? ' — ' + r.court : '') + (r.caseNo ? ' — قضية ' + r.caseNo : '') +
       (r.staff ? ' — المسؤول: ' + r.staff : '');
-  }).join('\n') + '\n\nده تذكير تلقائي من سجل المكتب، ومفيش رسالة اتبعتت لأي عميل.';
+  }).join('\n') +
+    (dls.length ? '\n\nمواعيد قانونية النهاردة وبكرة:\n' + dls.map(function (d) {
+      return '- ' + d.day + ' ' + d.date + (d.time ? ' الساعة ' + d.time : '') +
+        ' — ' + d.title + (d.kind ? ' (' + d.kind + ')' : '') +
+        (d.client ? ' — ' + d.client : '') + (d.caseNo ? ' — قضية ' + d.caseNo : '') +
+        (d.staff ? ' — المسؤول: ' + d.staff : '');
+    }).join('\n') : '') +
+    '\n\nده تذكير تلقائي من سجل المكتب، ومفيش رسالة اتبعتت لأي عميل.';
 }
 
-function digestHtml_(rows, today) {
+function digestHtml_(rows, today, dls) {
+  dls = dls || [];
   var head = '<div style="font-family:Tahoma,Arial,sans-serif;direction:rtl;text-align:right;color:#16202e">' +
     '<h2 style="margin:0 0 4px">جلسات النهاردة وبكرة</h2>' +
     '<p style="color:#666;margin:0 0 14px">' + today + '</p>';
-  if (!rows.length) return head + '<p>مفيش جلسات مسجلة للنهاردة ولا بكرة.</p></div>';
+  var dlHtml = '';
+  if (dls.length) {
+    dlHtml = '<h3 style="margin:18px 0 6px">مواعيد قانونية</h3>' +
+      '<table style="border-collapse:collapse;font-size:13px"><tr>' +
+      ['اليوم', 'التاريخ', 'الوقت', 'الميعاد', 'النوع', 'الموكل', 'رقم القضية', 'المسؤول', 'ملاحظات'].map(function (h) {
+        return '<th style="border:1px solid #bbb;padding:6px;background:#f0f0f0">' + h + '</th>';
+      }).join('') + '</tr>' +
+      dls.map(function (d) {
+        return '<tr>' + [d.day, d.date, d.time, d.title, d.kind, d.client, d.caseNo, d.staff, d.note].map(function (v) {
+          return '<td style="border:1px solid #bbb;padding:6px">' + String(v == null ? '' : v) + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</table>';
+  }
+  if (!rows.length) return head + '<p>مفيش جلسات مسجلة للنهاردة ولا بكرة.</p>' + dlHtml + '</div>';
   var cols = ['اليوم', 'التاريخ', 'الوقت', 'المحكمة', 'رقم القضية', 'الموكل', 'موضوع القضية', 'نوع الجلسة', 'المسؤول', 'ملاحظات'];
   var th = cols.map(function (h) { return '<th style="border:1px solid #bbb;padding:6px;background:#f0f0f0">' + h + '</th>'; }).join('');
   var tr = rows.map(function (r) {
@@ -1408,7 +1536,7 @@ function digestHtml_(rows, today) {
       return '<td style="border:1px solid #bbb;padding:6px">' + String(v == null ? '' : v) + '</td>';
     }).join('') + '</tr>';
   }).join('');
-  return head + '<table style="border-collapse:collapse;font-size:13px">' + '<tr>' + th + '</tr>' + tr + '</table>' +
+  return head + '<table style="border-collapse:collapse;font-size:13px">' + '<tr>' + th + '</tr>' + tr + '</table>' + dlHtml +
     '<p style="color:#777;font-size:12px;margin-top:12px">تذكير تلقائي من سجل المكتب. مفيش رسالة اتبعتت لأي عميل.</p></div>';
 }
 
@@ -1418,14 +1546,15 @@ function sendDigest_(site, opts) {
   var to = String(opts.to || cfg.email || '').trim();
   if (!to) return { ok: false, error: 'مفيش إيميل متسجل للمكتب.' };
   var rows = digestRows_(site);
-  if (!rows.length && !opts.force) return { ok: true, sent: false, count: 0, reason: 'مفيش جلسات النهاردة ولا بكرة.' };
+  var dls = digestDeadlines_(site);
+  if (!rows.length && !dls.length && !opts.force) return { ok: true, sent: false, count: 0, reason: 'مفيش جلسات ولا مواعيد قانونية النهاردة ولا بكرة.' };
   var today = today_();
   try {
     MailApp.sendEmail({
       to: to,
       subject: 'أجندة المكتب: جلسات النهاردة وبكرة (' + today + ')',
-      body: digestText_(rows, today),
-      htmlBody: digestHtml_(rows, today),
+      body: digestText_(rows, today, dls),
+      htmlBody: digestHtml_(rows, today, dls),
       name: 'مكتب المحاماة'
     });
   } catch (err) {
@@ -1437,7 +1566,7 @@ function sendDigest_(site, opts) {
   var doc = docGet(site, 'reminder', 'main') || { id: 'main' };
   doc.lastSent = now_();
   docPut(site, 'reminder', doc);
-  return { ok: true, sent: true, count: rows.length, to: to };
+  return { ok: true, sent: true, count: rows.length + dls.length, hearings: rows.length, deadlines: dls.length, to: to };
 }
 
 function sendDailyDigests_() {
@@ -1445,6 +1574,7 @@ function sendDailyDigests_() {
   try {
     reminderSites_().forEach(function (site) { emitHearingEvents_(site); });
   } catch (e) {}
+  try { reminderSites_().forEach(function (site) { emitDeadlineEvents_(site); }); } catch (e2) {}
   var results = [];
   reminderSites_().forEach(function (site) {
     var cfg = reminderCfg_(site);
@@ -1587,6 +1717,31 @@ function emitHearingEvents_(site) {
   return { count: out.length };
 }
 
+
+/* أحداث المواعيد القانونية: نفس فكرة أحداث الجلسات، مرة واحدة لكل ميعاد في اليوم */
+function emitDeadlineEvents_(site) {
+  var cfg = reminderCfg_(site);
+  var notifyCh = notifyCfg_(site).channel;
+  if (cfg.enabled && cfg.email && notifyCh === 'email') return { skipped: 'digest covers deadlines' };
+  var today = today_();
+  var tomorrow = addDays_(today, 1);
+  var cases = docList(site, 'case');
+  var byId = {};
+  cases.forEach(function (c) { byId[String(c.id)] = c; });
+  var out = [];
+  docList(site, 'deadline').forEach(function (d) {
+    if (d.done) return;
+    if (String(d.date) !== today && String(d.date) !== tomorrow) return;
+    var c = byId[String(d.caseId)] || {};
+    var isToday = String(d.date) === today;
+    out.push(emitEvent_(site, isToday ? 'deadline.today' : 'deadline.tomorrow', String(d.id) + '@' + String(d.date),
+      (isToday ? 'ميعاد قانوني النهاردة: ' : 'ميعاد قانوني بكرة: ') + String(d.title || ''),
+      ['النوع: ' + (d.kind || 'ميعاد قانوني'), 'العميل: ' + (c.name || '—'),
+       'القضية: ' + (c.title || '—'), 'رقم القضية: ' + (c.caseNo || '—'),
+       'الوقت: ' + (d.time || '—')]));
+  });
+  return { count: out.length };
+}
 
 /* ---------- حساب المالك ----------
    بدل رمز واحد مطبوع على الصفحة: اسم دخول وكلمة سر، متشفّرة بملح،

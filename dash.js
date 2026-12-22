@@ -27,7 +27,7 @@
   };
   var STATUSES = (window.SYSTEM && SYSTEM.statuses) || ["جديد", "قيد المراجعة", "محدد له ميعاد", "مكتمل"];
 
-  var state = { code: "", token: "", ownerLogin: "", staffActivity: [], requests: [], appointments: [], cases: [], hearings: [], clients: [], accounts: [], staff: [], reqAssign: {}, reminder: null, reminderTrigger: null, notify: null, events: [], totals: { fee: 0, paid: 0, balance: 0 }, q: "", filter: "all" };
+  var state = { code: "", token: "", ownerLogin: "", staffActivity: [], requests: [], appointments: [], cases: [], hearings: [], deadlines: [], clients: [], accounts: [], staff: [], reqAssign: {}, reminder: null, reminderTrigger: null, notify: null, events: [], totals: { fee: 0, paid: 0, balance: 0 }, q: "", filter: "all" };
 
   function pillClass(status) {
     return { "جديد": "pill-new", "قيد المراجعة": "pill-review", "محدد له ميعاد": "pill-booked", "مكتمل": "pill-done" }[status] || "pill-none";
@@ -61,6 +61,7 @@
       state.appointments = res.appointments || [];
       state.cases = res.cases || [];
       state.hearings = res.hearings || [];
+      state.deadlines = res.deadlines || [];
       state.clients = res.clients || [];
       state.accounts = res.accounts || [];
       state.staff = res.staff || [];
@@ -114,7 +115,8 @@
         kpi("جديد", counts["جديد"] || 0, "محتاج مراجعة") +
         kpi("محدد له ميعاد", counts["محدد له ميعاد"] || 0, "عليه موعد") +
         kpi("بانتظار تأكيد التحويل", waiting, "دفع محتاج تأكيد") +
-        kpi("جلسات قادمة", upcomingHearings(), nextHearingLabel());
+        kpi("جلسات قادمة", upcomingHearings(), nextHearingLabel()) +
+        kpi("مواعيد قانونية", (state.deadlines || []).filter(function (d) { return !d.done; }).length, nextDeadlineLabel());
     }
 
     if ($("reqBody")) {
@@ -129,6 +131,8 @@
     renderMoney();
     renderCases();
     renderCourt();
+    renderDeadlines();
+    renderDeadlineMini();
     renderTeam();
     renderAssign();
     renderReminder();
@@ -201,6 +205,37 @@
     if (!list.length) return "مفيش جلسات مسجلة";
     return dayLabel(list[0].date) + " · " + list[0].date;
   }
+  function openDeadlines() {
+    return (state.deadlines || []).filter(function (d) { return !d.done; }).sort(byDate);
+  }
+  function nextDeadlineLabel() {
+    var nx = openDeadlines()[0];
+    return nx ? nx.title + " · " + dayLabel(nx.date) : "مفيش مواعيد مفتوحة";
+  }
+
+  /* قايمة مختصرة في صفحة الأجندة، عشان المواعيد القانونية تبان جنب الجلسات */
+  function renderDeadlineMini() {
+    var body = $("deadlineMini");
+    if (!body) return;
+    var list = openDeadlines();
+    if ($("deadlineMiniCount")) $("deadlineMiniCount").textContent = list.length ? list.length + " ميعاد مفتوح" : "";
+    if (!list.length) {
+      body.innerHTML = '<tr><td colspan="6"><div class="empty">مفيش مواعيد قانونية مفتوحة.</div></td></tr>';
+      return;
+    }
+    body.innerHTML = list.slice(0, 6).map(function (d) {
+      var c = d.caseId ? (caseById(d.caseId) || {}) : {};
+      var n = dayDiff(d.date);
+      return '<tr' + (n !== null && n < 0 ? ' class="late-row"' : '') + '>' +
+        '<td class="client"><b>' + esc(d.title || "") + '</b></td>' +
+        '<td>' + esc(d.kind || "ميعاد قانوني") + '</td>' +
+        '<td dir="ltr">' + esc(d.date) + (d.time ? ' · ' + esc(d.time) : '') + '</td>' +
+        '<td>' + (n !== null && n < 0 ? '<span class="pill pill-wait">فات</span>' : esc(dayLabel(d.date))) + '</td>' +
+        '<td>' + esc(c.name || "—") + '</td>' +
+        '<td>' + esc(staffName(d.assignedTo || c.assignedTo || "") || "—") + '</td></tr>';
+    }).join("");
+  }
+
   function waNumber(phone) {
     var d = String(phone || "").replace(/[^\d]/g, "");
     if (d.indexOf("0020") === 0) d = d.slice(4);
@@ -245,6 +280,7 @@
       requests: (state.requests || []).length,
       clients: (state.clients || []).length,
       hearings: (state.hearings || []).length,
+      deadlines: (state.deadlines || []).filter(function (d) { return !d.done; }).length,
       accounts: (state.accounts || []).length,
       staff: (state.staff || []).length
     };
@@ -536,6 +572,146 @@
     }
   }
 
+  /* ---------- المواعيد القانونية ---------- */
+  function deadlinesSorted() {
+    return (state.deadlines || []).slice().sort(function (a, b) {
+      if (!!a.done !== !!b.done) return a.done ? 1 : -1;
+      return byDate(a, b);
+    });
+  }
+
+  function deadlineRow(d) {
+    var c = d.caseId ? (caseById(d.caseId) || {}) : {};
+    var n = dayDiff(d.date);
+    var late = !d.done && n !== null && n < 0;
+    var soon = !d.done && n !== null && n >= 0 && n <= 7;
+    var cls = d.done ? "past-row" : (late ? "late-row" : (soon ? "next-row" : ""));
+    return '<tr class="' + cls + '" data-dl="' + esc(d.id) + '">' +
+      '<td data-label="الميعاد" class="client"><b>' + esc(d.title || "") + '</b>' +
+        (d.done ? ' <span class="pill pill-done">تم</span>' : (late ? ' <span class="pill pill-wait">فات ميعاده</span>' : "")) +
+        '<small>' + esc(d.kind || "ميعاد قانوني") + '</small></td>' +
+      '<td data-label="التاريخ" dir="ltr"><b>' + esc(d.date) + '</b>' + (d.doneAt ? '<small>اتقفل ' + esc(String(d.doneAt).slice(0, 10)) + '</small>' : '') + '</td>' +
+      '<td data-label="اليوم">' + esc(dayName(d.date)) + '<small>' + esc(dayLabel(d.date)) + '</small></td>' +
+      '<td data-label="الوقت" dir="ltr">' + esc(d.time || "—") + '</td>' +
+      '<td data-label="الموكل">' + (c.name ? esc(c.name) + '<small dir="ltr">' + esc(c.phone || "") + '</small>' : '<span class="small muted">ميعاد للمكتب</span>') + '</td>' +
+      '<td data-label="القضية">' + (c.title ? esc(c.title) + (c.caseNo ? '<small dir="ltr">' + esc(c.caseNo) + '</small>' : '') : "—") + '</td>' +
+      '<td data-label="المسؤول">' + esc(staffName(d.assignedTo || c.assignedTo || "") || "—") + '</td>' +
+      '<td data-label="ملاحظات">' + esc(d.note || "") + '</td>' +
+      '<td data-label="إجراء" class="no-print"><div class="row-actions">' +
+        '<button class="btn-mini' + (d.done ? "" : " primary") + '" data-act="ddone" data-dl="' + esc(d.id) + '" type="button">' + (d.done ? "رجّع" : "تم") + '</button>' +
+        '<button class="btn-mini" data-act="dedit" data-dl="' + esc(d.id) + '" type="button">تعديل</button>' +
+        '<button class="btn-mini danger" data-act="ddel" data-dl="' + esc(d.id) + '" type="button">حذف</button>' +
+      '</div></td></tr>';
+  }
+
+  function renderDeadlines() {
+    var body = $("deadlineBody");
+    if (!body) return;
+    var list = deadlinesSorted();
+    var open = list.filter(function (d) { return !d.done; });
+    var late = open.filter(function (d) { var n = dayDiff(d.date); return n !== null && n < 0; });
+    if ($("deadlineCount")) {
+      $("deadlineCount").textContent = list.length
+        ? open.length + " ميعاد مفتوح" + (late.length ? " · " + late.length + " فات ميعاده" : "")
+        : "";
+    }
+    if ($("deadlineNext")) {
+      var next = open.filter(function (d) { var n = dayDiff(d.date); return n !== null && n >= 0; })[0];
+      $("deadlineNext").textContent = next ? "أقرب ميعاد: " + next.title + " — " + next.date + " (" + dayLabel(next.date) + ")" : "مفيش مواعيد مفتوحة.";
+    }
+    if (!list.length) {
+      body.innerHTML = '<tr><td colspan="9"><div class="empty">مفيش مواعيد قانونية مسجلة. اضغط «ميعاد جديد».</div></td></tr>';
+      return;
+    }
+    body.innerHTML = list.map(deadlineRow).join("");
+  }
+
+  /* النافذة بتتبني مرة واحدة وقت الحاجة، فمفيش صفحة بتنسى تحطها */
+  function ensureDeadlineModal() {
+    if ($("deadlineModal")) return;
+    var kinds = ["استئناف", "طعن", "ميعاد قانوني", "تسليم مستندات", "ميعاد إداري", "أخرى"];
+    var div = document.createElement("div");
+    div.className = "modal";
+    div.id = "deadlineModal";
+    div.hidden = true;
+    div.innerHTML = '<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="deadlineModalTitle">' +
+      '<h3 id="deadlineModalTitle">ميعاد جديد</h3>' +
+      '<div class="field"><label for="dlTitle">عنوان الميعاد</label><input class="p-in" id="dlTitle" type="text" placeholder="مثال: آخر يوم للاستئناف"></div>' +
+      '<div class="field"><label for="dlKind">النوع</label><select class="p-in" id="dlKind">' +
+        kinds.map(function (k) { return '<option>' + k + '</option>'; }).join("") + '</select></div>' +
+      '<div class="field"><label for="dlDate">التاريخ</label><input class="p-in" id="dlDate" type="date" dir="ltr"></div>' +
+      '<div class="field"><label for="dlTime">الوقت</label><input class="p-in" id="dlTime" type="time" dir="ltr"></div>' +
+      '<div class="field"><label for="dlCase">القضية</label><select class="p-in" id="dlCase"></select></div>' +
+      '<div class="field"><label for="dlAssign">المسؤول</label><select class="p-in" id="dlAssign"></select></div>' +
+      '<div class="field"><label for="dlNote">ملاحظات</label><input class="p-in" id="dlNote" type="text" placeholder="اختياري"></div>' +
+      '<p class="small muted" style="margin:6px 0 0">الميعاد بيظهر في الأجندة وفي ملخص الإيميل الصباحي، وبيتقفل بزر «تم» لما يخلص.</p>' +
+      '<div class="modal-actions"><button class="btn-mini primary" id="dlSave" type="button">حفظ الميعاد</button>' +
+      '<button class="btn-mini" id="dlCancel" type="button">إلغاء</button></div></div>';
+    document.body.appendChild(div);
+    div.addEventListener("click", function (e) { if (e.target === div) closeDeadline(); });
+    $("dlSave").addEventListener("click", saveDeadline);
+    $("dlCancel").addEventListener("click", closeDeadline);
+  }
+
+  var editingDeadline = "";
+
+  function openDeadline(id, caseId) {
+    ensureDeadlineModal();
+    var d = id ? ((state.deadlines || []).filter(function (x) { return String(x.id) === String(id); })[0] || {}) : {};
+    editingDeadline = id || "";
+    $("deadlineModalTitle").textContent = id ? "تعديل الميعاد" : "ميعاد جديد";
+    $("dlTitle").value = d.title || "";
+    $("dlKind").value = d.kind || "ميعاد قانوني";
+    $("dlDate").value = d.date || todayStr();
+    $("dlTime").value = d.time || "";
+    $("dlNote").value = d.note || "";
+    $("dlCase").innerHTML = '<option value="">ميعاد للمكتب (من غير قضية)</option>' +
+      (state.cases || []).map(function (c) {
+        return '<option value="' + esc(c.id) + '">' + esc((c.name ? c.name + " — " : "") + (c.title || "")) + '</option>';
+      }).join("");
+    $("dlCase").value = d.caseId || caseId || "";
+    $("dlAssign").innerHTML = staffOptions(d.assignedTo || "");
+    $("deadlineModal").hidden = false;
+  }
+
+  function closeDeadline() { if ($("deadlineModal")) $("deadlineModal").hidden = true; editingDeadline = ""; }
+
+  function saveDeadline() {
+    var title = ($("dlTitle").value || "").trim();
+    var date = ($("dlDate").value || "").trim();
+    if (!title) { toast("اكتب عنوان الميعاد."); return; }
+    if (!date) { toast("اختار تاريخ الميعاد."); return; }
+    var payload = {
+      code: state.code, op: "saveDeadline", id: editingDeadline,
+      title: title, kind: $("dlKind").value, date: date,
+      time: ($("dlTime").value || "").trim(),
+      caseId: $("dlCase").value, assignedTo: $("dlAssign").value,
+      note: ($("dlNote").value || "").trim()
+    };
+    $("dlSave").disabled = true;
+    refreshAfter(api(payload)).then(function () { $("dlSave").disabled = false; closeDeadline(); });
+  }
+
+  function toggleDeadline(id) {
+    var d = (state.deadlines || []).filter(function (x) { return String(x.id) === String(id); })[0] || {};
+    refreshAfter(api({ code: state.code, op: "deadlineDone", id: id, done: !d.done }));
+  }
+
+  function askDeleteDeadline(id) {
+    var d = (state.deadlines || []).filter(function (x) { return String(x.id) === String(id); })[0] || {};
+    if (!d.id) return;
+    pendingKind = "deadline"; pendingId = id;
+    if (!$("delModal")) {
+      if (window.confirm("تحذف الميعاد «" + (d.title || "") + "»؟")) {
+        refreshAfter(api({ code: state.code, op: "deleteDeadline", id: id }));
+      }
+      return;
+    }
+    $("delNum").textContent = d.title || id;
+    $("delName").textContent = d.date || "";
+    $("delModal").hidden = false;
+  }
+
   /* ---------- نوافذ القضايا والجلسات وكلمة السر ---------- */
   var editingCase = "", editingHearing = "", pwPhone = "";
 
@@ -757,6 +933,7 @@
       state.requests = res.requests || state.requests;
       state.cases = res.cases || state.cases;
       state.hearings = res.hearings || state.hearings;
+      state.deadlines = res.deadlines || state.deadlines;
       state.clients = res.clients || state.clients;
       state.staff = res.staff || state.staff;
       state.staffActivity = res.staffActivity || state.staffActivity;
@@ -974,6 +1151,7 @@
         closeDelete();
         if (kind === "case") refreshAfter(api({ code: state.code, op: "deleteCase", id: id }));
         else if (kind === "hearing") refreshAfter(api({ code: state.code, op: "deleteHearing", id: id }));
+        else if (kind === "deadline") refreshAfter(api({ code: state.code, op: "deleteDeadline", id: id }));
         else refreshAfter(api({ code: state.code, op: "deleteRequest", number: num }));
       });
     }
@@ -1009,6 +1187,9 @@
       else if (act === "hnew") openHearing("", b.getAttribute("data-case"));
       else if (act === "hedit") openHearing(b.getAttribute("data-h"));
       else if (act === "hdel") askDeleteHearing(b.getAttribute("data-h"));
+      else if (act === "ddone") toggleDeadline(b.getAttribute("data-dl"));
+      else if (act === "dedit") openDeadline(b.getAttribute("data-dl"));
+      else if (act === "ddel") askDeleteDeadline(b.getAttribute("data-dl"));
       else if (act === "stedit") openStaff(b.getAttribute("data-staff"));
       else if (act === "stpw") openSpw(b.getAttribute("data-staff"));
       else if (act === "stdel") {
@@ -1020,6 +1201,9 @@
     });
     if ($("newCaseBtn")) $("newCaseBtn").addEventListener("click", function () { openCase(""); });
     if ($("newHearingBtn")) $("newHearingBtn").addEventListener("click", function () { openHearing(""); });
+    ["newDeadlineBtn", "newDeadlineTopBtn"].forEach(function (id) {
+      if ($(id)) $(id).addEventListener("click", function () { openDeadline(""); });
+    });
     if ($("remindHour")) $("remindHour").addEventListener("input", function () { $("remindHour").dataset.touched = "1"; });
     if ($("notifyChannel")) $("notifyChannel").addEventListener("change", function () { $("notifyChannel").dataset.touched = "1"; });
     if ($("notifySaveBtn")) $("notifySaveBtn").addEventListener("click", function () {
@@ -1077,7 +1261,7 @@
     if ($("hCancel")) $("hCancel").addEventListener("click", closeHearing);
     if ($("pwSave")) $("pwSave").addEventListener("click", savePw);
     if ($("pwCancel")) $("pwCancel").addEventListener("click", closePw);
-    ["caseModal", "hearingModal", "pwModal", "payModal", "feeModal", "stmtModal", "revModal", "staffModal", "spwModal", "clientModal"].forEach(function (id) {
+    ["caseModal", "hearingModal", "pwModal", "payModal", "feeModal", "stmtModal", "revModal", "staffModal", "spwModal", "clientModal", "deadlineModal"].forEach(function (id) {
       var m = $(id);
       if (m) m.addEventListener("click", function (e) { if (e.target === m) m.hidden = true; });
     });

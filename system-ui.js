@@ -79,25 +79,48 @@
           }
           var n = res.number;
           consult.reset();
+
+          /* رسالة واتساب المكتب: الاسم والموبايل والموضوع كل واحد في سطر.
+             لو رقم واتساب المكتب مش متسجل، مابنفتحش أي رقم غلط — الطلب اتسجل والمكتب بيتواصل. */
+          var waNumber = String((window.SYSTEM && SYSTEM.whatsapp) || "").replace(/[^\d]/g, "");
+          var waText = [
+            "طلب استشارة — مكتب المحاماة والاستشارات القانونية",
+            "رقم الطلب: " + n,
+            "الاسم: " + name,
+            "الهاتف: " + phone,
+            "نوع الملف: " + type,
+            "ملخص الموضوع: " + (details || "—")
+          ].join("\n");
+          var waUrl = waNumber ? ("https://wa.me/" + waNumber + "?text=" + encodeURIComponent(waText)) : "";
+          var opened = null;
+          if (waUrl) {
+            try { opened = window.open(waUrl, "_blank"); } catch (err) { opened = null; }
+            if (opened) { try { opened.opener = null; } catch (err2) {} }
+          }
+
           if (result) {
             result.classList.add("show");
-            var wa = "https://wa.me/201000000000?text=" + encodeURIComponent(
-              "طلب استشارة — مكتب المحاماة والاستشارات القانونية\nرقم الطلب: " + n + "\nالاسم: " + name
-            );
             result.innerHTML =
               '<h3>تم تسجيل طلبك</h3>' +
               '<p class="req-number" dir="ltr">' + esc(n) + "</p>" +
               '<p>احتفظ بالرقم ده، هتحتاجه في تتبع الطلب. لو حبيت تدفع حجز الاستشارة، ادفع من صفحة الدفع بنفس الرقم.</p>' +
+              (waUrl
+                ? '<p class="small muted">رسالة واتساب المكتب جاهزة بالاسم والموبايل والموضوع — ابعت الرسالة من عندك عشان توصل للمكتب.</p>'
+                : '<p class="small muted">المكتب هيتواصل معاك على الرقم اللي كتبته.</p>') +
               '<div class="fallback-actions">' +
               '<a class="btn btn-gold" href="track.html?n=' + encodeURIComponent(n) + '">تتبع الطلب</a>' +
               '<a class="btn btn-navy" href="pay.html?n=' + encodeURIComponent(n) + '&p=' + encodeURIComponent(phone) + '">دفع الحجز</a>' +
-              '<a class="btn btn-outline" href="' + wa + '" target="_blank" rel="noopener">ابعته على واتساب</a>' +
+              (waUrl ? '<a class="btn btn-outline" href="' + waUrl + '" target="_blank" rel="noopener">افتح واتساب المكتب</a>' : "") +
               "</div>";
             result.scrollIntoView({ block: "center" });
           }
           if (status) {
             status.className = "form-status show ok";
-            status.textContent = "اتسجل الطلب برقم " + n + "." + (res.warning ? " " + res.warning : "");
+            status.textContent = "اتسجل الطلب برقم " + n + "." +
+              (waUrl
+                ? (opened ? " فتحنا واتساب المكتب برسالتك جاهزة — ابعت الرسالة من عندك." : " اضغط «افتح واتساب المكتب» تحت عشان تبعته.")
+                : " المكتب هيتواصل معاك على الرقم اللي كتبته.") +
+              (res.warning ? " " + res.warning : "");
           }
         })
         .catch(function () {

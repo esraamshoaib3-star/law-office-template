@@ -70,6 +70,7 @@ var Store = (function () {
             if (cfg.sheet_url) SYSTEM.sheetUrl = String(cfg.sheet_url);
             if (cfg.sheet_id) SYSTEM.sheetId = String(cfg.sheet_id);
             if (typeof cfg.office_email === "string") SYSTEM.officeEmail = cfg.office_email.trim();
+            if (typeof cfg.whatsapp === "string") SYSTEM.whatsapp = cfg.whatsapp.trim();
           }
           clearTimeout(timer);
           finish();
@@ -112,6 +113,7 @@ var Store = (function () {
       if (!Array.isArray(db.cases)) db.cases = [];
       if (!Array.isArray(db.hearings)) db.hearings = [];
       if (!Array.isArray(db.clients)) db.clients = [];
+      if (!Array.isArray(db.deadlines)) db.deadlines = [];
       return db;
     } catch (e) {
       var fresh = seed();
@@ -202,6 +204,7 @@ var Store = (function () {
       } else if (payload.op === "deleteCase") {
         db.cases = db.cases.filter(function (c) { return c.id !== payload.id; });
         db.hearings = db.hearings.filter(function (h) { return h.caseId !== payload.id; });
+        db.deadlines = (db.deadlines || []).filter(function (d) { return d.caseId !== payload.id; });
       } else if (payload.op === "saveHearing") {
         if (!payload.caseId || !payload.date) return { ok: false, error: "لازم القضية وتاريخ الجلسة." };
         if (!db.cases.some(function (c) { return c.id === payload.caseId; })) return { ok: false, error: "القضية مش موجودة." };
@@ -216,6 +219,29 @@ var Store = (function () {
         else db.hearings.push(hearingDoc);
       } else if (payload.op === "deleteHearing") {
         db.hearings = db.hearings.filter(function (h) { return h.id !== payload.id; });
+      } else if (payload.op === "saveDeadline") {
+        if (!payload.title) return { ok: false, error: "اكتب عنوان الميعاد." };
+        if (!payload.date) return { ok: false, error: "لازم تاريخ الميعاد." };
+        var did = payload.id || ("D-" + Date.now());
+        var existingD = db.deadlines.filter(function (d) { return d.id === did; })[0];
+        var dDoc = {
+          id: did, caseId: payload.caseId || "", title: payload.title, kind: payload.kind || "ميعاد قانوني",
+          date: payload.date, time: payload.time || "", note: payload.note || "",
+          assignedTo: payload.assignedTo || "", done: existingD ? !!existingD.done : false,
+          doneAt: existingD ? existingD.doneAt || "" : "",
+          createdAt: existingD ? existingD.createdAt : stamp(), updatedAt: stamp()
+        };
+        if (existingD) db.deadlines[db.deadlines.indexOf(existingD)] = dDoc;
+        else db.deadlines.push(dDoc);
+      } else if (payload.op === "deleteDeadline") {
+        db.deadlines = db.deadlines.filter(function (d) { return d.id !== payload.id; });
+      } else if (payload.op === "deadlineDone") {
+        var d2 = db.deadlines.filter(function (d) { return d.id === payload.id; })[0];
+        if (d2) {
+          d2.done = payload.done == null ? !d2.done : !!payload.done;
+          d2.doneAt = d2.done ? stamp() : "";
+          d2.updatedAt = stamp();
+        }
       } else if (payload.op === "setClientPassword") {
         if (!payload.phone) return { ok: false, error: "رقم الموبايل مطلوب." };
         if (String(payload.password || "").length < 6) return { ok: false, error: "كلمة السر لازم 6 حروف أو أرقام على الأقل." };
@@ -232,7 +258,7 @@ var Store = (function () {
         db.requests.splice(at, 1);
       }
       write(db);
-      return { ok: true, requests: db.requests, appointments: db.appointments, cases: db.cases, hearings: db.hearings, clients: localClients_(db) };
+      return { ok: true, requests: db.requests, appointments: db.appointments, cases: db.cases, hearings: db.hearings, deadlines: db.deadlines || [], clients: localClients_(db) };
     }
   };
 

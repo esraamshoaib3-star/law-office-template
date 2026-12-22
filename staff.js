@@ -9,7 +9,7 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   };
-  var state = { token: "", me: null, cases: [], hearings: [], requests: [], team: [] };
+  var state = { token: "", me: null, cases: [], hearings: [], requests: [], team: [] , deadlines: []};
 
   function toast(msg) {
     var t = $("toast");
@@ -48,6 +48,7 @@
       state.cases = res.cases || [];
       state.hearings = res.hearings || [];
       state.requests = res.requests || [];
+      state.deadlines = res.deadlines || [];
       state.team = res.team || [];
       render();
       return res;
@@ -70,11 +71,15 @@
     $("staffKpis").innerHTML =
       kpi("ملفات مسندة لك", state.cases.length, "قضايا") +
       kpi("جلسات قادمة", (state.cases.reduce(function (n, c) { return n + (c.hearings || []).filter(function (h) { return String(h.date) >= todayStr(); }).length; }, 0)) + state.hearings.filter(function (h) { return String(h.date) >= todayStr(); }).length, nextHearing ? dayLabel(nextHearing.date) + " · " + nextHearing.date : "مفيش جلسات") +
-      kpi("طلبات مسندة", state.requests.length, "من الموقع");
+      kpi("طلبات مسندة", state.requests.length, "من الموقع") +
+      kpi("مواعيد قانونية", (state.deadlines || []).filter(function (d) { return !d.done; }).length, (function () {
+        var nx = (state.deadlines || []).filter(function (d) { return !d.done; })[0];
+        return nx ? dayLabel(nx.date) + " · " + nx.date : "مفيش مواعيد";
+      })());
     $("lastSync").textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
 
     var html = "";
-    if (!state.cases.length && !state.hearings.length && !state.requests.length) {
+    if (!state.cases.length && !state.hearings.length && !state.requests.length && !(state.deadlines || []).length) {
       html = '<div class="panel"><div class="empty" style="padding:26px">مفيش حاجة مسندة لك لسه. المكتب بيسند الملفات من لوحة المكتب.</div></div>';
     }
 
@@ -90,6 +95,20 @@
           '<div class="staff-card-head"><b>' + esc(h.caseTitle || "جلسة") + '</b><span class="pill pill-booked">' + esc(h.date) + (h.time ? " · " + esc(h.time) : "") + "</span></div>" +
           '<p class="small muted">' + esc(h.court || "") + (h.caseNo ? " · قضية " + esc(h.caseNo) : "") + (h.clientName ? " · " + esc(h.clientName) : "") + "</p>" +
           '<p class="small muted">' + esc(h.type || "جلسة") + (h.note ? " · " + esc(h.note) : "") + "</p>" +
+          "</div>";
+      }).join("");
+      html += "</div></div>";
+    }
+    if ((state.deadlines || []).length) {
+      html += '<div class="panel"><div class="panel-head"><h2>مواعيد قانونية</h2><span class="small muted">' + state.deadlines.filter(function (d) { return !d.done; }).length + " مفتوح</span></div><div class=\"staff-list\">";
+      html += state.deadlines.map(function (d) {
+        var late = !d.done && String(d.date) < todayStr();
+        return '<div class="staff-card">' +
+          '<div class="staff-card-head"><b>' + esc(d.title || "") + '</b>' +
+          '<span class="pill ' + (d.done ? "pill-done" : (late ? "pill-wait" : "pill-booked")) + '">' + esc(d.date) + (d.time ? " · " + esc(d.time) : "") + (d.done ? " · تم" : (late ? " · فات" : "")) + "</span></div>" +
+          '<p class="small muted">' + esc(d.kind || "ميعاد قانوني") + (d.caseTitle ? " · " + esc(d.caseTitle) : "") + (d.clientName ? " · " + esc(d.clientName) : "") + "</p>" +
+          (d.note ? '<p class="small muted">' + esc(d.note) + "</p>" : "") +
+          '<div class="row-actions"><button class="btn-mini' + (d.done ? "" : " primary") + '" data-act="ddone" data-dl="' + esc(d.id) + '" type="button">' + (d.done ? "رجّع الميعاد" : "تم") + "</button></div>" +
           "</div>";
       }).join("");
       html += "</div></div>";
@@ -211,6 +230,15 @@
       if (act === "note") addNote(b.getAttribute("data-case"), b);
       else if (act === "hearing") addHearing(b.getAttribute("data-case"), b);
       else if (act === "handover") handover(b.getAttribute("data-case"), b);
+      else if (act === "ddone") {
+        var dl = (state.deadlines || []).filter(function (x) { return String(x.id) === String(b.getAttribute("data-dl")); })[0] || {};
+        b.disabled = true;
+        Store.staffAdd({ token: state.token, op: "deadlineDone", id: dl.id, done: !dl.done }).then(function (res) {
+          if (!res || !res.ok) { b.disabled = false; toast((res && res.error) || "مش قادرين نحدّث الميعاد."); return; }
+          toast(dl.done ? "الميعاد رجع مفتوح." : "الميعاد اتقفل.");
+          load();
+        });
+      }
     });
     document.addEventListener("change", function (e) {
       var t = e.target;
