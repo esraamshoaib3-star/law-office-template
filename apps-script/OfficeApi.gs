@@ -338,6 +338,92 @@ function hex_(bytes) {
 function hash_(password, salt) {
   return hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(salt) + '|' + String(password)));
 }
+/* ---------- تخزين كلمات السر ----------
+   بدل SHA-256 السريع: PBKDF2-HMAC-SHA256 بعدد تكرارات، ومخزّن في صورة
+   iterations:salt:hash. الحسابات القديمة (SHA-256 بملح واحد) لسه بتفتح،
+   وبتتحول تلقائيًا للصيغة الجديدة أول دخول ناجح. */
+var PBKDF2_ITER = 10000;
+var PBKDF2_DKLEN = 32;
+
+function bytes_(str) {
+  var s = String(str == null ? '' : str);
+  var out = [];
+  for (var i = 0; i < s.length; i++) {
+    var c = s.charCodeAt(i);
+    if (c < 128) out.push(c);
+    else if (c < 2048) { out.push(192 | (c >> 6)); out.push(128 | (c & 63)); }
+    else { out.push(224 | (c >> 12)); out.push(128 | ((c >> 6) & 63)); out.push(128 | (c & 63)); }
+  }
+  return out;
+}
+function unsigned_(arr) {
+  var out = [];
+  for (var i = 0; i < arr.length; i++) out.push((arr[i] + 256) % 256);
+  return out;
+}
+function signed_(arr) {
+  var out = [];
+  for (var i = 0; i < arr.length; i++) out.push(arr[i] > 127 ? arr[i] - 256 : arr[i]);
+  return out;
+}
+function hexOf_(arr) {
+  var out = '';
+  for (var i = 0; i < arr.length; i++) {
+    var h = (arr[i] & 255).toString(16);
+    out += (h.length < 2 ? '0' + h : h);
+  }
+  return out;
+}
+function hmac_(bytesArr, keyArr) {
+  return unsigned_(Utilities.computeHmacSha256Signature(signed_(bytesArr), signed_(keyArr)));
+}
+function pbkdf2Hex_(password, salt, iterations, dkLen) {
+  var passBytes = bytes_(password);
+  var saltBytes = bytes_(salt);
+  var iter = Math.max(1, parseInt(iterations, 10) || PBKDF2_ITER);
+  var len = dkLen || PBKDF2_DKLEN;
+  var out = [];
+  var block = 1;
+  while (out.length < len) {
+    var first = saltBytes.concat([(block >>> 24) & 255, (block >>> 16) & 255, (block >>> 8) & 255, block & 255]);
+    var u = hmac_(first, passBytes);
+    var t = u.slice();
+    for (var j = 1; j < iter; j++) {
+      u = hmac_(u, passBytes);
+      for (var k = 0; k < t.length; k++) t[k] = t[k] ^ u[k];
+    }
+    out = out.concat(t);
+    block++;
+  }
+  return hexOf_(out.slice(0, len));
+}
+
+/* بيرجع { ok, needsUpgrade } وبيشتغل مع الصيغة الجديدة والقديمة */
+function passVerify_(doc, password) {
+  var stored = String((doc && doc.hash) || '');
+  var pass = String(password == null ? '' : password);
+  var m = /^(\d+):([^:]*):([0-9a-f]+)$/.exec(stored);
+  if (m) {
+    var iter = parseInt(m[1], 10);
+    var salt = m[2];
+    var expected = m[3];
+    if (!iter || iter < 1 || iter > 500000) return { ok: false, needsUpgrade: false };
+    var got = pbkdf2Hex_(pass, salt, iter, Math.floor(expected.length / 2));
+    return { ok: got === expected, needsUpgrade: iter < PBKDF2_ITER };
+  }
+  /* الصيغة القديمة: SHA-256(salt|password) */
+  return { ok: hash_(pass, doc && doc.salt) === stored, needsUpgrade: true };
+}
+
+function passSet_(doc, password) {
+  var salt = newSalt_();
+  doc.salt = '';
+  doc.hash = PBKDF2_ITER + ':' + salt + ':' + pbkdf2Hex_(password, salt, PBKDF2_ITER, PBKDF2_DKLEN);
+  doc.alg = 'pbkdf2-sha256';
+  doc.hashAt = now_();
+  return doc;
+}
+
 function newSalt_() { return Utilities.getUuid().replace(/-/g, ''); }
 function newToken_() { return Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''); }
 
@@ -352,8 +438,14 @@ function clientLogin_(site, phone, password) {
     hash_(pass, 'unknown-phone-salt');
     return { ok: false, error: 'رقم الموبايل أو كلمة السر غلط.' };
   }
-  if (hash_(pass, doc.salt) !== doc.hash) {
+  var vClient = passVerify_(doc, pass);
+  if (!vClient.ok) {
     return { ok: false, error: 'رقم الموبايل أو كلمة السر غلط.' };
+  }
+  if (vClient.needsUpgrade) {
+    /* ترقية تلقائية للصيغة الأقوى أول دخول ناجح */
+    passSet_(doc, pass);
+    docPut(site, 'client', doc);
   }
   var token = newToken_();
   var exp = new Date().getTime() + SESSION_HOURS * 3600 * 1000;
@@ -566,12 +658,15 @@ function saveHearing_(site, body) {
     type: String(body.type || existing.type || 'جلسة').trim(),
     roll: String(body.roll == null ? (existing.roll || '') : body.roll).trim(),
     decision: String(body.decision == null ? (existing.decision || '') : body.decision).trim(),
+    nextDate: String(body.nextDate == null ? (existing.nextDate || '') : body.nextDate).trim(),
     note: String(body.note == null ? (existing.note || '') : body.note).trim(),
     assignedTo: String(body.assignedTo == null ? (existing.assignedTo || '') : body.assignedTo).trim(),
     createdAt: existing.createdAt || now_(),
     updatedAt: now_()
   };
   if (!doc.caseId || !doc.date) return { ok: false, error: 'لازم القضية وتاريخ الجلسة.' };
+  if (doc.nextDate && !/^\d{4}-\d{2}-\d{2}$/.test(doc.nextDate)) return { ok: false, error: 'تاريخ الجلسة الجاية لازم يكون YYYY-MM-DD.' };
+  if (doc.nextDate && String(doc.nextDate) < String(doc.date)) return { ok: false, error: 'تاريخ الجلسة الجاية مابيسبقش تاريخ الجلسة نفسها.' };
   if (!docGet(site, 'case', doc.caseId)) return { ok: false, error: 'القضية مش موجودة.' };
   docPut(site, 'hearing', doc);
   return { ok: true, hearing: doc };
@@ -1085,8 +1180,7 @@ function admin_(body) {
     if (pass.length < 6) return { ok: false, error: 'كلمة السر لازم 6 حروف أو أرقام على الأقل.' };
     var isNewClient = !docGet(site, 'client', phone);
     var doc = docGet(site, 'client', phone) || { id: phone, phone: phone, name: '' };
-    doc.salt = newSalt_();
-    doc.hash = hash_(pass, doc.salt);
+    passSet_(doc, pass);
     doc.name = String(body.name || doc.name || '').trim();
     doc.setAt = now_();
     docPut(site, 'client', doc);
@@ -1355,8 +1449,7 @@ function staffPassword_(site, body) {
   var pass = String(body.password == null ? '' : body.password);
   if (!s) return { ok: false, error: 'المحامي أو المساعد مش موجود.' };
   if (pass.length < 6) return { ok: false, error: 'كلمة السر لازم 6 حروف أو أرقام على الأقل.' };
-  s.salt = newSalt_();
-  s.hash = hash_(pass, s.salt);
+  passSet_(s, pass);
   s.setAt = now_();
   docPut(site, 'staff', s);
   return { ok: true };
@@ -1377,7 +1470,9 @@ function staffLogin_(site, phone, password) {
     hash_(pass, 'unknown-staff-salt');   /* نفس التكلفة ونفس الرسالة */
     return { ok: false, error: 'رقم الموبايل أو كلمة السر غلط.' };
   }
-  if (hash_(pass, s.salt) !== s.hash) return { ok: false, error: 'رقم الموبايل أو كلمة السر غلط.' };
+  var vStaff = passVerify_(s, pass);
+  if (!vStaff.ok) return { ok: false, error: 'رقم الموبايل أو كلمة السر غلط.' };
+  if (vStaff.needsUpgrade) { passSet_(s, pass); docPut(site, 'staff', s); }
   var token = newToken_();
   docPut(site, 'staffsession', { id: token, staffId: s.id, exp: new Date().getTime() + SESSION_HOURS * 3600 * 1000 });
   return { ok: true, token: token, name: s.name || '', role: s.role || 'assistant', canAssign: !!s.canAssign };
@@ -2013,8 +2108,9 @@ function ownerSetup_(site, body) {
   if (login.length < 3) return { ok: false, error: 'اسم الدخول لازم 3 حروف على الأقل.' };
   if (!/^[a-z0-9._@-]+$/.test(login)) return { ok: false, error: 'اسم الدخول بحروف إنجليزي أو أرقام أو نقطة بس.' };
   if (pass.length < 8) return { ok: false, error: 'كلمة السر لازم 8 حروف أو أرقام على الأقل.' };
-  var salt = newSalt_();
-  docPut(site, 'owner', { id: 'main', login: login, salt: salt, hash: hash_(pass, salt), setAt: now_(), updatedAt: now_() });
+  var ownerDoc = { id: 'main', login: login, setAt: now_(), updatedAt: now_() };
+  passSet_(ownerDoc, pass);
+  docPut(site, 'owner', ownerDoc);
   return ownerLogin_(site, login, pass);
 }
 
@@ -2023,10 +2119,15 @@ function ownerLogin_(site, login, password) {
   var l = String(login || '').trim().toLowerCase();
   var pass = String(password == null ? '' : password);
   if (!o) return { ok: false, error: 'حساب المكتب لسه مش معمول.', needsSetup: true };
-  if (l !== String(o.login || '').toLowerCase() || hash_(pass, o.salt) !== o.hash) {
-    hash_(pass, 'unknown-owner-salt');   /* نفس التكلفة */
+  if (l !== String(o.login || '').toLowerCase()) {
+    hash_(pass, 'unknown-owner-salt');
     return { ok: false, error: 'اسم الدخول أو كلمة السر غلط.' };
   }
+  var vOwner = passVerify_(o, pass);
+  if (!vOwner.ok) {
+    return { ok: false, error: 'اسم الدخول أو كلمة السر غلط.' };
+  }
+  if (vOwner.needsUpgrade) { passSet_(o, pass); docPut(site, 'owner', o); }
   var token = newToken_();
   docPut(site, 'ownersession', { id: token, exp: new Date().getTime() + SESSION_HOURS * 3600 * 1000 });
   return { ok: true, token: token, login: o.login };
@@ -2046,7 +2147,8 @@ function ownerChange_(site, token, body) {
   if (!ownerSession_(site, token)) return { ok: false, error: 'الجلسة خلصت. ادخل تاني.' };
   var o = ownerGet_(site);
   var pass = String(body.password == null ? '' : body.password);
-  if (hash_(pass, o.salt) !== o.hash) return { ok: false, error: 'كلمة السر الحالية غلط.' };
+  var vCur = passVerify_(o, pass);
+  if (!vCur.ok) return { ok: false, error: 'كلمة السر الحالية غلط.' };
   var newPass = body.newPassword == null ? null : String(body.newPassword);
   var newLogin = body.newLogin == null ? null : String(body.newLogin).trim().toLowerCase();
   if (newLogin != null) {
@@ -2055,9 +2157,7 @@ function ownerChange_(site, token, body) {
   }
   if (newPass != null) {
     if (newPass.length < 8) return { ok: false, error: 'كلمة السر الجديدة لازم 8 حروف أو أرقام على الأقل.' };
-    var salt = newSalt_();
-    o.salt = salt;
-    o.hash = hash_(newPass, salt);
+    passSet_(o, newPass);
   }
   o.updatedAt = now_();
   docPut(site, 'owner', o);

@@ -7,7 +7,7 @@
 <meta name="description" content="لوحة إدارة المكتب: الطلبات والموكلين والأجندة والحسابات.">
 <meta name="theme-color" content="#0d1b31">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="product.css?v=a1c76b3e9">
+<link rel="stylesheet" href="product.css?v=0f4d7b2c6">
 </head>
 <body class="p-app">
 <div class="gate-wrap" id="gate">
@@ -151,6 +151,9 @@
       <div class="field"><label for="hType">نوع الجلسة</label><input class="p-in" id="hType" type="text" placeholder="مرافعة، إجرائية، استئناف…"></div>
       <div class="field"><label for="hRoll">رول الجلسة (رقم الترتيب في رول المحكمة)</label><input class="p-in" id="hRoll" type="text" inputmode="numeric" dir="ltr" placeholder="مثال: 12"></div>
       <div class="field"><label for="hDecision">قرار الجلسة</label><input class="p-in" id="hDecision" type="text" placeholder="مثال: حجز للحكم، تأجيل لجلسة ٢٠…"></div>
+      <div class="field"><label for="hNext">تاريخ الجلسة الجاية (لو دي آخر جلسة)</label><input class="p-in" id="hNext" type="date" dir="ltr">
+        <p class="small muted" style="margin:4px 0 0">لو فيه جلسة بعدها في الجدول، التاريخ بيتاخد منها أوتوماتيك واللي هنا مش بيتستخدم.</p>
+      </div>
       <div class="field"><label for="hNote">ملاحظات</label><input class="p-in" id="hNote" type="text" placeholder="اختياري"></div>
       <div class="field"><label for="hAssign">المسؤول عن الجلسة</label><select class="p-in" id="hAssign"></select></div>
       <div class="modal-actions">
@@ -243,6 +246,6 @@
     <div class="toast" id="toast"></div>
 
 <script src="system.js?v=5b2d8c704"></script>
-<script src="dash.js?v=3d18b7f60"></script>
+<script src="dash.js?v=6b02ce418"></script>
 </body>
 </html>

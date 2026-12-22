@@ -614,7 +614,7 @@
     var c = caseById(cid);
     if (!c) {
       if ($("caseHeadTitle")) $("caseHeadTitle").textContent = "القضية مش موجودة";
-      $("sessionsBody").innerHTML = '<tr><td colspan="10"><div class="empty">مفيش قضية بالرقم ده. ارجعي لصفحة «الموكلون والقضايا».</div></td></tr>';
+      $("sessionsBody").innerHTML = '<tr><td colspan="11"><div class="empty">مفيش قضية بالرقم ده. ارجعي لصفحة «الموكلون والقضايا».</div></td></tr>';
       if ($("caseDocsList")) $("caseDocsList").innerHTML = "";
       return;
     }
@@ -650,7 +650,7 @@
 
     if ($("sessionsCount")) $("sessionsCount").textContent = list.length ? list.length + " جلسة" : "";
     if (!list.length) {
-      $("sessionsBody").innerHTML = '<tr><td colspan="10"><div class="empty">مفيش جلسات مسجلة على القضية دي. اضغط «جلسة جديدة».</div></td></tr>';
+      $("sessionsBody").innerHTML = '<tr><td colspan="11"><div class="empty">مفيش جلسات مسجلة على القضية دي. اضغط «جلسة جديدة».</div></td></tr>';
     } else {
       $("sessionsBody").innerHTML = list.map(function (h, i) {
         var prev = i > 0 ? list[i - 1] : null;
@@ -659,17 +659,21 @@
         var isLast = String(h.id) === String((lastH || {}).id);
         var docs = caseDocsOf(cid, h.id);
         var open = String(expandedHearing) === String(h.id);
+        /* تاريخ الجلسة الجاية: من الجلسة اللي بعدها في نفس القضية، والكتابة اليدوية للجلسة الأخيرة بس */
+        var nextDate = next ? next.date : (h.nextDate || "");
+        var manualNext = !next && !!h.nextDate;
         var main = '<tr class="' + (isNext ? "next-row" : "") + '" data-session="' + esc(h.id) + '">' +
+          '<td data-label="تاريخ الجلسة" dir="ltr"><b>' + esc(h.date) + '</b>' + (h.time ? '<small dir="ltr">' + esc(h.time) + '</small>' : '') + '</td>' +
           '<td data-label="الجلسة السابقة" dir="ltr">' + esc(prev ? prev.date : (c.filedAt || "—")) + '</td>' +
           '<td data-label="رول الجلسة"><b>' + esc(h.roll || "—") + '</b>' +
-            '<small dir="ltr">' + esc(h.date) + (h.time ? ' · ' + esc(h.time) : '') + '</small>' +
             (isNext ? ' <span class="pill pill-booked">الجلسة الجاية</span>' : "") +
             (isLast ? ' <span class="pill pill-warn">آخر جلسة</span>' : "") + '</td>' +
           '<td data-label="رقم الدعوى" dir="ltr">' + esc(h.caseNo || c.caseNo || "—") + '</td>' +
           '<td data-label="نوع القضية">' + esc(c.type || "—") + '</td>' +
           '<td data-label="الموكل" class="client"><b>' + esc(c.name || "") + '</b></td>' +
           '<td data-label="الخصم">' + esc(c.opponent || "—") + '</td>' +
-          '<td data-label="الجلسة الجاية" dir="ltr">' + esc(next ? next.date : "—") + '</td>' +
+          '<td data-label="الجلسة الجاية" dir="ltr">' + esc(nextDate || "—") +
+            (manualNext ? ' <span class="small muted">(مكتوبة)</span>' : "") + '</td>' +
           '<td data-label="ملاحظات">' + esc(h.note || "—") + '</td>' +
           '<td data-label="قرار الجلسة">' + esc(h.decision || "—") + '</td>' +
           '<td data-label="إجراء" class="no-print"><div class="row-actions">' +
@@ -678,7 +682,7 @@
           '<button class="btn-mini" data-act="hedit" data-h="' + esc(h.id) + '" type="button">تعديل</button>' +
           '</div></td></tr>';
         if (!open) return main;
-        var details = '<tr class="session-details"><td colspan="10">' +
+        var details = '<tr class="session-details"><td colspan="11">' +
           '<div class="sess-grid">' +
           '<div><u>تاريخ الجلسة</u><b dir="ltr">' + esc(h.date) + (h.time ? " · " + esc(h.time) : "") + '</b></div>' +
           '<div><u>نوع الجلسة</u><b>' + esc(h.type || "جلسة") + '</b></div>' +
@@ -1191,6 +1195,7 @@
     $("hType").value = h.type || "مرافعة";
     $("hNote").value = h.note || "";
     if ($("hRoll")) $("hRoll").value = h.roll || "";
+    if ($("hNext")) $("hNext").value = h.nextDate || "";
     if ($("hDecision")) $("hDecision").value = h.decision || "";
     if ($("hAssign")) {
       $("hAssign").innerHTML = staffOptions(h.assignedTo || c.assignedTo);
@@ -1209,6 +1214,7 @@
       caseNo: $("hNo").value.trim() || c.caseNo || "",
       type: $("hType").value.trim(), note: $("hNote").value.trim(),
       roll: $("hRoll") ? ($("hRoll").value || "").replace(/[^0-9]/g, "") : "",
+      nextDate: $("hNext") ? ($("hNext").value || "") : "",
       decision: $("hDecision") ? $("hDecision").value.trim() : "",
       assignedTo: $("hAssign") ? $("hAssign").value : ""
     };

@@ -411,3 +411,6 @@ tr.session-details>td{background:#f8fafc;border-top:0}
 .case-tbl td[data-label="رول الجلسة"] .pill{margin-top:4px;display:inline-block}
 
 .case-tbl th:nth-child(2),.case-tbl td:nth-child(2){min-width:96px}
+
+.case-tbl td[data-label="تاريخ الجلسة"]{white-space:nowrap}
+.case-tbl td[data-label="تاريخ الجلسة"] small{display:block;color:var(--mut);font-size:.72rem;margin-top:2px}

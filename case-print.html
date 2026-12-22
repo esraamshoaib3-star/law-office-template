@@ -107,20 +107,22 @@
       var nxt = i < hearings.length - 1 ? hearings[i + 1] : null;
       var isNext = String(h.id) === String(next.id);
       var sessionDocs = docs.filter(function (d) { return String(d.hearingId || "") === String(h.id); });
+      var nextDate = nxt ? nxt.date : (h.nextDate || "");
       return '<tr class="' + (isNext ? "next" : "") + '">' +
+        "<td>" + esc(h.date) + "</td>" +
         "<td>" + esc(prev ? prev.date : (c.filedAt || "—")) + "</td>" +
         "<td>" + esc(h.roll || "—") + "</td>" +
         "<td>" + esc(h.caseNo || c.caseNo || "—") + "</td>" +
         "<td>" + esc(c.type || "—") + "</td>" +
         '<td class="client">' + esc(c.name || "—") + "<small>" + esc(c.phone || "") + "</small></td>" +
         "<td>" + esc(c.opponent || "—") + "</td>" +
-        "<td>" + esc(nxt ? nxt.date : "—") + "</td>" +
+        "<td>" + esc(nextDate || "—") + "</td>" +
         "<td>" + esc(h.note || "") + "</td>" +
         "<td>" + esc(h.decision || "") + "</td>" +
         "<td>" + esc(sessionDocs.map(function (d) { return d.name; }).join("، ")) + "</td></tr>";
     }).join("");
     $("sheetBody").innerHTML = '<table><thead><tr>' +
-      ["تاريخ الجلسة السابقة", "رول الجلسة", "رقم الدعوى", "نوع القضية", "اسم الموكل", "اسم الخصم", "تاريخ الجلسة الجاية", "ملاحظات (اللي تم)", "قرار الجلسة", "مرفقات الجلسة"].map(function (x) {
+      ["تاريخ الجلسة", "تاريخ الجلسة السابقة", "رول الجلسة", "رقم الدعوى", "نوع القضية", "اسم الموكل", "اسم الخصم", "تاريخ الجلسة الجاية", "ملاحظات (اللي تم)", "قرار الجلسة", "مرفقات الجلسة"].map(function (x) {
         return "<th>" + x + "</th>";
       }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table>" +
       '<p class="note">مرفقات القضية كلها: ' + (docs.length ? esc(docs.map(function (d) { return d.name; }).join("، ")) : "مفيش") + '</p>';
