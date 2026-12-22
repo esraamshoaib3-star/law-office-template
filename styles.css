@@ -367,3 +367,12 @@ textarea.input{min-height:120px;resize:vertical}
   .portal-strip-btn{width:100%}
   .portal-strip-copy h2{font-size:1.18rem}
 }
+
+/* على الموبايل شريط البوابة تحت الهيرو، فبنحط مدخل واضح فوق الطية */
+.hero-portal-link{display:none}
+@media(max-width:720px){
+  .hero-portal-link{display:inline-flex;align-items:center;gap:9px;margin-top:14px;padding:12px 16px;border-radius:11px;
+    background:rgba(255,255,255,.08);border:1px solid rgba(201,162,74,.55);color:#f4ead6;font-size:.92rem;text-decoration:none}
+  .hero-portal-link svg{width:19px;height:19px;stroke:var(--gold);flex:none}
+  .hero-portal-link strong{color:#fff;font-weight:600}
+}
