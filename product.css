@@ -356,7 +356,8 @@ table.tbl{width:100%;border-collapse:collapse;min-width:820px}
 }
 
 /* ---------- مداخل الدخول في الصفحة الرئيسية ---------- */
-.portal-strip-actions{display:flex;flex-direction:column;align-items:stretch;gap:8px;flex:none;min-width:250px}
+.portal-strip-actions{display:flex;flex-direction:column;align-items:stretch;gap:10px;flex:none;min-width:270px}
+.portal-strip-actions .btn{width:100%;justify-content:center;padding:13px 22px;font-size:.95rem;font-weight:600}
 .portal-strip-btn-alt{background:#fff;border:1px solid var(--navy);color:var(--navy)}
 .portal-strip-owner{display:block;width:100%;text-align:center;font-size:.78rem;color:#6b5a33;text-decoration:underline;padding-top:2px}
 .hero-staff-link{display:none}
