@@ -203,7 +203,13 @@
       '<div class="mt"><u>إجمالي الرسوم</u><b>' + fmtP(t.fee) + '</b></div>' +
       '<div class="mt"><u>المحصّل</u><b>' + fmtP(t.paid) + '</b></div>' +
       '<div class="mt"><u>المتبقي</u><b>' + fmtP(t.balance) + '</b></div>';
-    var list = (state.accounts || []).slice().sort(function (a, b) {
+    /* كل موكل بيظهر هنا، حتى لو لسه مفيش له حساب، عشان تقدر تحدد الرسوم من الأول */
+    var phones = {};
+    (state.clients || []).forEach(function (c) { phones[c.phone] = true; });
+    (state.accounts || []).forEach(function (a) { phones[a.phone] = true; });
+    var list = Object.keys(phones).map(function (ph) {
+      return accountOf(ph) || { phone: ph, fee: 0, paid: 0, balance: 0, payments: [] };
+    }).sort(function (a, b) {
       return String(clientName(a.phone)).localeCompare(String(clientName(b.phone)), "ar");
     });
     $("moneyBody").innerHTML = list.length ? list.map(function (a) {
@@ -220,7 +226,7 @@
         '<button class="btn-mini" data-act="fee" data-phone="' + esc(a.phone) + '" type="button">الرسوم</button>' +
         '<button class="btn-mini" data-act="stmt" data-phone="' + esc(a.phone) + '" type="button">كشف</button>' +
         '</div></td></tr>';
-    }).join("") : '<tr><td colspan="6"><div class="empty">مفيش حسابات لسه. اعملي قضية أو طلب الأول، وبعدين حددي الرسوم.</div></td></tr>';
+    }).join("") : '<tr><td colspan="6"><div class="empty">مفيش موكلين لسه. أول قضية أو طلب بيضيف العميل هنا، وبعدها تحدد الرسوم.</div></td></tr>';
   }
 
   var payPhone = "", feePhone = "", stmtPhone = "", revTarget = "";
