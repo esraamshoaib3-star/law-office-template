@@ -213,8 +213,9 @@
       return String(clientName(a.phone)).localeCompare(String(clientName(b.phone)), "ar");
     });
     $("moneyBody").innerHTML = list.length ? list.map(function (a) {
-      var state2 = a.balance > 0 ? '<span class="pill pill-wait">متبقي</span>'
-        : (a.balance < 0 ? '<span class="pill pill-review">دفع زيادة</span>' : '<span class="pill pill-ok">مسدد</span>');
+      var state2 = (!a.fee && !a.paid) ? '<span class="pill pill-none">بدون رسوم</span>'
+        : (a.balance > 0 ? '<span class="pill pill-wait">متبقي</span>'
+          : (a.balance < 0 ? '<span class="pill pill-review">دفع زيادة</span>' : '<span class="pill pill-ok">مسدد</span>'));
       return '<tr data-phone="' + esc(a.phone) + '">' +
         '<td class="client"><b>' + esc(clientName(a.phone)) + '</b><small dir="ltr">' + esc(a.phone) + '</small></td>' +
         '<td class="num">' + fmtP(a.fee) + '</td>' +

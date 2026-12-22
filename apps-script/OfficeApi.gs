@@ -935,7 +935,7 @@ function doGet(e) {
       var site = site_(p.site);
       var set = settings_(site);
       if (String(p.code || '') !== (set.code || ADMIN_CODE)) return out_({ ok: false, error: 'رمز الدخول غلط.' });
-      return out_(list_(site));
+      return out_(fullList_(site));
     }
     return out_({ ok: false, error: 'action غير معروف' });
   } catch (err) {
