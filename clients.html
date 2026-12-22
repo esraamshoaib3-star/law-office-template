@@ -89,6 +89,20 @@
     </div>
   </div>
 
+  <div class="modal" id="clientModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="clientModalTitle">
+      <h3 id="clientModalTitle">موكل جديد</h3>
+      <div class="field"><label for="clName">اسم الموكل</label><input class="p-in" id="clName" type="text" placeholder="الاسم الكامل"></div>
+      <div class="field"><label for="clPhone">الموبايل</label><input class="p-in" id="clPhone" type="tel" dir="ltr" placeholder="01XXXXXXXXX"></div>
+      <div class="field"><label for="clPass">كلمة سر بوابة الموكلين (اختياري)</label><input class="p-in" id="clPass" type="text" autocomplete="off" placeholder="6 حروف أو أرقام — تسيبها فاضية وتديها له بعدين"></div>
+      <p class="small muted" style="margin:6px 0 0">لو كتبت كلمة سر، الموكل يقدر يدخل بوابة الموكلين على طول. لو سبتها فاضية، بيتعمل له ملف وتقدري تحطي كلمة السر بعدين من زر «كلمة سر».</p>
+      <div class="modal-actions">
+        <button class="btn-mini primary" id="clSave" type="button">أضف الموكل</button>
+        <button class="btn-mini" id="clCancel" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
 <div class="modal" id="caseModal" hidden>
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="caseModalTitle">
       <h3 id="caseModalTitle">قضية جديدة</h3>
