@@ -4,6 +4,21 @@
   "use strict";
 
   var KEY = "template_admin_code";
+  /* الرمز بيتحفظ على الجهاز لحد ما صاحبه يضغط «خروج» */
+  function rememberCode(v) {
+    try { localStorage.setItem(KEY, v); } catch (e) {}
+    try { sessionStorage.setItem(KEY, v); } catch (e2) {}
+  }
+  function savedCode() {
+    var v = "";
+    try { v = localStorage.getItem(KEY) || ""; } catch (e) {}
+    if (!v) { try { v = sessionStorage.getItem(KEY) || ""; } catch (e2) {} }
+    return v;
+  }
+  function forgetCode() {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    try { sessionStorage.removeItem(KEY); } catch (e2) {}
+  }
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -358,6 +373,7 @@
   }
 
   function openPay(phone) {
+    if ($("payClientWrap")) { $("payClientWrap").hidden = true; }
     payPhone = phone;
     $("payWho").textContent = clientName(phone) + " · " + phone;
     $("payAmount").value = "";
@@ -370,8 +386,11 @@
   function savePay() {
     var v = ($("payAmount").value || "").trim();
     if (!v) { toast("اكتب مبلغ الدفعة."); return; }
+    var phoneForPay = payPhone;
+    if ($("payClient") && $("payClientWrap") && !$("payClientWrap").hidden) phoneForPay = $("payClient").value;
+    if (!phoneForPay) { toast("اختار الموكل."); return; }
     var body = {
-      code: state.code, op: "addPayment", phone: payPhone, amountEgp: v,
+      code: state.code, op: "addPayment", phone: phoneForPay, amountEgp: v,
       date: $("payDate").value || todayStr(), method: $("payMethod").value, note: $("payNote").value.trim()
     };
     $("payModal").hidden = true;
@@ -573,6 +592,48 @@
     if (!body.caseId || !body.date) { toast("اختاري القضية والتاريخ."); return; }
     closeHearing();
     refreshAfter(Store.admin(body));
+  }
+
+  function openClient() {
+    if (!$("clientModal")) return;
+    $("clName").value = "";
+    $("clPhone").value = "";
+    $("clPass").value = "";
+    $("clientModal").hidden = false;
+    $("clName").focus();
+  }
+  function closeClient() { if ($("clientModal")) $("clientModal").hidden = true; }
+  function saveClient() {
+    var name = $("clName").value.trim();
+    var phone = $("clPhone").value.trim();
+    var pass = $("clPass").value.trim();
+    if (!name) { toast("اكتب اسم الموكل."); return; }
+    if (!phone) { toast("اكتب رقم موبايل الموكل."); return; }
+    if (pass && pass.length < 6) { toast("كلمة السر لازم 6 حروف أو أرقام على الأقل."); return; }
+    closeClient();
+    if (!pass) {
+      /* موكل من غير كلمة سر: بنفتح قضية فاضية على رقمه عشان يظهر في القايمة */
+      refreshAfter(Store.admin({ code: state.code, op: "saveCase", title: "ملف جديد — " + name, phone: phone, name: name, status: "قيد النظر" }));
+      return;
+    }
+    refreshAfter(Store.admin({ code: state.code, op: "setClientPassword", phone: phone, name: name, password: pass }));
+  }
+
+  /* دفعة جديدة من أول الصفحة: بنختار الموكل الأول */
+  function openPayTop() {
+    var list = state.clients || [];
+    if (!list.length) { toast("مفيش موكلين لسه. اعملي موكل جديد الأول."); return; }
+    if (!$("payClient")) { openPay(list[0].phone); return; }
+    if ($("payClientWrap")) $("payClientWrap").hidden = false;
+    $("payClient").innerHTML = list.map(function (c) {
+      return '<option value="' + esc(c.phone) + '">' + esc((c.name || "بدون اسم") + " · " + c.phone) + "</option>";
+    }).join("");
+    $("payWho").textContent = "اختار الموكل وبعدين المبلغ.";
+    $("payAmount").value = "";
+    $("payDate").value = todayStr();
+    $("payNote").value = "";
+    $("payModal").hidden = false;
+    $("payClient").focus();
   }
 
   function openPw(phone) {
@@ -931,6 +992,16 @@
       reminderAction({ op: "reminderNow", email: email }, "بنبعت تجربة…");
     });
     if ($("newStaffBtn")) $("newStaffBtn").addEventListener("click", function () { openStaff(""); });
+    if ($("newClientBtn")) $("newClientBtn").addEventListener("click", function () { openClient(); });
+    if ($("newCaseTopBtn")) $("newCaseTopBtn").addEventListener("click", function () { openCase(""); });
+    if ($("newPaymentTopBtn")) $("newPaymentTopBtn").addEventListener("click", function () { openPayTop(); });
+    if ($("clSave")) $("clSave").addEventListener("click", saveClient);
+    if ($("clCancel")) $("clCancel").addEventListener("click", closeClient);
+    if ($("payClient")) $("payClient").addEventListener("change", function () {
+      var ph = $("payClient").value;
+      var c = (state.clients || []).filter(function (x) { return String(x.phone) === String(ph); })[0] || {};
+      $("payWho").textContent = (c.name ? c.name + " · " : "") + ph;
+    });
     if ($("stSave")) $("stSave").addEventListener("click", saveStaff);
     if ($("stCancel")) $("stCancel").addEventListener("click", closeStaff);
     if ($("spwSave")) $("spwSave").addEventListener("click", saveSpw);
@@ -948,13 +1019,13 @@
     if ($("hCancel")) $("hCancel").addEventListener("click", closeHearing);
     if ($("pwSave")) $("pwSave").addEventListener("click", savePw);
     if ($("pwCancel")) $("pwCancel").addEventListener("click", closePw);
-    ["caseModal", "hearingModal", "pwModal", "payModal", "feeModal", "stmtModal", "revModal", "staffModal", "spwModal"].forEach(function (id) {
+    ["caseModal", "hearingModal", "pwModal", "payModal", "feeModal", "stmtModal", "revModal", "staffModal", "spwModal", "clientModal"].forEach(function (id) {
       var m = $(id);
       if (m) m.addEventListener("click", function (e) { if (e.target === m) m.hidden = true; });
     });
 
     if ($("logoutBtn")) $("logoutBtn").addEventListener("click", function () {
-      try { sessionStorage.removeItem(KEY); } catch (e) {}
+      forgetCode();
       location.reload();
     });
   }
@@ -987,12 +1058,11 @@
       Store.admin({ code: code, op: "list" }).then(function (res) {
         if (!res || !res.ok) { $("gateErr").textContent = (res && res.error) || "رمز الدخول غلط."; return; }
         state.code = code;
-        try { sessionStorage.setItem(KEY, code); } catch (e2) {}
+        rememberCode(code);
         showDash();
       });
     });
-    var saved = "";
-    try { saved = sessionStorage.getItem(KEY) || ""; } catch (e) {}
+    var saved = savedCode();
     if (saved) { $("code").value = saved; form.dispatchEvent(new Event("submit", { cancelable: true })); }
   }
 

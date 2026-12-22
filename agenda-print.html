@@ -58,7 +58,8 @@
   };
   var KEY = "template_admin_code";
   var code = "";
-  try { code = sessionStorage.getItem(KEY) || ""; } catch (e) {}
+  try { code = localStorage.getItem(KEY) || ""; } catch (e) {}
+  if (!code) { try { code = sessionStorage.getItem(KEY) || ""; } catch (e2) {} }
   if (!code) { location.replace("agenda.html"); return; }
 
   function pad2(n) { return (n < 10 ? "0" : "") + n; }

@@ -345,3 +345,12 @@ table.tbl{width:100%;border-collapse:collapse;min-width:820px}
   .agenda-table{page-break-inside:auto}
   .agenda-table tr{page-break-inside:avoid}
 }
+
+/* ---------- زر الإضافة الرئيسي في كل صفحة، في نفس المكان ---------- */
+.page-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
+.dash-top .page-actions .p-btn{padding:8px 14px}
+@media(max-width:620px){
+  .dash-top{row-gap:8px}
+  .page-actions{order:3;width:100%;margin:2px 0 0}
+  .page-actions .p-btn{flex:1;justify-content:center}
+}

@@ -7,7 +7,7 @@
 <meta name="description" content="الرسوم والمدفوعات والمتبقي لكل موكل.">
 <meta name="theme-color" content="#0d1b31">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="product.css?v=5a93c7e21">
+<link rel="stylesheet" href="product.css?v=3f81d0a56">
 </head>
 <body class="p-app">
 <div class="gate-wrap" id="gate">
@@ -48,6 +48,7 @@
       <div class="dash-top">
         <h1>حسابات الموكلين</h1>
         <span class="small muted" id="lastSync"></span>
+        <div class="page-actions"><button class="p-btn p-btn-primary" id="newPaymentTopBtn" type="button">دفعة جديدة</button></div>
         <div class="who">
           <span>مكتب المحاماة والاستشارات القانونية</span>
           <span class="avatar">م</span>
@@ -133,6 +134,7 @@
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="payTitle">
       <h3 id="payTitle">دفعة جديدة</h3>
       <p class="small muted" id="payWho" style="margin:0 0 10px"></p>
+      <div class="field" id="payClientWrap" hidden><label for="payClient">الموكل</label><select class="p-in" id="payClient"></select></div>
       <div class="field"><label for="payAmount">المبلغ (ج.م)</label><input class="p-in" id="payAmount" type="text" inputmode="decimal" dir="ltr" placeholder="0.00"></div>
       <div class="field"><label for="payDate">التاريخ</label><input class="p-in" id="payDate" type="date" dir="ltr"></div>
       <div class="field"><label for="payMethod">طريقة الدفع</label>
@@ -198,6 +200,6 @@
     <div class="toast" id="toast"></div>
 
 <script src="system.js?v=a3c86d14f"></script>
-<script src="dash.js?v=c74a08e15"></script>
+<script src="dash.js?v=9e27b0c43"></script>
 </body>
 </html>
