@@ -1539,7 +1539,44 @@
     });
   }
 
+  function ensureNavToggle() {
+    var side = document.querySelector(".dash-side");
+    var top = document.querySelector(".dash-top");
+    if (!side || !top || document.getElementById("navToggle")) return;
+    var b = document.createElement("button");
+    b.type = "button";
+    b.id = "navToggle";
+    b.className = "nav-toggle";
+    b.setAttribute("aria-expanded", "false");
+    b.setAttribute("aria-controls", side.id || "dashSide");
+    if (!side.id) side.id = "dashSide";
+    b.innerHTML = '<span class="nav-toggle-bars" aria-hidden="true"><i></i><i></i><i></i></span><span>القائمة</span>';
+    top.insertBefore(b, top.firstChild);
+    function close() { side.classList.remove("open"); b.setAttribute("aria-expanded", "false"); }
+    function open() {
+      var r = top.getBoundingClientRect();
+      side.style.top = Math.max(0, Math.round(r.bottom)) + "px";
+      side.classList.add("open");
+      b.setAttribute("aria-expanded", "true");
+    }
+    b.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (side.classList.contains("open")) close(); else open();
+    });
+    side.addEventListener("click", function (e) {
+      var a = e.target && e.target.closest ? e.target.closest("a") : null;
+      if (a) close();
+    });
+    document.addEventListener("click", function (e) {
+      if (!side.classList.contains("open")) return;
+      if (side.contains(e.target) || b.contains(e.target)) return;
+      close();
+    });
+    window.addEventListener("resize", function () { if (window.innerWidth > 820) close(); });
+  }
+
   function bind() {
+    ensureNavToggle();
     if ($("reqBody")) $("reqBody").addEventListener("change", function (e) {
       if (e.target.getAttribute("data-act") === "assign") {
         refreshAfter(api({ code: state.code, op: "assign", kind: "request", number: e.target.getAttribute("data-num"), staffId: e.target.value }));

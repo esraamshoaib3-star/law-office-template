@@ -317,13 +317,14 @@ table.tbl{width:100%;border-collapse:collapse;min-width:820px}
 .print-only{display:none}
 
 @media(max-width:720px){
-  .agenda-table{min-width:0;display:block}
+  table.agenda-table{min-width:0;display:block}
   .agenda-table thead{display:none}
   .agenda-table tbody{display:block}
   .agenda-table tr{display:flex;flex-wrap:wrap;gap:6px 14px;padding:12px 14px;border-bottom:1px solid #eef1f6}
   .agenda-table tr.next-row{background:#fdf6e6}
   .agenda-table tr.next-row td:first-child{box-shadow:none}
-  .agenda-table td{display:flex;align-items:baseline;gap:6px;border:0;padding:0;font-size:.86rem}
+  .agenda-table td{display:flex;align-items:baseline;gap:6px;border:0;padding:0;font-size:.86rem;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+  .agenda-table td::before{flex:none}
   .agenda-table td::before{content:attr(data-label);color:var(--mut);font-size:.72rem}
   .agenda-table td.client{width:100%}
   .agenda-table td[data-label="ملاحظات"],.agenda-table td[data-label="إجراء"]{width:100%}
@@ -343,7 +344,7 @@ table.tbl{width:100%;border-collapse:collapse;min-width:820px}
   .print-only{display:block!important}
   .print-head h2{font-size:16pt;margin:0 0 4px;color:#000}
   .print-head p{font-size:9pt;color:#444;margin:0 0 10px}
-  .agenda-table{width:100%;min-width:0;border-collapse:collapse;font-size:9.5pt}
+  table.agenda-table{width:100%;min-width:0;border-collapse:collapse;font-size:9.5pt}
   .agenda-table th,.agenda-table td{border:1px solid #999;padding:5px 6px;text-align:right;color:#000}
   .agenda-table th{background:#eee;font-weight:700}
   .agenda-table tr.next-row{background:#fff}
@@ -414,3 +415,37 @@ tr.session-details>td{background:#f8fafc;border-top:0}
 
 .case-tbl td[data-label="تاريخ الجلسة"]{white-space:nowrap}
 .case-tbl td[data-label="تاريخ الجلسة"] small{display:block;color:var(--mut);font-size:.72rem;margin-top:2px}
+
+
+/* ---------- زرار دخول اللوحة: كحلي الهوية بدل الأزرق ---------- */
+.gate .p-btn-primary{background:var(--navy);border-color:var(--navy);color:#fff}
+.gate .p-btn-primary:hover{background:var(--navy-2);border-color:var(--navy-2)}
+.gate .p-btn-primary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* ---------- قايمة اللوحة على الموبايل (زرار قائمة بدل شريط أفقي) ---------- */
+.nav-toggle{display:none;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit;font-size:.86rem;font-weight:600;color:var(--ink);cursor:pointer;flex:none}
+.nav-toggle-bars{display:inline-flex;flex-direction:column;gap:3px}
+.nav-toggle-bars i{display:block;width:16px;height:2px;border-radius:2px;background:var(--navy)}
+.nav-toggle[aria-expanded="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.nav-toggle[aria-expanded="true"] .nav-toggle-bars i{background:#fff}
+
+@media(max-width:820px){
+  .nav-toggle{display:inline-flex}
+  .dash-side{display:none}
+  .dash-side.open{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;
+    position:fixed;inset-inline:0;top:58px;z-index:45;gap:2px;padding:10px 12px 14px;
+    max-height:calc(100vh - 70px);overflow-y:auto;overflow-x:hidden;
+    border-top:1px solid rgba(255,255,255,.14);box-shadow:0 22px 46px rgba(13,27,49,.38)}
+  .dash-side.open .dash-brand{display:none}
+  .dash-side.open .dash-link{white-space:normal;width:100%;padding:11px 12px;font-size:.95rem;border-radius:10px}
+  .dash-side.open .dash-link svg{width:18px;height:18px}
+}
+
+/* ---------- جداول الأجندة وملف القضية على الموبايل: تمرير أفقي سلس ---------- */
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.case-tbl td[data-label="تاريخ الجلسة"],.agenda-table td[data-label="التاريخ"]{white-space:nowrap}
+@media(max-width:820px){
+  /* جدول ملف القضية على الموبايل: تمرير أفقي سلس وكل الأعمدة بتوصلها.
+     تثبيت عمود التاريخ اتجرب وطلع مش موثوق في كروم (الهيدر بس اللي بيثبت)، فاتشال. */
+  .case-tbl td[data-label="تاريخ الجلسة"]{background:#fff}
+}
