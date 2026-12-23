@@ -140,17 +140,24 @@
     var b = new Date(now.getFullYear() + "-" + (now.getMonth() < 9 ? "0" : "") + (now.getMonth() + 1) + "-" + (now.getDate() < 10 ? "0" : "") + now.getDate() + "T00:00:00");
     if (isNaN(a.getTime())) return "";
     var n = Math.round((a.getTime() - b.getTime()) / 86400000);
-    if (n === 0) return "النهاردة";
-    if (n === 1) return "بكرة";
-    if (n > 1) return "بعد " + n + " يوم";
-    if (n === -1) return "امبارح";
-    return "فاتت من " + Math.abs(n) + " يوم";
+    if (n === 0) return "اليوم";
+    if (n === 1) return "غدًا";
+    if (n > 1) return "بعد " + daysWord(n);
+    if (n === -1) return "أمس";
+    return "فاتت من " + daysWord(n);
+  }
+  function daysWord(n) {
+    n = Math.abs(n);
+    if (n === 1) return "يوم";
+    if (n === 2) return "يومين";
+    if (n >= 3 && n <= 10) return n + " أيام";
+    return n + " يومًا";
   }
 
   function hearingsBlock(list) {
     var rows = (list || []).filter(function (h) { return String(h.date) >= todayISO(); }).slice(0, 3);
     if (!rows.length) return "";
-    return '<div class="hear-block"><span class="label">جلساتك الجاية</span>' +
+    return '<div class="hear-block"><span class="label">جلساتك القادمة</span>' +
       rows.map(function (h) {
         return '<div class="hear-row"><span class="when" dir="ltr">' + esc(h.date + (h.time ? " · " + h.time : "")) + '</span>' +
           '<span>' + esc(h.title || "") + (h.court ? " · " + esc(h.court) : "") + '</span>' +

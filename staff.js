@@ -30,10 +30,18 @@
     var b = new Date(todayStr() + "T00:00:00");
     if (isNaN(a.getTime())) return "";
     var n = Math.round((a.getTime() - b.getTime()) / 86400000);
-    if (n === 0) return "النهاردة";
+    if (n === 0) return "اليوم";
     if (n === 1) return "غدًا";
-    if (n > 1) return "بعد " + n + " يوم";
-    return "فاتت من " + Math.abs(n) + " يوم";
+    if (n > 1) return "بعد " + daysWord(n);
+    if (n === -1) return "أمس";
+    return "فاتت من " + daysWord(n);
+  }
+  function daysWord(n) {
+    n = Math.abs(n);
+    if (n === 1) return "يوم";
+    if (n === 2) return "يومين";
+    if (n >= 3 && n <= 10) return n + " أيام";
+    return n + " يومًا";
   }
   function roleLabel(r) { return r === "lawyer" ? "محامي" : "مساعد"; }
 
@@ -297,7 +305,7 @@
   function applyNote() {
     var online = Store.online && Store.online();
     $("modeNote").innerHTML = online
-      ? "<strong>السجل المشترك يعمل:</strong> ما تضيفه هنا يُحفظ في ملف المكتب ويظهر للمكتب فورًا. الحسابات والفلوس لا تظهر في هذه الصفحة."
+      ? "<strong>السجل المشترك يعمل:</strong> ما تضيفه هنا يُحفظ في ملف المكتب ويظهر للمكتب فورًا. الحسابات والمبالغ المالية لا تظهر في هذه الصفحة."
       : "<strong>السجل المشترك غير مُشغَّل:</strong> تعمل صفحة المحامين والمساعدين عند تشغيل السجل المشترك من لوحة المكتب.";
   }
 

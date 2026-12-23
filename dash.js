@@ -781,7 +781,7 @@
       group("مواعيد قانونية", it.deadlines, function (x) { return x.title; });
       group("مستندات", it.documents, function (x) { return x.name; });
       group("مصاريف", it.expenses, function (x) { return x.category + " — " + fmtP(x.amount); });
-      group("دفعات وفلوس", it.payments, function (x) { return fmtP(x.amount); });
+      group("دفعات", it.payments, function (x) { return fmtP(x.amount); });
       group("فريق المكتب", it.staff, function (x) { return x.name; });
       group("طلبات من الموقع", it.requests, function (x) { return x.name; });
       group("نشاط الفريق", it.activity, function (x) { return x.text; });
