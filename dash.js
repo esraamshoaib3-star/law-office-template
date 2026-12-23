@@ -185,14 +185,21 @@
     if (isNaN(a.getTime())) return null;
     return Math.round((a.getTime() - b.getTime()) / 86400000);
   }
+  function daysWord(n) {
+    n = Math.abs(n);
+    if (n === 1) return "يوم";
+    if (n === 2) return "يومين";
+    if (n >= 3 && n <= 10) return n + " أيام";
+    return n + " يومًا";
+  }
   function dayLabel(dateStr) {
     var n = dayDiff(dateStr);
     if (n === null) return "";
-    if (n === 0) return "النهاردة";
+    if (n === 0) return "اليوم";
     if (n === 1) return "غدًا";
-    if (n > 1) return "بعد " + n + " يوم";
+    if (n > 1) return "بعد " + daysWord(n);
     if (n === -1) return "أمس";
-    return "فاتت من " + Math.abs(n) + " يوم";
+    return "فاتت من " + daysWord(n);
   }
   function byDate(a, b) { return String(a.date + " " + (a.time || "")).localeCompare(String(b.date + " " + (b.time || ""))); }
   function caseById(id) {
@@ -1389,7 +1396,7 @@
   var EVENT_LABEL = {
     "request.created": "طلب جديد",
     "client.created": "عميل جديد",
-    "hearing.today": "جلسة النهاردة",
+    "hearing.today": "جلسة اليوم",
     "hearing.tomorrow": "جلسة غدًا",
     "test": "تنبيه تجربة"
   };

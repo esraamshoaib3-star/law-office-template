@@ -15,6 +15,7 @@ var SYSTEM = { officeEmail: "",
   sheetId: "1NgFt_SpbnyvyHlZHckNvme4uZkqrbUKb_XkyII0tvMc",
   sheetUrl: "https://docs.google.com/spreadsheets/d/1NgFt_SpbnyvyHlZHckNvme4uZkqrbUKb_XkyII0tvMc/edit",
   vodafone: "01000000000",
+  phone: "",                          // ← رقم المكتب من office.json (فاضي = مايتعرضش)
   deposit: 200,
   statuses: ["جديد", "قيد المراجعة", "محدد له ميعاد", "مكتمل"],
   payStates: ["لا يوجد", "بانتظار تأكيد التحويل", "مؤكد"]
@@ -71,6 +72,7 @@ var Store = (function () {
             if (cfg.sheet_id) SYSTEM.sheetId = String(cfg.sheet_id);
             if (typeof cfg.office_email === "string") SYSTEM.officeEmail = cfg.office_email.trim();
             if (typeof cfg.whatsapp === "string") SYSTEM.whatsapp = cfg.whatsapp.trim();
+            if (typeof cfg.phone === "string") SYSTEM.phone = cfg.phone.trim();
           }
           clearTimeout(timer);
           finish();

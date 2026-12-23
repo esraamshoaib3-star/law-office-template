@@ -106,7 +106,7 @@
     </div>
   </footer>
 
-<script src="system.js?v=5b2d8c704"></script>
+<script src="system.js?v=7f2a9c015"></script>
 <script>
 (function () {
   "use strict";
@@ -128,11 +128,18 @@
     var b = new Date(todayStr() + "T00:00:00");
     if (isNaN(a.getTime())) return "";
     var n = Math.round((a.getTime() - b.getTime()) / 86400000);
-    if (n === 0) return "النهاردة";
+    if (n === 0) return "اليوم";
     if (n === 1) return "غدًا";
-    if (n > 1) return "بعد " + n + " يوم";
+    if (n > 1) return "بعد " + daysWord(n);
     if (n === -1) return "أمس";
-    return "فاتت من " + Math.abs(n) + " يوم";
+    return "فاتت من " + daysWord(n);
+  }
+  function daysWord(n) {
+    n = Math.abs(n);
+    if (n === 1) return "يوم";
+    if (n === 2) return "يومين";
+    if (n >= 3 && n <= 10) return n + " أيام";
+    return n + " يومًا";
   }
   var STATUS_CLASS = { "جديد": "st-new", "قيد المراجعة": "st-review", "محدد له ميعاد": "st-booked", "مكتمل": "st-done" };
 
@@ -240,6 +247,27 @@
 
   var y = $("year");
   if (y) y.textContent = String(new Date().getFullYear());
+})();
+</script>
+<script>
+/* رقم المكتب: مايتعرضش لو لسه القيمة الافتراضية في office.json */
+(function () {
+  function realPhone(v) {
+    var d = String(v || "").replace(/\D/g, "");
+    return d.length >= 8 && d.replace(/0/g, "").length >= 3;
+  }
+  function apply() {
+    var ph = (window.SYSTEM && SYSTEM.phone) ? String(SYSTEM.phone).trim() : "";
+    var el = document.querySelector(".topbar-phone");
+    if (!el) return;
+    if (!realPhone(ph)) { el.style.display = "none"; return; }
+    el.style.display = "";
+    el.setAttribute("href", "tel:" + ph.replace(/[^\d+]/g, ""));
+    var span = el.querySelector("span");
+    if (span) span.textContent = ph;
+  }
+  if (window.SYSTEM && SYSTEM.ready) SYSTEM.ready().then(apply); else apply();
+  setTimeout(apply, 700);
 })();
 </script>
 </body>
