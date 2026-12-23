@@ -449,3 +449,36 @@ tr.session-details>td{background:#f8fafc;border-top:0}
      تثبيت عمود التاريخ اتجرب وطلع مش موثوق في كروم (الهيدر بس اللي بيثبت)، فاتشال. */
   .case-tbl td[data-label="تاريخ الجلسة"]{background:#fff}
 }
+
+
+/* ---------- توحيد الأزرار الأساسية في اللوحة على كحلي الهوية ---------- */
+body.dash-app .p-btn-primary{background:var(--navy);border-color:var(--navy);color:#fff}
+body.dash-app .p-btn-primary:hover{background:var(--navy-2);border-color:var(--navy-2)}
+body.dash-app .btn-mini.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+body.dash-app .btn-mini.primary:hover{background:var(--navy-2)}
+
+/* ---------- جدول جلسات ملف القضية: كروت على الموبايل (الطباعة تفضل جدول) ---------- */
+@media(max-width:720px){
+  table.case-tbl{min-width:0;display:block}
+  .case-tbl thead{display:none}
+  .case-tbl tbody{display:block}
+  .case-tbl tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:12px 14px;border-bottom:1px solid #eef1f6}
+  .case-tbl tr.next-row{background:#fdf6e6}
+  .case-tbl td{display:flex;align-items:baseline;gap:6px;border:0;padding:0;font-size:.86rem;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+  .case-tbl td::before{content:attr(data-label);color:var(--mut);font-size:.72rem;flex:none}
+  /* اللي بيتكرر في بيانات القضية فوق الجدول أو بيتقرا في التفاصيل مش بنكرره في الكارت */
+  .case-tbl td[data-label="الموكل"],.case-tbl td[data-label="الخصم"],.case-tbl td[data-label="رقم الدعوى"],
+  .case-tbl td[data-label="نوع القضية"],.case-tbl td[data-label="الجلسة السابقة"],.case-tbl td[data-label="ملاحظات"]{display:none}
+  .case-tbl td[data-label="إجراء"]{width:100%}
+  .case-tbl td[data-label="إجراء"]::before{display:none}
+  .case-tbl td[data-label="تاريخ الجلسة"] small{display:inline;margin:0 0 0 6px}
+  /* ترتيب الكارت: التاريخ، الرول والشارة، القرار، الجلسة الجاية، الأزرار */
+  .case-tbl td[data-label="تاريخ الجلسة"]{order:1}
+  .case-tbl td[data-label="رول الجلسة"]{order:2}
+  .case-tbl td[data-label="قرار الجلسة"]{order:3}
+  .case-tbl td[data-label="الجلسة الجاية"]{order:4}
+  .case-tbl td[data-label="إجراء"]{order:5}
+  .case-tbl tr.session-details{display:block;padding:0 14px 14px;background:#fbfcfe}
+  .case-tbl tr.session-details td{display:block;width:100%}
+  .case-tbl tr.session-details td::before{display:none}
+}
