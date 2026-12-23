@@ -1397,6 +1397,9 @@
     "request.created": "طلب جديد",
     "client.created": "عميل جديد",
     "hearing.tomorrow": "جلسة غدًا",
+    "deadline.tomorrow": "ميعاد قانوني غدًا",
+    "deadline.final": "تنبيه أخير — الميعاد اليوم",
+    "deadline.today": "ميعاد اليوم",
     "test": "تنبيه تجربة"
   };
 

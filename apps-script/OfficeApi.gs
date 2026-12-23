@@ -1883,21 +1883,21 @@ function digestRows_(site) {
 
 /* المواعيد القانونية اللي بتحل النهاردة أو غدًا */
 function digestDeadlines_(site) {
-  var today = today_();
-  var tomorrow = addDays_(today, 1);
+  /* التذكير بيتبعت قبل الميعاد بيوم */
+  var tomorrow = addDays_(today_(), 1);
   var cases = docList(site, 'case');
   var byId = {};
   cases.forEach(function (c) { byId[String(c.id)] = c; });
   return docList(site, 'deadline').filter(function (d) {
     if (d.done) return false;
-    return String(d.date) === today || String(d.date) === tomorrow;
+    return String(d.date) === tomorrow;
   }).sort(function (a, b) { return String(a.date + ' ' + (a.time || '')).localeCompare(String(b.date + ' ' + (b.time || ''))); })
     .map(function (d) {
       var c = byId[String(d.caseId)] || {};
       var ownerId = String(d.assignedTo || c.assignedTo || '');
       var st = ownerId ? staffById_(site, ownerId) : null;
       return {
-        day: String(d.date) === today ? 'اليوم' : 'غدًا',
+        day: 'غدًا',
         date: String(d.date), time: d.time || '', title: d.title || '',
         kind: d.kind || 'ميعاد قانوني', client: c.name || '',
         caseNo: c.caseNo || '', staff: st ? st.name : '', note: d.note || ''
@@ -1907,14 +1907,14 @@ function digestDeadlines_(site) {
 
 function digestText_(rows, day, dls) {
   dls = dls || [];
-  if (!rows.length && !dls.length) return 'لا توجد جلسات غدًا (' + day + ')، ولا مواعيد قانونية اليوم أو غدًا.';
+  if (!rows.length && !dls.length) return 'لا توجد جلسات غدًا (' + day + ')، ولا مواعيد قانونية غدًا.';
   return 'جلسات الغد (' + day + '):\n\n' + rows.map(function (r) {
     return '- ' + r.day + ' ' + r.date + (r.time ? ' الساعة ' + r.time : '') +
       ' — ' + (r.client || 'بدون اسم') + (r.title ? ' — ' + r.title : '') +
       (r.court ? ' — ' + r.court : '') + (r.caseNo ? ' — قضية ' + r.caseNo : '') +
       (r.staff ? ' — المسؤول: ' + r.staff : '');
   }).join('\n') +
-    (dls.length ? '\n\nمواعيد قانونية اليوم والغد:\n' + dls.map(function (d) {
+    (dls.length ? '\n\nمواعيد قانونية غدًا:\n' + dls.map(function (d) {
       return '- ' + d.day + ' ' + d.date + (d.time ? ' الساعة ' + d.time : '') +
         ' — ' + d.title + (d.kind ? ' (' + d.kind + ')' : '') +
         (d.client ? ' — ' + d.client : '') + (d.caseNo ? ' — قضية ' + d.caseNo : '') +
@@ -1930,9 +1930,9 @@ function digestHtml_(rows, day, dls) {
     '<p style="color:#666;margin:0 0 14px">' + day + '</p>';
   var dlHtml = '';
   if (dls.length) {
-    dlHtml = '<h3 style="margin:18px 0 6px">مواعيد قانونية</h3>' +
+    dlHtml = '<h3 style="margin:18px 0 6px">مواعيد قانونية غدًا</h3>' +
       '<table style="border-collapse:collapse;font-size:13px"><tr>' +
-      ['اليوم', 'التاريخ', 'الوقت', 'الميعاد', 'النوع', 'الموكل', 'رقم القضية', 'المسؤول', 'ملاحظات'].map(function (h) {
+      ['متى', 'التاريخ', 'الوقت', 'الميعاد', 'النوع', 'الموكل', 'رقم القضية', 'المسؤول', 'ملاحظات'].map(function (h) {
         return '<th style="border:1px solid #bbb;padding:6px;background:#f0f0f0">' + h + '</th>';
       }).join('') + '</tr>' +
       dls.map(function (d) {
@@ -1942,7 +1942,7 @@ function digestHtml_(rows, day, dls) {
       }).join('') + '</table>';
   }
   if (!rows.length) return head + '<p>لا توجد جلسات مسجلة غدًا.</p>' + dlHtml + '</div>';
-  var cols = ['اليوم', 'التاريخ', 'الوقت', 'المحكمة', 'رقم القضية', 'الموكل', 'موضوع القضية', 'نوع الجلسة', 'المسؤول', 'ملاحظات'];
+  var cols = ['متى', 'التاريخ', 'الوقت', 'المحكمة', 'رقم القضية', 'الموكل', 'موضوع القضية', 'نوع الجلسة', 'المسؤول', 'ملاحظات'];
   var th = cols.map(function (h) { return '<th style="border:1px solid #bbb;padding:6px;background:#f0f0f0">' + h + '</th>'; }).join('');
   var tr = rows.map(function (r) {
     return '<tr>' + [r.day, r.date, r.time, r.court, r.caseNo, r.client, r.title, r.type, r.staff, r.note].map(function (v) {
@@ -2130,11 +2130,20 @@ function emitHearingEvents_(site) {
 }
 
 
-/* أحداث المواعيد القانونية: نفس فكرة أحداث الجلسات، مرة واحدة لكل ميعاد في اليوم */
+/* الميعاد اللي فواته مالوش رجوع: الطعن والاستئناف.
+   دي بتاخد تنبيهين: قبل الميعاد بيوم، وتنبيه أخير يوم الميعاد نفسه. */
+function deadlineIsAppeal_(d) {
+  var text = String(d.kind || '') + ' ' + String(d.title || '');
+  return /استئناف|طعن/.test(text);
+}
+
+/* أحداث المواعيد القانونية: مرة واحدة لكل ميعاد في اليوم.
+   الباقي كله قبل الميعاد بيوم، والاستئناف والطعن بزيادة تنبيه أخير يوم الميعاد. */
 function emitDeadlineEvents_(site) {
   var cfg = reminderCfg_(site);
   var notifyCh = notifyCfg_(site).channel;
-  if (cfg.enabled && cfg.email && notifyCh === 'email') return { skipped: 'digest covers deadlines' };
+  /* ملخص الإيميل بيغطي مواعيد الغد، لكن التنبيه الأخير يوم الميعاد مالوش بديل فيه */
+  var digestCovers = !!(cfg.enabled && cfg.email && notifyCh === 'email');
   var today = today_();
   var tomorrow = addDays_(today, 1);
   var cases = docList(site, 'case');
@@ -2143,14 +2152,19 @@ function emitDeadlineEvents_(site) {
   var out = [];
   docList(site, 'deadline').forEach(function (d) {
     if (d.done) return;
-    if (String(d.date) !== today && String(d.date) !== tomorrow) return;
+    var date = String(d.date);
     var c = byId[String(d.caseId)] || {};
-    var isToday = String(d.date) === today;
-    out.push(emitEvent_(site, isToday ? 'deadline.today' : 'deadline.tomorrow', String(d.id) + '@' + String(d.date),
-      (isToday ? 'ميعاد قانوني النهاردة: ' : 'ميعاد قانوني غدًا: ') + String(d.title || ''),
-      ['النوع: ' + (d.kind || 'ميعاد قانوني'), 'العميل: ' + (c.name || '—'),
-       'القضية: ' + (c.title || '—'), 'رقم القضية: ' + (c.caseNo || '—'),
-       'الوقت: ' + (d.time || '—')]));
+    var base = ['النوع: ' + (d.kind || 'ميعاد قانوني'), 'العميل: ' + (c.name || '—'),
+      'القضية: ' + (c.title || '—'), 'رقم القضية: ' + (c.caseNo || '—'),
+      'التاريخ: ' + date, 'الوقت: ' + (d.time || '—')];
+    if (date === tomorrow && !digestCovers) {
+      out.push(emitEvent_(site, 'deadline.tomorrow', String(d.id) + '@' + date,
+        'ميعاد قانوني غدًا: ' + String(d.title || ''), base));
+    } else if (date === today && deadlineIsAppeal_(d)) {
+      out.push(emitEvent_(site, 'deadline.final', String(d.id) + '@' + date,
+        'تنبيه أخير — الميعاد اليوم: ' + String(d.title || ''),
+        ['اليوم آخر يوم في هذا الميعاد، وفواته لا يمكن تداركه.'].concat(base)));
+    }
   });
   return { count: out.length };
 }

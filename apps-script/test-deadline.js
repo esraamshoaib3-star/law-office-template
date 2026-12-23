@@ -104,19 +104,21 @@ check('القفل ظاهر عندها', md.deadlines.filter(d => d.id === dlTomo
 l = post(api, { action: 'admin', site: SITE, code: CODE, op: 'list' });
 check('قفل الميعاد مسجل في نشاط الفريق', (l.staffActivity || []).some(a => a.staffId === mona.id && /ميعاد/.test(a.text)), l.staffActivity.slice(0, 3));
 
-// 6) التذكير: النهاردة وبكرة بس، والمقفول مش بيتذكر
+// 6) التذكير: مواعيد الغد بس، والمقفول مش بيتذكر
+l = post(api, { action: 'admin', site: SITE, code: CODE, op: 'saveDeadline', caseId, title: 'تقديم مذكرة استئناف', kind: 'استئناف', date: today(1) });
 l = post(api, { action: 'admin', site: SITE, code: CODE, op: 'reminderSave', email: 'office@example.com', enabled: true });
 sent.length = 0;
 let r = post(api, { action: 'admin', site: SITE, code: CODE, op: 'reminderNow' });
 check('الإيميل اتبعت', r.send && r.send.ok === true, r.send);
 const mail = sent[0] || {};
-check('الإيميل فيه المواعيد القانونية', /مواعيد قانونية/.test(mail.body) && mail.body.indexOf('استئناف على الحكم') >= 0, mail.body);
-check('الإيميل فيه ميعاد النهاردة والتاريخ', mail.body.indexOf(today(0)) >= 0, 'date');
+check('الإيميل فيه مواعيد الغد', /مواعيد قانونية غدًا/.test(mail.body) && mail.body.indexOf('تقديم مذكرة استئناف') >= 0, mail.body);
+check('الإيميل فيه تاريخ بكرة', mail.body.indexOf(today(1)) >= 0, 'date');
+check('ميعاد النهاردة مش في الإيميل', mail.body.indexOf(today(0)) < 0 && mail.body.indexOf('استئناف على الحكم') < 0, mail.body);
 check('الميعاد المقفول مش في الإيميل', mail.body.indexOf('تسليم مذكرة') < 0, 'done leaked');
 check('الميعاد البعيد مش في الإيميل', mail.body.indexOf('تجديد رخصة المكتب') < 0, 'far leaked');
 check('الإيميل لسه بيقول مفيش رسالة للعميل', mail.body.indexOf('لم تُرسل أي رسالة إلى أي عميل') >= 0, 'note');
-check('html فيه جدول المواعيد', /مواعيد قانونية/.test(mail.htmlBody) && mail.htmlBody.indexOf('استئناف') >= 0, 'html');
-check('عدد المُرسل بيعد المواعيد', r.send.deadlines === 1 && r.send.hearings === 0, r.send);
+check('html فيه جدول المواعيد', /مواعيد قانونية غدًا/.test(mail.htmlBody) && mail.htmlBody.indexOf('تقديم مذكرة استئناف') >= 0, 'html');
+check('عدد المُرسل بيعد مواعيد الغد', r.send.deadlines === 1 && r.send.hearings === 0, r.send);
 
 // 7) حدث تنبيه للميعاد لما التنبيهات مش إيميل
 post(api, { action: 'admin', site: SITE, code: CODE, op: 'reminderSave', email: 'office@example.com', enabled: false });
