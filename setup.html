@@ -36,6 +36,8 @@ pre.code::selection,.code-sel{background:#2f6bff;color:#fff}
 .test input{flex:1 1 300px;min-width:0;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;font-size:.85rem;direction:ltr;text-align:left}
 .test input:focus{outline:2px solid rgba(47,107,255,.25);border-color:#9db9ff}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;direction:ltr;display:inline-block;font-size:.82rem;white-space:nowrap;unicode-bidi:isolate}
+#statusText{overflow-wrap:anywhere}
+#statusText .mono{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 </style>
 </head>
 <body class="p-app">
@@ -105,16 +107,21 @@ function boot_(e) {
     <h2>مكتب جديد: قائمة التشغيل خطوة بخطوة</h2>
     <p class="small" style="margin:0 0 12px">يأخذ كل مكتب حسابه الخاص. تُنفَّذ هذه الخطوات مرة واحدة لكل مكتب، وتجعل التذكير والتنبيهات تُرسل من إيميل المكتب نفسه.</p>
     <ol class="steps">
+      <li>خُذ نسخة من المستودع لمكتبك (Copy أو Fork باسم المكتب) قبل أي تعديل.</li>
+      <li><strong>قبل أي شيء:</strong> افتح <span class="mono" dir="ltr">office.json</span> وامسح <span class="mono" dir="ltr">endpoint</span> و <span class="mono" dir="ltr">site_id</span> و <span class="mono" dir="ltr">sheet_id</span> و <span class="mono" dir="ltr">sheet_url</span> و <span class="mono" dir="ltr">office_email</span>. هذه القيم تخص المكتب الذي أُخذت منه النسخة، ولو تركتها ستُسجَّل بيانات مكتبك في حسابه.</li>
+      <li>في الملف نفسه اكتب اسم المكتب وبياناته: <span class="mono" dir="ltr">brand</span> و <span class="mono" dir="ltr">brand_full</span> و <span class="mono" dir="ltr">tagline</span> و <span class="mono" dir="ltr">phone</span> و <span class="mono" dir="ltr">whatsapp</span> (بالكود الدولي بدون + أو مسافات) و <span class="mono" dir="ltr">address</span> و <span class="mono" dir="ltr">hours</span>.</li>
       <li>أنشئ حساب جيميل جديدًا للمكتب (مثال: <span class="mono" dir="ltr">office.name@gmail.com</span>).</li>
       <li>ادخل به على <span class="mono" dir="ltr">script.new</span> وأنشئ مشروعًا جديدًا.</li>
       <li>انسخ اللصقة من «الخطوات» أعلاه، والصقها في المحرر، واحفظ (💾).</li>
       <li>Deploy ← Web app ← Execute as: Me ← Who has access: Anyone ← Deploy ← Authorize access ← Advanced ← Go to … (unsafe) ← Allow.</li>
       <li>خذ رابط <span class="mono" dir="ltr">/exec</span> وضعه في <span class="mono" dir="ltr">endpoint</span> في <span class="mono" dir="ltr">office.json</span>.</li>
-      <li>ضع إيميل المكتب في <span class="mono" dir="ltr">office_email</span> في نفس الملف، وارفعي الملف.</li>
+      <li>ضع إيميل المكتب في <span class="mono" dir="ltr">office_email</span> في نفس الملف، وارفع الملفات.</li>
+      <li>افتح لوحة المكتب: أول شاشة هي «إنشاء حساب المكتب». اختر اسم دخول وكلمة سر. قبل إنشاء الحساب لا يوجد في النظام أي موكل ولا قضية ولا فريق ولا مصروف.</li>
       <li>لتفعيل التذكير اليومي: نفّذ خطوة «تذكير الجلسات» أدناه بالحساب نفسه، ووافق على صلاحية البريد.</li>
       <li>من لوحة المكتب ← الأجندة القضائية: تأكد أن إيميل المكتب ظاهر، واختر ساعة التذكير.</li>
       <li>سلّم المحامي إيميل المكتب وكلمة السر، وغيّرها إلى شيء يعرفه هو وحده.</li>
     </ol>
+    <div class="note">اللصقة تقرأ كود السجل من المستودع الذي أُخذت منه النسخة (<span class="mono" dir="ltr">CODE_URL</span>). إذا كان للمكتب مستودعه الخاص، غيّر هذا السطر في اللصقة إلى مسار مستودع المكتب قبل النشر.</div>
     <div class="note">إذا لم يرغب المكتب في تذكير أو تنبيهات، اترك <span class="mono" dir="ltr">office_email</span> فارغ: كل شيء آخر يعمل عاديًا.</div>
   </div>
 
