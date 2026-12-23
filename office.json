@@ -16,11 +16,8 @@
     "شركات وعقود",
     "تنفيذ وتحصيل"
   ],
-  "admin_code": "OFFICE-2026",
-  "deposit": 200,
-  "vodafone": "01000000000",
   "storage_key": "template_system_v1",
-  "site_id": "",
+  "site_id": "esraamshoaib3-star.github.io-law-office-template",
   "endpoint": "https://script.google.com/macros/s/AKfycbw6bIxcUaXnrfv1-CbKquQVmFFRlh8PmBg8ZOfP7nLjThCulXkcaAGv1CjkFYS3PedK/exec",
   "sheet_id": "1NgFt_SpbnyvyHlZHckNvme4uZkqrbUKb_XkyII0tvMc",
   "sheet_url": "https://docs.google.com/spreadsheets/d/1NgFt_SpbnyvyHlZHckNvme4uZkqrbUKb_XkyII0tvMc/edit",

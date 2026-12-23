@@ -127,7 +127,7 @@ function boot_(e) {
 
   <div class="card" id="remindCard">
     <h2>تذكير الجلسات بالإيميل (اختياري)</h2>
-    <p class="small" style="margin:0 0 10px">يرسل التذكير إلى المكتب بريدًا كل صباح الساعة 7 فيه جلسات اليوم والغد. يُرسل البريد من حسابك أنت عبر جوجل، لذلك يحتاج صلاحية إضافية: <strong>إرسال إيميل باسمك</strong> و<strong>إدارة المؤقتات</strong>. بدون هذه الخطوة يعمل كل شيء آخر كما هو، ويبقى التذكير متوقفًا.</p>
+    <p class="small" style="margin:0 0 10px">يرسل التذكير إلى المكتب بريدًا كل صباح الساعة 7 فيه جلسات الغد. يُرسل البريد من حسابك أنت عبر جوجل، لذلك يحتاج صلاحية إضافية: <strong>إرسال إيميل باسمك</strong> و<strong>إدارة المؤقتات</strong>. بدون هذه الخطوة يعمل كل شيء آخر كما هو، ويبقى التذكير متوقفًا.</p>
     <ol class="steps">
       <li>في المشروع نفسه الذي أنشأته، اختر الكل (Ctrl+A) وامسح ما فيه.</li>
       <li>اضغط «انسخ كود التذكير» أدناه والصقه في مكانه، ثم احفظ (💾).</li>
@@ -259,7 +259,9 @@ fetch('office.json?t=' + Date.now(), { cache: 'no-store' })
       var input = document.getElementById('testUrl');
       if (input) input.value = ep;
       /* نسخة جديدة؟ الرابط الموجود في office.json الخاص بالمكتب الحالي، فيجب حذفه */
-      if (!cfg.site_id && !document.getElementById('newOfficeNote')) {
+      var here = '';
+      try { here = ((location.host || '') + (location.pathname || '').replace(/\/[^\/]*$/, '')).toLowerCase().replace(/[^a-z0-9.\-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 120); } catch (e) {}
+      if ((!cfg.site_id || String(cfg.site_id).toLowerCase() !== here) && !document.getElementById('newOfficeNote')) {
         var warn = document.createElement('div');
         warn.id = 'newOfficeNote';
         warn.style.cssText = 'margin-top:10px;padding:10px 12px;border-radius:10px;background:#fff7e6;border:1px solid #f0d9a8;color:#7a5b12;font-size:.86rem;line-height:1.7;text-align:start';

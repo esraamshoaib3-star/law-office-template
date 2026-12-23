@@ -109,8 +109,8 @@ check('manual send reports success', r.send && r.send.ok && r.send.sent === true
 check('one email went out', sent.length === 1, sent.length);
 const mail = sent[0];
 check('email goes to the office address', mail.to === 'office@example.com', mail.to);
-check('subject names the digest', /جلسات اليوم والغد/.test(mail.subject), mail.subject);
-check('body lists today and tomorrow only', mail.body.indexOf(today(0)) >= 0 && mail.body.indexOf(today(1)) >= 0 && mail.body.indexOf(today(5)) < 0, mail.body);
+check('subject names tomorrow\'s digest', /جلسات الغد/.test(mail.subject), mail.subject);
+check('body lists tomorrow only, not today and not five days out', mail.body.indexOf(today(1)) >= 0 && mail.body.indexOf(today(0)) < 0 && mail.body.indexOf(today(5)) < 0, mail.body);
 check('body carries the case and court', mail.body.indexOf('نزاع إيجار') >= 0 && mail.body.indexOf('محكمة جنوب القاهرة') >= 0, mail.body);
 check('body says no client message was sent', mail.body.indexOf('لم تُرسل أي رسالة إلى أي عميل') >= 0, 'missing note');
 check('html body has a table', /<table/.test(mail.htmlBody) && mail.htmlBody.indexOf('1234/2026') >= 0, 'html');
@@ -128,7 +128,7 @@ check('the daily run sends nothing while switched off', runRes.ran === 0 && sent
 // on again, then the daily run sends
 post(api, { action: 'admin', site: SITE, code: CODE, op: 'reminderSave', email: 'office@example.com', enabled: true });
 const run2 = JSON.parse(api.doGet({ triggerUid: 'x', year: 2026 }).text);
-check('the daily run sends one digest', run2.ran === 1 && run2.results[0].sent === true && run2.results[0].count === 2, run2);
+check('the daily run sends one digest', run2.ran === 1 && run2.results[0].sent === true && run2.results[0].count === 1, run2);
 check('the clock run did not create a second trigger', ScriptApp.getProjectTriggers().length === 1, ScriptApp.getProjectTriggers().length);
 
 // mail permission missing -> clear message, nothing claimed as sent

@@ -86,6 +86,11 @@
               <button class="btn-mini danger" id="demoWipeBtn" type="button">مسح البيانات التجريبية</button>
               <p class="small" id="demoOut" style="margin:8px 0 0"></p>
             </div>
+            <div style="border-top:1px solid var(--line);margin:14px 0 0;padding-top:12px">
+              <p class="small muted" style="margin:0 0 8px">نسخة من البيانات: ملف واحد (ZIP) فيه كل بيانات المكتب بصيغة JSON كاملة، ومعاه ملف CSV لكل جدول. المستندات تُصدَّر بأسمائها وسجلاتها، لا بالملفات نفسها.</p>
+              <button class="btn-mini" id="exportBtn" type="button">تنزيل نسخة من البيانات</button>
+              <p class="small" id="exportOut" style="margin:8px 0 0"></p>
+            </div>
             <p class="small muted" style="margin:10px 0 0">إذا نسيت كلمة السر: من Apps Script ← Project Settings ← Script properties امسح الخاصية التي تبدأ بـ <span class="mono" dir="ltr">D:</span> وفيها <span class="mono" dir="ltr">:owner:main</span>، ثم افتح لوحة المكتب وأنشئ حسابًا جديدًا.</p>
           </div>
         </div>
@@ -289,6 +294,7 @@
   <div class="toast" id="toast"></div>
 
 <script src="system.js?v=7f2a9c015"></script>
-<script src="dash.js?v=b61c3e874"></script>
+<script src="export-file.js?v=1"></script>
+<script src="dash.js?v=d83e5a096"></script>
 </body>
 </html>

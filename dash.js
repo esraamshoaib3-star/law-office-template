@@ -1396,7 +1396,6 @@
   var EVENT_LABEL = {
     "request.created": "طلب جديد",
     "client.created": "عميل جديد",
-    "hearing.today": "جلسة اليوم",
     "hearing.tomorrow": "جلسة غدًا",
     "test": "تنبيه تجربة"
   };
@@ -1687,7 +1686,53 @@
       openHearing("", $("sessionsBody") ? caseIdFromUrl() : "");
     });
     if ($("caseDocsBtn")) $("caseDocsBtn").addEventListener("click", function () { openDocs(caseIdFromUrl()); });
+
+  /* ---------- تصدير نسخة من بيانات المكتب (JSON كامل + CSV لكل جدول في ملف ZIP) ---------- */
+  var EXPORT_TABLES = ["clients", "cases", "hearings", "deadlines", "documents", "expenses", "requests", "staff", "staffActivity", "accounts", "events"];
+  function exportData(res) {
+    if (res && res.ok && res.data) return { exportedAt: res.exportedAt || "", office: res.office || {}, data: res.data };
+    /* بدون السجل المشترك: بنصدّر اللي في الصفحة نفسها */
+    var data = {};
+    EXPORT_TABLES.forEach(function (k) { data[k] = state[k] || []; });
+    data.totals = state.totals || {};
+    data.expenseTotals = state.expenseTotals || {};
+    return { exportedAt: new Date().toISOString().slice(0, 16).replace("T", " "), office: {}, data: data };
+  }
+  function stampName() {
+    var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes());
+  }
+  function runExport() {
+    var btn = $("exportBtn"), out = $("exportOut");
+    if (btn) { btn.disabled = true; btn.textContent = "جاري التجهيز…"; }
+    if (out) out.textContent = "";
+    api({ op: "export" }).then(function (res) {
+      var payload = exportData(res);
+      var files = [{ name: "office-backup.json", text: JSON.stringify(payload, null, 2) }];
+      var counts = [];
+      EXPORT_TABLES.forEach(function (k) {
+        var rows = (payload.data && payload.data[k]) || [];
+        files.push({ name: "csv/" + k + ".csv", text: window.OfficeExport.csvOf(rows) });
+        counts.push(k + ": " + rows.length);
+      });
+      var blob = window.OfficeExport.zipBlob(files);
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "office-backup-" + stampName() + ".zip";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); if (a.parentNode) a.parentNode.removeChild(a); }, 5000);
+      if (out) out.textContent = "تم تنزيل الملف: " + a.download + " (" + Math.max(1, Math.round(blob.size / 1024)) + " كيلوبايت) — " + counts.join(" · ");
+      if (btn) { btn.disabled = false; btn.textContent = "تنزيل نسخة من البيانات"; }
+    }, function () {
+      if (out) out.textContent = "تعذّر تجهيز الملف. جرّب مرة أخرى.";
+      if (btn) { btn.disabled = false; btn.textContent = "تنزيل نسخة من البيانات"; }
+    });
+  }
+
     if ($("demoWipeBtn")) $("demoWipeBtn").addEventListener("click", openDemo);
+    if ($("exportBtn")) $("exportBtn").addEventListener("click", runExport);
     if ($("newExpenseBtn")) $("newExpenseBtn").addEventListener("click", openExpense);
     if ($("exSave")) $("exSave").addEventListener("click", saveExpense);
     if ($("exCancel")) $("exCancel").addEventListener("click", closeExpense);

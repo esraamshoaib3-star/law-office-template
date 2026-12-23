@@ -112,19 +112,19 @@ const run = JSON.parse(api.doGet({ triggerUid: 'x' }).text);
 st = post(api, { action: 'admin', site: SITE, code: CODE, op: 'list' });
 const hToday = st.events.filter(e => e.type === 'hearing.today');
 const hTomorrow = st.events.filter(e => e.type === 'hearing.tomorrow');
-check('today hearing fires one event', hToday.length === 1, hToday);
+check('a hearing today fires nothing (the reminder is the day before)', hToday.length === 0, hToday);
 check('tomorrow hearing fires one event', hTomorrow.length === 1, hTomorrow);
 check('a hearing nine days out fires nothing', st.events.filter(e => /hearing\./.test(e.type) && e.id.indexOf(today(9)) >= 0).length === 0, st.events);
-check('telegram delivery was attempted', tg.length === 2, tg.length);
+check('telegram delivery was attempted once (tomorrow only)', tg.length === 1, tg.length);
 check('telegram got the hearing text', tg[0].payload.text.indexOf('محكمة جنوب القاهرة') >= 0, tg[0].payload.text);
-check('delivered events are marked delivered', st.events.filter(e => e.delivered).length >= 2, st.events.filter(e => e.delivered).length);
+check('delivered events are marked delivered', st.events.filter(e => e.delivered).length >= 1, st.events.filter(e => e.delivered).length);
 
 // running the daily job again does not repeat any event
 const before = st.events.length;
 const run2 = JSON.parse(api.doGet({ triggerUid: 'x' }).text);
 st = post(api, { action: 'admin', site: SITE, code: CODE, op: 'list' });
 check('a second daily run adds no events', st.events.length === before, [before, st.events.length]);
-check('and sends nothing twice', tg.length === 2, tg.length);
+check('and sends nothing twice', tg.length === 1, tg.length);
 
 // switching to email uses the adapter, not new code
 post(api, { action: 'admin', site: SITE, code: CODE, op: 'notifySave', channel: 'email', email: 'office@example.com' });
@@ -140,7 +140,7 @@ check('whatsapp is refused, not faked', wa.delivery && wa.delivery.delivered ===
 // digest on email covers hearings, so hearing events are not doubled there
 const SITE2 = 'second-office';
 const c2 = post(api, { action: 'admin', site: SITE2, code: CODE, op: 'saveCase', phone: '01022223333', name: 'عميل تاني', title: 'قضية تانية', court: 'محكمة الجيزة' });
-post(api, { action: 'admin', site: SITE2, code: CODE, op: 'saveHearing', caseId: c2.cases[0].id, date: today(0), time: '09:00', type: 'مرافعة' });
+post(api, { action: 'admin', site: SITE2, code: CODE, op: 'saveHearing', caseId: c2.cases[0].id, date: today(1), time: '09:00', type: 'مرافعة' });
 post(api, { action: 'admin', site: SITE2, code: CODE, op: 'notifySave', channel: 'email', email: 'office2@example.com' });
 post(api, { action: 'admin', site: SITE2, code: CODE, op: 'reminderSave', email: 'office2@example.com', enabled: true });
 JSON.parse(api.doGet({ triggerUid: 'y' }).text);
