@@ -54,7 +54,7 @@ pre.code::selection,.code-sel{background:#2f6bff;color:#fff}
 <main class="setup">
   <span class="kicker">لصقة واحدة بس</span>
   <h1>تشغيل السجل المشترك</h1>
-  <p class="lead">نسخة العرض بتحفظ الطلبات في متصفح الزائر، فبتضيع لما يقفل الصفحة أو يفتح من جهاز تاني. اللصقة اللي تحت بتخلي الطلبات تتحفظ في سجل واحد على حسابك في جوجل، وتفضل موجودة من أي جهاز. نشر واحد بيخدم كل نسخ القالب، وكل نسخة بياناتها منفصلة لوحدها.</p>
+  <p class="lead">تحفظ نسخة العرض الطلبات في متصفح الزائر، فتضيع عند إغلاق الصفحة أو الفتح من جهاز آخر. اللصقة أدناه تجعل الطلبات تُحفظ في سجل واحد على حسابك في جوجل، وتبقى موجودة من أي جهاز. نشر واحد يخدم كل نسخ القالب، وكل نسخة بياناتها منفصلة.</p>
 
   <div class="card">
     <div class="status"><span class="dot" id="dot"></span><div id="statusText">بنتأكد من حالة السجل…</div></div>
@@ -63,21 +63,21 @@ pre.code::selection,.code-sel{background:#2f6bff;color:#fff}
   <div class="card">
     <h2>الخطوات</h2>
     <ol class="steps">
-      <li>افتحي <code>script.new</code> في Chrome. لو مفتحش: افتحي <code>script.google.com</code> واضغطي «مشروع جديد».</li>
-      <li>في المحرر: اختاري الكل (Ctrl+A) وامسحي اللي فيه.</li>
-      <li>اضغطي «انسخ الكود» تحت. لو النسخ مش مظبوط، استخدمي «حددي الكود» وانسخيه بإيدك.</li>
-      <li>اتأكدي إن أول سطر بقى <code>// LAW-OFFICE-API v1</code>، وبعدين احفظي (💾).</li>
-      <li>من <span class="mono" dir="ltr">Deploy</span> اختاري <span class="mono" dir="ltr">New deployment</span>، والنوع <strong>Web app</strong>.</li>
+      <li>افتحي <code>script.new</code> في Chrome. لو مفتحش: افتحي <code>script.google.com</code> واضغط «مشروع جديد».</li>
+      <li>في المحرر: اختر الكل (Ctrl+A) وامسح ما فيه.</li>
+      <li>اضغط «انسخ الكود» أدناه. إذا لم يتم النسخ بدقة، استخدم «تحديد الكود» وانسخه يدويًا.</li>
+      <li>تأكد أن السطر الأول أصبح <code>// LAW-OFFICE-API v1</code>، ثم احفظ (💾).</li>
+      <li>من <span class="mono" dir="ltr">Deploy</span> اختر <span class="mono" dir="ltr">New deployment</span>، والنوع <strong>Web app</strong>.</li>
       <li><span class="mono" dir="ltr">Execute as: Me</span> و<span class="mono" dir="ltr">Who has access: Anyone</span>.</li>
-      <li>بعدين <span class="mono" dir="ltr">Deploy</span> ← <span class="mono" dir="ltr">Authorize access</span> ← <span class="mono" dir="ltr">Advanced</span> ← <span class="mono" dir="ltr">Go to … (unsafe)</span> ← <span class="mono" dir="ltr">Allow</span>.</li>
-      <li>هيظهرلك رابط بينتهي بـ <code>/exec</code>. الصقيه في الخانة اللي تحت واضغطي «اختبر الرابط».</li>
-      <li>حطي إيميل المكتب في <span class="mono" dir="ltr">office_email</span> في <span class="mono" dir="ltr">office.json</span> عشان التذكير والتنبيهات يشتغلوا عليه.</li>
-      <li>لو ظهر <code>{"ok":true}</code> يبقى شغال: ابعتيلي الرابط وأنا أركبه في الموقع.</li>
+      <li>بعد ذلك <span class="mono" dir="ltr">Deploy</span> ← <span class="mono" dir="ltr">Authorize access</span> ← <span class="mono" dir="ltr">Advanced</span> ← <span class="mono" dir="ltr">Go to … (unsafe)</span> ← <span class="mono" dir="ltr">Allow</span>.</li>
+      <li>سيظهر لك رابط ينتهي بـ <code>/exec</code>. الصقه في الخانة أدناه واضغط «اختبر الرابط».</li>
+      <li>ضع إيميل المكتب في <span class="mono" dir="ltr">office_email</span> في <span class="mono" dir="ltr">office.json</span> ليعمل التذكير والتنبيهات عليه.</li>
+      <li>إذا ظهر <code>{"ok":true}</code> يعمل: أرسل لي الرابط وأنا أركبه في الموقع.</li>
     </ol>
 
     <pre class="code" id="code">// LAW-OFFICE-API v1
-// لصقة واحدة: الملف ده كله. بيجيب الكود الحقيقي من موقع القالب ويشغّله،
-// فمش هتحتاجي تعدلي حاجة هنا تاني.
+// لصقة واحدة: هذا الملف كله. يجلب الكود الحقيقي من موقع القالب ويشغّله،
+// فلن تحتاج إلى تعديل شيء هنا بعد ذلك.
 var CODE_URL = 'https://esraamshoaib3-star.github.io/law-office-template/apps-script/OfficeApi.gs';
 function doGet(e) { return boot_(e); }
 function doPost(e) { return boot_(e); }
@@ -92,42 +92,42 @@ function boot_(e) {
 }</pre>
     <div class="row">
       <button class="p-btn p-btn-primary" id="copyBtn" type="button">انسخ الكود</button>
-      <button class="p-btn p-btn-ghost" id="selectBtn" type="button">حددي الكود</button>
+      <button class="p-btn p-btn-ghost" id="selectBtn" type="button">تحديد الكود</button>
     </div>
     <div class="done" id="copyDone"></div>
     <div class="count" id="count"></div>
-    <div class="note">الطريقة التانية: «حددي الكود» بيعلّم الكود كله على الشاشة. على الموبايل اضغطي مطوّلاً جوه الكود واختاري «نسخ»، وعلى الكمبيوتر Ctrl+C.<br>سطر <span class="mono" dir="ltr">perms_</span> اللي جوه الكود بيخلّي جوجل تطلب صلاحية الشيتات وقت الموافقة، فالطلبات بتتحفظ في شيت. لو الصلاحية مش متوفرة، الطلبات بتتحفظ في سجل السكريبت نفسه، وبتنقل للشيت لوحدها لما الصلاحية تتوفر.</div>
+    <div class="note">الطريقة الثانية: «تحديد الكود» يحدد الكود كله على الشاشة. على الموبايل اضغط مطولًا داخل الكود واختر «نسخ»، وعلى الكمبيوتر Ctrl+C.<br>سطر <span class="mono" dir="ltr">perms_</span> ما داخل الكود يجعل جوجل تطلب صلاحية الشيتات وقت الموافقة، فتُحفظ الطلبات في شيت. إذا لم تتوفر الصلاحية، تُحفظ الطلبات في سجل السكريبت نفسه، وتنتقل إلى الشيت تلقائيًا عند توفر الصلاحية.</div>
   </div>
 
 
 
   <div class="card" id="perOfficeCard">
     <h2>مكتب جديد: قائمة التشغيل خطوة بخطوة</h2>
-    <p class="small" style="margin:0 0 12px">كل مكتب بياخد حسابه الخاص. الخطوات دي بتتعمل مرة واحدة لكل مكتب، وبتخلي التذكير والتنبيهات تتبعت من إيميل المكتب نفسه.</p>
+    <p class="small" style="margin:0 0 12px">يأخذ كل مكتب حسابه الخاص. تُنفَّذ هذه الخطوات مرة واحدة لكل مكتب، وتجعل التذكير والتنبيهات تُرسل من إيميل المكتب نفسه.</p>
     <ol class="steps">
-      <li>اعملي حساب جيميل جديد للمكتب (مثال: <span class="mono" dir="ltr">office.name@gmail.com</span>).</li>
-      <li>ادخلي بيه على <span class="mono" dir="ltr">script.new</span> واعملي مشروع جديد.</li>
-      <li>انسخي اللصقة من «الخطوات» فوق، الصقيها في المحرر، واحفظي (💾).</li>
+      <li>أنشئ حساب جيميل جديدًا للمكتب (مثال: <span class="mono" dir="ltr">office.name@gmail.com</span>).</li>
+      <li>ادخل به على <span class="mono" dir="ltr">script.new</span> وأنشئ مشروعًا جديدًا.</li>
+      <li>انسخ اللصقة من «الخطوات» أعلاه، والصقها في المحرر، واحفظ (💾).</li>
       <li>Deploy ← Web app ← Execute as: Me ← Who has access: Anyone ← Deploy ← Authorize access ← Advanced ← Go to … (unsafe) ← Allow.</li>
-      <li>خدي رابط <span class="mono" dir="ltr">/exec</span> وحطيه في <span class="mono" dir="ltr">endpoint</span> في <span class="mono" dir="ltr">office.json</span>.</li>
-      <li>حطي إيميل المكتب في <span class="mono" dir="ltr">office_email</span> في نفس الملف، وارفعي الملف.</li>
-      <li>لو عايزة التذكير اليومي: اعملي خطوة «تذكير الجلسات» تحت بنفس الحساب، ووافقي على صلاحية الإيميل.</li>
-      <li>من لوحة المكتب ← الأجندة القضائية: اتأكدي إن إيميل المكتب ظاهر، واختاري ساعة التذكير.</li>
-      <li>سلّمي المحامي إيميل المكتب وكلمة سرها، وغيّريها لحاجة هو بس يعرفها.</li>
+      <li>خذ رابط <span class="mono" dir="ltr">/exec</span> وضعه في <span class="mono" dir="ltr">endpoint</span> في <span class="mono" dir="ltr">office.json</span>.</li>
+      <li>ضع إيميل المكتب في <span class="mono" dir="ltr">office_email</span> في نفس الملف، وارفعي الملف.</li>
+      <li>لتفعيل التذكير اليومي: نفّذ خطوة «تذكير الجلسات» أدناه بالحساب نفسه، ووافق على صلاحية البريد.</li>
+      <li>من لوحة المكتب ← الأجندة القضائية: تأكد أن إيميل المكتب ظاهر، واختر ساعة التذكير.</li>
+      <li>سلّم المحامي إيميل المكتب وكلمة السر، وغيّرها إلى شيء يعرفه هو وحده.</li>
     </ol>
-    <div class="note">لو مكتب مش عايز تذكير ولا تنبيهات، سيب <span class="mono" dir="ltr">office_email</span> فاضي: كل حاجة تانية بتشتغل عادي.</div>
+    <div class="note">إذا لم يرغب المكتب في تذكير أو تنبيهات، اترك <span class="mono" dir="ltr">office_email</span> فارغ: كل شيء آخر يعمل عاديًا.</div>
   </div>
 
   <div class="card" id="remindCard">
     <h2>تذكير الجلسات بالإيميل (اختياري)</h2>
-    <p class="small" style="margin:0 0 10px">التذكير بيبعت للمكتب إيميل كل صباح الساعة ٧ فيه جلسات النهاردة وبكرة. الإيميل بيتبعت من حسابك أنت عن طريق جوجل، عشان كده محتاج صلاحية إضافية: <strong>إرسال إيميل باسمك</strong> و<strong>إدارة المؤقتات</strong>. من غير الخطوة دي كل حاجة تانية شغالة زي ما هي، والتذكير بيفضل مقفول.</p>
+    <p class="small" style="margin:0 0 10px">يرسل التذكير إلى المكتب بريدًا كل صباح الساعة 7 فيه جلسات اليوم والغد. يُرسل البريد من حسابك أنت عبر جوجل، لذلك يحتاج صلاحية إضافية: <strong>إرسال إيميل باسمك</strong> و<strong>إدارة المؤقتات</strong>. بدون هذه الخطوة يعمل كل شيء آخر كما هو، ويبقى التذكير متوقفًا.</p>
     <ol class="steps">
-      <li>في نفس المشروع اللي عملتيه، اختاري الكل (Ctrl+A) وامسحي اللي فيه.</li>
-      <li>اضغطي «انسخ كود التذكير» تحت والصقيه مكانه، وبعدين احفظي (💾).</li>
-      <li>من <span class="mono" dir="ltr">Deploy</span> ← <span class="mono" dir="ltr">Manage deployments</span> ← علامة القلم ✏️ ← <span class="mono" dir="ltr">Version: New version</span> ← <span class="mono" dir="ltr">Deploy</span>. الرابط بيفضل هو هو.</li>
-      <li>ارجعي للوحة المكتب ← الأجندة القضائية ← «تذكير الجلسات بالإيميل»: اكتبي إيميل المكتب واضغطي «شغّل التذكير».</li>
-      <li>جوجل هتطلب صلاحية الإرسال أول مرة (أو أول ما تضغطي «ابعت تجربة دلوقتي»): <span class="mono" dir="ltr">Advanced</span> ← <span class="mono" dir="ltr">Go to … (unsafe)</span> ← <span class="mono" dir="ltr">Allow</span>.</li>
-      <li>لو وصلك إيميل التجربة يبقى شغال. المؤقت اليومي بيتبعت لوحده بعد كده.</li>
+      <li>في المشروع نفسه الذي أنشأته، اختر الكل (Ctrl+A) وامسح ما فيه.</li>
+      <li>اضغط «انسخ كود التذكير» أدناه والصقه في مكانه، ثم احفظ (💾).</li>
+      <li>من <span class="mono" dir="ltr">Deploy</span> ← <span class="mono" dir="ltr">Manage deployments</span> ← علامة القلم ✏️ ← <span class="mono" dir="ltr">Version: New version</span> ← <span class="mono" dir="ltr">Deploy</span>. الرابط يبقى كما هو.</li>
+      <li>عُد إلى لوحة المكتب ← الأجندة القضائية ← «تذكير الجلسات بالإيميل»: اكتب إيميل المكتب واضغط «شغّل التذكير».</li>
+      <li>ستطلب جوجل صلاحية الإرسال في المرة الأولى (أو عند الضغط على «أرسل تجربة الآن»): <span class="mono" dir="ltr">Advanced</span> ← <span class="mono" dir="ltr">Go to … (unsafe)</span> ← <span class="mono" dir="ltr">Allow</span>.</li>
+      <li>إذا وصلك إيميل التجربة فهو يعمل. يُرسل المؤقت اليومي تلقائيًا بعد ذلك.</li>
     </ol>
     <pre class="code" id="codeMail">// LAW-OFFICE-API v1 + تذكير الجلسات
 // نفس اللصقة، وبس بتزيد صلاحية الإيميل والمؤقتات.
@@ -146,15 +146,15 @@ function boot_(e) {
 }</pre>
     <div class="row">
       <button class="p-btn p-btn-primary" id="copyMailBtn" type="button">انسخ كود التذكير</button>
-      <button class="p-btn p-btn-ghost" id="selectMailBtn" type="button">حددي الكود</button>
+      <button class="p-btn p-btn-ghost" id="selectMailBtn" type="button">تحديد الكود</button>
     </div>
     <div class="done" id="mailDone"></div>
-    <div class="note">ليه الصلاحية دي؟ جوجل مش بتسمح لأي سكريبت يبعت إيميل من غير موافقة صريحة من صاحب الحساب. السطرين <span class="mono" dir="ltr">perms_</span> و<span class="mono" dir="ltr">remindPerms_</span> هما اللي بيخلّوا جوجل تطلب الصلاحيتين دول وقت الموافقة. السجل مش بيستخدمهم في أي حاجة تانية: مفيش قراءة لإيميلاتك، ومفيش إرسال لأي عميل.</div>
+    <div class="note">لماذا هذه الصلاحية؟ لا تسمح جوجل لأي سكريبت بإرسال بريد دون موافقة صريحة من صاحب الحساب. السطران <span class="mono" dir="ltr">perms_</span> و<span class="mono" dir="ltr">remindPerms_</span> هما اللذان يجعلان جوجل تطلب الصلاحيتين وقت الموافقة. لا يستخدمهما السجل في أي شيء آخر: لا قراءة لإيميلاتك، ولا إرسال لأي عميل.</div>
   </div>
 
   <div class="card">
     <h2>اختبر الرابط قبل ما تبعته</h2>
-    <p class="small muted" style="margin:0">بعد النشر جوجل بيديك رابط طويل بينتهي بـ <span class="mono">/exec</span>. حطيه هنا واضغطي «اختبر الرابط».</p>
+    <p class="small muted" style="margin:0">بعد النشر يعطيك جوجل رابطًا طويلًا ينتهي بـ <span class="mono">/exec</span>. ضعه هنا واضغط «اختبر الرابط».</p>
     <div class="test">
       <input id="testUrl" type="url" placeholder="https://script.google.com/macros/s/..../exec" autocomplete="off" spellcheck="false">
       <button class="p-btn p-btn-dark" id="testBtn" type="button">اختبر الرابط</button>
@@ -163,9 +163,9 @@ function boot_(e) {
   </div>
 
   <div class="card">
-    <h2>إيه اللي بيحصل بعد كده</h2>
-    <p class="small" style="margin:0">السجل بيحفظ كل طلب: رقمه، اسم العميل، رقمه، نوع الملف، الملخص، الحالة، الميعاد، ومرجع التحويل. المكان: شيت جوجل بيعمله لوحده أول مرة لو صلاحية الشيتات متاحة، وإلا سجل السكريبت نفسه، وبيتنقل للشيت أول ما الصلاحية تتاح. صفحة العميل بتسجل الطلب، صفحة التتبع بتقراه، ولوحة المكتب بتعدل الحالة والميعاد. البيانات دي بتفضل بعد قفل الصفحة وبتظهر من أي جهاز.</p>
-    <div class="note">كل الأسماء والأرقام في نسخة العرض وهمية. السجل ده تجريبي، ومتكتبيش فيه بيانات عميل حقيقي.</div>
+    <h2>ما يحدث بعد ذلك</h2>
+    <p class="small" style="margin:0">يحفظ السجل كل طلب: رقمه، واسم العميل، ورقمه، ونوع الملف، والملخص، والحالة، والميعاد، ومرجع التحويل. المكان: شيت جوجل يُنشئه تلقائيًا في المرة الأولى إذا توفرت صلاحية الشيتات، وإلا فسجل السكريبت نفسه، وينتقل إلى الشيت بمجرد توفر الصلاحية. صفحة العميل تسجل الطلب، وصفحة التتبع تقرأه، ولوحة المكتب تعدل الحالة والميعاد. تبقى هذه البيانات بعد إغلاق الصفحة وتظهر من أي جهاز.</p>
+    <div class="note">كل الأسماء والأرقام في نسخة العرض وهمية. هذا السجل تجريبي، ولا تكتب فيه بيانات عميل حقيقي.</div>
   </div>
 </main>
 
@@ -194,9 +194,9 @@ function copyFallback() {
   selectCode();
   try {
     var good = document.execCommand('copy');
-    if (good) { say('اتنسخ (' + CODE.length + ' حرف). اتأكدي إن أول سطر // LAW-OFFICE-API v1'); return; }
+    if (good) { say('اتنسخ (' + CODE.length + ' حرف). تأكد أن السطر الأول // LAW-OFFICE-API v1'); return; }
   } catch (e) {}
-  say('مقدرناش ننسخ لوحدنا. الكود اتحدد على الشاشة (' + CODE.length + ' حرف): اضغطي مطوّلاً واختاري «نسخ».', true);
+  say('تعذّر النسخ تلقائيًا. حُدِّد الكود على الشاشة (' + CODE.length + ' حرف): اضغط مطولًا واختر «نسخ».', true);
 }
 
 document.getElementById('copyBtn').addEventListener('click', function () {
@@ -205,14 +205,14 @@ document.getElementById('copyBtn').addEventListener('click', function () {
   navigator.clipboard.writeText(text).then(function () {
     say('اتنسخ ' + text.length + ' حرف. بنتأكد من الحافظة…');
     if (!navigator.clipboard.readText) {
-      say('اتنسخ ' + text.length + ' حرف. اتأكدي إن أول سطر // LAW-OFFICE-API v1');
+      say('اتنسخ ' + text.length + ' حرف. تأكد أن السطر الأول // LAW-OFFICE-API v1');
       return;
     }
     var settled = false;
     var timer = setTimeout(function () {
       if (settled) return;
       settled = true;
-      say('اتنسخ ' + text.length + ' حرف. المتصفح مش سامح لنا نتأكد من الحافظة، فلو اللصق طلع فاضي أو ناقص استخدمي «حددي الكود».');
+      say('اتنسخ ' + text.length + ' حرف. المتصفح لا يسمح لنا بالتأكد من الحافظة، فإذا كان اللصق فارغًا أو ناقصًا فاستخدم «تحديد الكود».');
     }, 1800);
     navigator.clipboard.readText().then(function (back) {
       if (settled) return;
@@ -221,25 +221,25 @@ document.getElementById('copyBtn').addEventListener('click', function () {
       if (back === text) {
         say('اتنسخ ✓ واتأكدنا من الحافظة: ' + back.length + ' حرف، أول سطر // LAW-OFFICE-API v1');
       } else if (!back) {
-        say('الحافظة رجعت فاضية، فالنسخ مش مضمون. استخدمي «حددي الكود» وانسخيه بإيدك.', true);
+        say('رجعت الحافظة فارغة، فالنسخ غير مضمون. استخدم «تحديد الكود» وانسخه يدويًا.', true);
       } else {
-        say('الحافظة ناقصة: ' + back.length + ' حرف من ' + text.length + '. استخدمي «حددي الكود» وانسخيه بإيدك.', true);
+        say('الحافظة ناقصة: ' + back.length + ' حرف من ' + text.length + '. استخدم «تحديد الكود» وانسخه يدويًا.', true);
       }
     }, function () {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      say('اتنسخ ' + text.length + ' حرف. المتصفح مش سامح لنا نتأكد من الحافظة، فلو اللصق طلع فاضي أو ناقص استخدمي «حددي الكود».');
+      say('اتنسخ ' + text.length + ' حرف. المتصفح لا يسمح لنا بالتأكد من الحافظة، فإذا كان اللصق فارغًا أو ناقصًا فاستخدم «تحديد الكود».');
     });
   }, copyFallback);
 });
 
 document.getElementById('selectBtn').addEventListener('click', function () {
   selectCode();
-  say('الكود اتحدد كله. على الموبايل: اضغطي مطوّلاً جوه الكود ← «نسخ». على الكمبيوتر: Ctrl+C');
+  say('تم تحديد الكود كله. على الموبايل: اضغط مطولًا داخل الكود ← «نسخ». على الكمبيوتر: Ctrl+C');
 });
 
-/* حالة السجل: بنقرا office.json عشان نعرف هل الرابط متركب ولا لأ */
+/* حالة السجل: بنقرا office.json لمعرفة ما إذا كان الرابط مثبتًا أم لا */
 fetch('office.json?t=' + Date.now(), { cache: 'no-store' })
   .then(function (r) { return r.ok ? r.json() : null; })
   .then(function (cfg) {
@@ -248,18 +248,18 @@ fetch('office.json?t=' + Date.now(), { cache: 'no-store' })
     var ep = cfg && typeof cfg.endpoint === 'string' ? cfg.endpoint.trim() : '';
     if (ep) {
       dot.className = 'dot on';
-      txt.innerHTML = 'السجل شغال ✓ الطلبات بتفضل موجودة من أي جهاز.<br><span class="mono">' + ep + '</span>';
+      txt.innerHTML = 'السجل يعمل ✓ تبقى الطلبات محفوظة من أي جهاز.<br><span class="mono">' + ep + '</span>';
       var input = document.getElementById('testUrl');
       if (input) input.value = ep;
-      /* نسخة جديدة؟ الرابط اللي في office.json بتاع المكتب الحالي، فلازم يتشال */
+      /* نسخة جديدة؟ الرابط الموجود في office.json الخاص بالمكتب الحالي، فيجب حذفه */
       if (!cfg.site_id && !document.getElementById('newOfficeNote')) {
         var warn = document.createElement('div');
         warn.id = 'newOfficeNote';
         warn.style.cssText = 'margin-top:10px;padding:10px 12px;border-radius:10px;background:#fff7e6;border:1px solid #f0d9a8;color:#7a5b12;font-size:.86rem;line-height:1.7;text-align:start';
-        warn.innerHTML = '<strong>لو النسخة دي لمكتب جديد:</strong> الرابط اللي فوق بتاع المكتب اللي النسخة دي متاخدة منه. امسحي <span class="mono" dir="ltr">endpoint</span> و <span class="mono" dir="ltr">site_id</span> و <span class="mono" dir="ltr">sheet_id</span> من <span class="mono" dir="ltr">office.json</span> الأول، وإلا بيانات المكتب الجديد هتتسجل في حساب جوجل بتاع المكتب ده.';
+        warn.innerHTML = '<strong>إذا كانت هذه النسخة لمكتب جديد:</strong> الرابط أعلاه خاص بالمكتب الذي أُخذت منه هذه النسخة. امسح <span class="mono" dir="ltr">endpoint</span> و <span class="mono" dir="ltr">site_id</span> و <span class="mono" dir="ltr">sheet_id</span> من <span class="mono" dir="ltr">office.json</span> أولًا، وإلا ستُسجَّل بيانات المكتب الجديد في حساب جوجل الخاص بهذا المكتب.';
         txt.parentNode.insertBefore(warn, txt.nextSibling);
       }
-      /* نعرف الطلبات بتتحفظ فين بالظبط: شيت جوجل ولا سجل السكريبت */
+      /* معرفة أين تُحفظ الطلبات بالضبط: شيت جوجل أم سجل السكريبت */
       fetch(ep + (ep.indexOf('?') >= 0 ? '&' : '?') + 'action=ping&t=' + Date.now(), { cache: 'no-store' })
         .then(function (r) { return r.text(); })
         .then(function (t) {
@@ -267,17 +267,17 @@ fetch('office.json?t=' + Date.now(), { cache: 'no-store' })
           try { d = JSON.parse(t); } catch (e) {}
           if (!d || d.ok !== true) return;
           txt.innerHTML = d.store === 'sheet'
-            ? 'السجل شغال ✓ الطلبات بتتحفظ في شيت جوجل وبتفضل موجودة من أي جهاز.<br><span class="mono">' + ep + '</span>'
-            : 'السجل شغال ✓ الطلبات بتتحفظ في سجل السكريبت نفسه وبتفضل موجودة من أي جهاز.<br>عشان تتحفظ في شيت جوجل: الصقي الكود اللي في الصفحة دي تاني ووافقي على صلاحية الشيتات.<br><span class="mono">' + ep + '</span>';
+            ? 'السجل يعمل ✓ تُحفظ الطلبات في شيت جوجل وتبقى موجودة من أي جهاز.<br><span class="mono">' + ep + '</span>'
+            : 'السجل يعمل ✓ تُحفظ الطلبات في سجل السكريبت نفسه وتبقى موجودة من أي جهاز.<br>لحفظها في شيت جوجل: الصق الكود الموجود في هذه الصفحة مرة أخرى ووافق على صلاحية الشيتات.<br><span class="mono">' + ep + '</span>';
         })
         .catch(function () {});
     } else {
       dot.className = 'dot off';
-      txt.textContent = 'لسه مش متشغّل: كل نسخة بتحفظ الطلبات في متصفح الزائر بس. اعملي الخطوات اللي تحت مرة واحدة.';
+      txt.textContent = 'لم يُشغَّل بعد: كل نسخة تحفظ الطلبات في متصفح الزائر فقط. نفّذ الخطوات أدناه مرة واحدة.';
     }
   })
   .catch(function () {
-    document.getElementById('statusText').textContent = 'مقدرناش نقرا إعدادات الموقع. اعملي الخطوات اللي تحت.';
+    document.getElementById('statusText').textContent = 'تعذّرت قراءة إعدادات الموقع. نفّذ الخطوات أدناه.';
   });
 
 /* اختبار رابط /exec */
@@ -286,7 +286,7 @@ document.getElementById('testBtn').addEventListener('click', function () {
   var url = (document.getElementById('testUrl').value || '').trim();
   out.innerHTML = '';
   if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_\-]+\/exec$/.test(url)) {
-    out.innerHTML = '<div class="badline">الرابط مش شكله صح. لازم يبدأ بـ <span class="mono">https://script.google.com/macros/s/</span> وينتهي بـ <span class="mono">/exec</span>.</div>';
+    out.innerHTML = '<div class="badline">شكل الرابط غير صحيح. يجب أن يبدأ بـ <span class="mono">https://script.google.com/macros/s/</span> وينتهي بـ <span class="mono">/exec</span>.</div>';
     return;
   }
   out.innerHTML = '<div class="okline">بنجرب…</div>';
@@ -297,20 +297,20 @@ document.getElementById('testBtn').addEventListener('click', function () {
       var data = null;
       try { data = JSON.parse(txt); } catch (e) {}
       if (data && data.ok === true) {
-        out.innerHTML = '<div class="okline"><strong>شغال ✓</strong> السجل بيرد: <span class="mono">' + txt.replace(/[<>&]/g, '') + '</span><br>ابعتلي الرابط ده وأنا أركبه في الموقع.</div>';
+        out.innerHTML = '<div class="okline"><strong>يعمل ✓</strong> السجل بيرد: <span class="mono">' + txt.replace(/[<>&]/g, '') + '</span><br>أرسل لي هذا الرابط وأنا أركبه في الموقع.</div>';
       } else if (/Script function not found/i.test(txt)) {
-        out.innerHTML = '<div class="badline">النشر مش مكتمل: <span class="mono">Script function not found: doGet</span>.<br>يعني الكود مش متحفظ أو النشر اتعمل قبل الحفظ. ارجعي: احفظي المشروع، وبعدين Deploy ← Manage deployments ← القلم ← Version: New version ← Deploy.</div>';
+        out.innerHTML = '<div class="badline">النشر غير مكتمل: <span class="mono">Script function not found: doGet</span>.<br>أي أن الكود غير محفوظ أو تم النشر قبل الحفظ. عُد: احفظ المشروع، وبعد ذلك Deploy ← Manage deployments ← القلم ← Version: New version ← Deploy.</div>';
       } else {
-        out.innerHTML = '<div class="badline">الرد مش متوقع:<br><span class="mono">' + String(txt).replace(/[<>&]/g, '').slice(0, 300) + '</span></div>';
+        out.innerHTML = '<div class="badline">الرد غير متوقع:<br><span class="mono">' + String(txt).replace(/[<>&]/g, '').slice(0, 300) + '</span></div>';
       }
     })
     .catch(function () {
-      out.innerHTML = '<div class="badline">مش قادرين نوصل للرابط. راجعي إنه منسوخ كامل، وإن الوصول في النشر «Anyone».</div>';
+      out.innerHTML = '<div class="badline">تعذّر الوصول إلى الرابط. راجع أنه منسوخ كاملًا، وأن الوصول في النشر «Anyone».</div>';
     });
 });
 </script>
 <script>
-/* كود التذكير: نفس منطق النسخ، على العنصر التاني */
+/* كود التذكير: نفس منطق النسخ، على العنصر الثاني */
 var MAILCODE = document.getElementById('codeMail').textContent;
 var mailDone = document.getElementById('mailDone');
 function mailSay(msg, bad) { mailDone.textContent = msg; mailDone.className = bad ? 'done bad' : 'done'; }
@@ -327,19 +327,19 @@ document.getElementById('copyMailBtn').addEventListener('click', function () {
   var text = MAILCODE;
   if (!navigator.clipboard || !navigator.clipboard.writeText) {
     selectMail();
-    mailSay('مقدرناش ننسخ لوحدنا. الكود اتحدد على الشاشة (' + text.length + ' حرف): اضغطي مطوّلاً واختاري «نسخ».', true);
+    mailSay('تعذّر النسخ تلقائيًا. حُدِّد الكود على الشاشة (' + text.length + ' حرف): اضغط مطولًا واختر «نسخ».', true);
     return;
   }
   navigator.clipboard.writeText(text).then(function () {
-    mailSay('اتنسخ ' + text.length + ' حرف. اتأكدي إن أول سطر // LAW-OFFICE-API v1 + تذكير الجلسات');
+    mailSay('اتنسخ ' + text.length + ' حرف. تأكد أن السطر الأول // LAW-OFFICE-API v1 + تذكير الجلسات');
   }, function () {
     selectMail();
-    mailSay('النسخ مش مسموح من المتصفح ده. الكود اتحدد على الشاشة: اضغطي مطوّلاً واختاري «نسخ».', true);
+    mailSay('النسخ غير مسموح من هذا المتصفح. حُدِّد الكود على الشاشة: اضغط مطولًا واختر «نسخ».', true);
   });
 });
 document.getElementById('selectMailBtn').addEventListener('click', function () {
   selectMail();
-  mailSay('الكود اتحدد كله. على الموبايل: اضغطي مطوّلاً جوه الكود ← «نسخ». على الكمبيوتر: Ctrl+C');
+  mailSay('تم تحديد الكود كله. على الموبايل: اضغط مطولًا داخل الكود ← «نسخ». على الكمبيوتر: Ctrl+C');
 });
 </script>
 </body>

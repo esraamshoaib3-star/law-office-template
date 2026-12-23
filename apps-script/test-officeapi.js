@@ -246,7 +246,7 @@ const afterDel = post({ action: 'admin', site: 'template_system_v1', code: 'OFFI
 check('delete removes the row', afterDel.ok === true && !afterDel.requests.some(r => r.number === target), afterDel);
 check('delete keeps the others', afterDel.requests.length === beforeDel.requests.length - 1, [beforeDel.requests.length, afterDel.requests.length]);
 const trackDeleted = post({ action: 'track', site: 'template_system_v1', number: target, phone: '01000000001' });
-check('track after delete says not found', trackDeleted.ok === false && /مفيش طلب/.test(trackDeleted.error || ''), trackDeleted);
+check('track after delete says not found', trackDeleted.ok === false && /لا يوجد طلب/.test(trackDeleted.error || ''), trackDeleted);
 const delMissing = post({ action: 'admin', site: 'template_system_v1', code: 'OFFICE-2026', op: 'deleteRequest', number: 'AL-000000-9999' });
 check('deleting an unknown number reports not found', delMissing.ok === false, delMissing);
 

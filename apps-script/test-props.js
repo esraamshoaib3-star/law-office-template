@@ -149,7 +149,7 @@ const pvictim = pv.requests.find(r => r.name === 'عميل وهمي').number;
 const pgone = post(api, { action: 'admin', site: SITE, code: 'OFFICE-2026', op: 'deleteRequest', number: pvictim });
 check('delete works in props mode', pgone.ok === true && !pgone.requests.some(r => r.number === pvictim), pgone);
 const ptrack = post(api, { action: 'track', site: SITE, number: pvictim, phone: '01011112222' });
-check('track after delete in props mode says not found', ptrack.ok === false && /مفيش طلب/.test(ptrack.error || ''), ptrack);
+check('track after delete in props mode says not found', ptrack.ok === false && /لا يوجد طلب/.test(ptrack.error || ''), ptrack);
 check('props key removed', !propsMap['R:' + SITE + ':' + pvictim], Object.keys(propsMap).filter(k => k.indexOf('R:') === 0));
 
 // fresh instance, same props: data survives

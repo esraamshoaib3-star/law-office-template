@@ -7,14 +7,14 @@
 <meta name="description" content="الجلسات ومواعيد الاستشارات.">
 <meta name="theme-color" content="#0d1b31">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="product.css?v=8d3f0b6a1">
+<link rel="stylesheet" href="product.css?v=c71b4e9f0">
 </head>
 <body class="p-app dash-app">
 <div class="gate-wrap" id="gate">
     <div class="gate">
       <span class="p-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M7 21h10"/><path d="M5 7h14"/><path d="M5 7 2 14h6L5 7Z"/><path d="M19 7l-3 7h6l-3-7Z"/></svg></span>
       <h1 id="gateTitle">دخول لوحة المكتب</h1>
-      <p id="gateSub">اسم الدخول وكلمة السر اللي ظبطتيهم.</p>
+      <p id="gateSub">اسم الدخول وكلمة السر التي حددتهما.</p>
       <form id="gateForm">
         <div class="field">
           <label for="ownLogin">اسم الدخول</label>
@@ -52,7 +52,7 @@
       <a class="dash-link" href="team.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/><path d="M18 3l1 1 1-1"/></svg> المحامون والمساعدون</a>
       <a class="dash-link" href="portal.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg> بوابة الموكلين</a>
       <a class="dash-link" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></svg> الموقع</a>
-      <div class="dash-note">البيانات بتتحفظ في سجل المكتب المشترك.<br><a href="setup.html" style="text-decoration:underline">تشغيل السجل المشترك</a></div>
+      <div class="dash-note">تُحفظ البيانات في سجل المكتب المشترك.<br><a href="setup.html" style="text-decoration:underline">تشغيل السجل المشترك</a></div>
     </aside>
     <div class="dash-main">
       <div class="dash-top">
@@ -111,18 +111,18 @@
             <span class="small muted" id="remindState">—</span>
           </div>
           <div style="padding:14px">
-            <p class="small muted" style="margin:0 0 10px">كل صباح الساعة ٧، المكتب بيوصله إيميل فيه جلسات النهاردة وبكرة. الإيميل بيتبعت من حساب المكتب نفسه، ومفيش أي رسالة بتوصل للعميل.</p>
+            <p class="small muted" style="margin:0 0 10px">كل صباح الساعة 7 يصل إلى المكتب بريد فيه جلسات اليوم والغد. يُرسل البريد من حساب المكتب نفسه، ولا تصل أي رسالة إلى العميل.</p>
             <div class="row-actions" style="gap:8px;flex-wrap:wrap;align-items:center">
               <input class="p-in" id="remindEmail" type="email" dir="ltr" placeholder="office@example.com" style="min-width:230px" autocomplete="off">
               <label class="small muted" for="remindHour" style="display:inline-flex;align-items:center;gap:6px">الساعة
                 <input class="p-in" id="remindHour" type="number" min="0" max="23" step="1" value="7" dir="ltr" style="width:74px">
               </label>
               <button class="btn-mini primary" id="remindOn" type="button">شغّل التذكير</button>
-              <button class="btn-mini" id="remindNow" type="button">ابعت تجربة دلوقتي</button>
+              <button class="btn-mini" id="remindNow" type="button">أرسل تجربة الآن</button>
               <button class="btn-mini" id="remindOff" type="button">وقّفه</button>
             </div>
             <p class="small" id="remindOut" style="margin:10px 0 0"></p>
-            <p class="small muted" style="margin:10px 0 0">أول مرة بس جوجل هتطلب صلاحية إرسال إيميل من حساب المكتب. لو الطلب مظهرش، اعملي خطوة «تذكير الجلسات» في <a href="setup.html" style="text-decoration:underline">صفحة التشغيل</a>.</p>
+            <p class="small muted" style="margin:10px 0 0">في المرة الأولى فقط ستطلب جوجل صلاحية إرسال بريد من حساب المكتب. إذا لم يظهر الطلب، نفّذ خطوة «تذكير الجلسات» في <a href="setup.html" style="text-decoration:underline">صفحة التشغيل</a>.</p>
           </div>
         </div>
 <div class="panel" id="notifyPanel">
@@ -131,10 +131,10 @@
             <span class="small muted" id="notifyState">—</span>
           </div>
           <div style="padding:14px">
-            <p class="small muted" style="margin:0 0 10px">تنبيه لكل حدث: طلب جديد، عميل جديد، جلسة النهاردة، جلسة بكرة. كل حدث بيتبعت مرة واحدة بس، ومفيش رسالة بتوصل للعميل.</p>
+            <p class="small muted" style="margin:0 0 10px">تنبيه لكل حدث: طلب جديد، عميل جديد، جلسة اليوم، جلسة الغد. يُرسل كل حدث مرة واحدة فقط، ولا تصل أي رسالة إلى العميل.</p>
             <div class="row-actions" style="gap:8px;flex-wrap:wrap;align-items:center">
               <select class="p-in" id="notifyChannel" style="min-width:200px">
-                <option value="">مش متحددة</option>
+                <option value="">غير محددة</option>
                 <option value="email">إيميل المكتب</option>
                 <option value="telegram">تيليجرام</option>
               </select>
@@ -159,7 +159,7 @@
           <div class="agenda" id="agenda"></div>
         </div>
 
-        <p class="small muted" style="margin-top:14px">الجلسات والمواعيد بتتقرأ وتتكتب في سجل المكتب. مفيش مزامنة مع جوجل كالندر — ده بيتربط بحساب المكتب بعد التخصيص.</p>
+        <p class="small muted" style="margin-top:14px">تُقرأ الجلسات والمواعيد وتُكتب في سجل المكتب. لا توجد مزامنة مع تقويم جوجل — يُربط ذلك بحساب المكتب بعد التخصيص.</p>
       </div>
     </div>
   </div>
@@ -213,7 +213,7 @@
       <h3 id="pwTitle">كلمة سر بوابة الموكلين</h3>
       <p class="small muted" id="pwWho" style="margin:0 0 10px"></p>
       <div class="field"><label for="pwValue">كلمة السر الجديدة</label><input class="p-in" id="pwValue" type="text" autocomplete="off" placeholder="6 حروف أو أرقام على الأقل"></div>
-      <p class="small muted" style="margin:6px 0 0">بتتحفظ مشفّرة، ومش هتظهر تاني. لو العميل نسيها، اعملي واحدة جديدة من هنا.</p>
+      <p class="small muted" style="margin:6px 0 0">تُحفظ مشفّرة، ولن تظهر مرة أخرى. إذا نسيها العميل، أنشئ واحدة جديدة من هنا.</p>
       <div class="modal-actions">
         <button class="btn-mini primary" id="pwSave" type="button">حفظ كلمة السر</button>
         <button class="btn-mini" id="pwCancel" type="button">إلغاء</button>
@@ -232,7 +232,7 @@
         <select class="p-in" id="payMethod"><option>كاش</option><option>فودافون كاش</option><option>تحويل بنكي</option><option>شيك</option></select>
       </div>
       <div class="field"><label for="payNote">ملاحظة</label><input class="p-in" id="payNote" type="text" placeholder="اختياري"></div>
-      <p class="small muted" style="margin:6px 0 0">الدفعة بتتسجل كسطر ثابت. لو اتحسبت غلط، اعكسها من كشف الحساب بدل ما تعدّلها.</p>
+      <p class="small muted" style="margin:6px 0 0">تُسجَّل الدفعة كسطر ثابت. إذا سُجِّلت خطأً، اعكسها من كشف الحساب بدلًا من تعديلها.</p>
       <div class="modal-actions">
         <button class="btn-mini primary" id="paySave" type="button">سجّل الدفعة</button>
         <button class="btn-mini" id="payCancel" type="button">إلغاء</button>
@@ -245,7 +245,7 @@
       <h3 id="feeTitle">رسوم الاتفاق</h3>
       <p class="small muted" id="feeWho" style="margin:0 0 10px"></p>
       <div class="field"><label for="feeAmount">المبلغ المتفق عليه (ج.م)</label><input class="p-in" id="feeAmount" type="text" inputmode="decimal" dir="ltr" placeholder="0.00"></div>
-      <p class="small muted" style="margin:6px 0 0">المتبقي بيتحسب من الرسوم ناقص الدفعات، مش رقم بيتكتب بإيدك.</p>
+      <p class="small muted" style="margin:6px 0 0">يُحسب المتبقي من الرسوم ناقص الدفعات، وليس رقمًا يُكتب يدويًا.</p>
       <div class="modal-actions">
         <button class="btn-mini primary" id="feeSave" type="button">حفظ الرسوم</button>
         <button class="btn-mini" id="feeCancel" type="button">إلغاء</button>
@@ -268,7 +268,7 @@
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="revTitle">
       <h3 id="revTitle">عكس دفعة</h3>
       <p id="revText" style="margin:0 0 6px"></p>
-      <p class="small muted" style="margin:0">العكس بيسجل سطر جديد بالسالب، والدفعة الأصلية بتفضل زي ما هي في الكشف.</p>
+      <p class="small muted" style="margin:0">يُسجِّل العكس سطرًا جديدًا بالقيمة السالبة، وتبقى الدفعة الأصلية كما هي في الكشف.</p>
       <div class="modal-actions">
         <button class="btn-mini danger" id="revYes" type="button">اعكس الدفعة</button>
         <button class="btn-mini" id="revNo" type="button">إلغاء</button>
@@ -280,7 +280,7 @@
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="delTitle">
       <h3 id="delTitle">حذف الطلب</h3>
       <p>هتحذف الطلب <strong dir="ltr" id="delNum"></strong> للعميل <strong id="delName"></strong>؟</p>
-      <p class="small muted" style="margin:6px 0 0">الحذف نهائي، ومش هينفع ترجعه.</p>
+      <p class="small muted" style="margin:6px 0 0">الحذف نهائي، ولا يمكن التراجع عنه.</p>
       <div class="modal-actions">
         <button class="btn-mini danger" id="delYes" type="button">احذف الطلب</button>
         <button class="btn-mini" id="delNo" type="button">إلغاء</button>
@@ -291,6 +291,6 @@
     <div class="toast" id="toast"></div>
 
 <script src="system.js?v=5b2d8c704"></script>
-<script src="dash.js?v=93b7f1e05"></script>
+<script src="dash.js?v=a4f2d8c31"></script>
 </body>
 </html>

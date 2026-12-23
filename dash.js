@@ -4,7 +4,7 @@
   "use strict";
 
   var KEY = "template_owner_token";
-  /* الرمز بيتحفظ على الجهاز لحد ما صاحبه يضغط «خروج» */
+  /* يُحفظ الرمز على الجهاز حتى يضغط صاحبه «خروج» */
   function rememberCode(v) {
     try { localStorage.setItem(KEY, v); } catch (e) {}
     try { sessionStorage.setItem(KEY, v); } catch (e2) {}
@@ -82,7 +82,7 @@
     });
   }
 
-  /* إيميل المكتب في office.json بيكفي: أول مرة بيتظبط التذكير والتنبيهات عليه لوحده */
+  /* إيميل المكتب في office.json يكفي: في المرة الأولى يُضبط التذكير والتنبيهات عليه تلقائيًا */
   var officeEmailDone = false;
   function bootstrapOfficeEmail() {
     if (officeEmailDone) return;
@@ -93,7 +93,7 @@
     officeEmailDone = true;
     var hour = Number($("remindHour") ? $("remindHour").value : (state.reminder && state.reminder.hour) || 7);
     reminderAction({ op: "reminderSave", email: email, enabled: true, hour: hour },
-      "التذكير اليومي اتظبط على إيميل المكتب اللي في office.json (" + email + ").");
+      "ضُبط التذكير اليومي على إيميل المكتب الموجود في office.json (" + email + ").");
     notifyAction({ op: "notifySave", channel: "email", email: email }, "");
   }
 
@@ -116,16 +116,16 @@
     if ($("kpis")) {
       $("kpis").innerHTML =
         kpi("إجمالي الطلبات", rs.length, "كل الطلبات المسجلة") +
-        kpi("جديد", counts["جديد"] || 0, "محتاج مراجعة") +
-        kpi("محدد له ميعاد", counts["محدد له ميعاد"] || 0, "عليه موعد") +
-        kpi("بانتظار تأكيد التحويل", waiting, "دفع محتاج تأكيد") +
+        kpi("جديد", counts["جديد"] || 0, "يحتاج مراجعة") +
+        kpi("محدد له ميعاد", counts["محدد له ميعاد"] || 0, "له موعد") +
+        kpi("بانتظار تأكيد التحويل", waiting, "دفع يحتاج تأكيد") +
         kpi("جلسات قادمة", upcomingHearings(), nextHearingLabel()) +
         kpi("مواعيد قانونية", (state.deadlines || []).filter(function (d) { return !d.done; }).length, nextDeadlineLabel());
     }
 
     if ($("reqBody")) {
       var rows = filtered().map(rowHTML).join("");
-      $("reqBody").innerHTML = rows || '<tr><td colspan="8"><div class="empty">مفيش طلبات مطابقة.</div></td></tr>';
+      $("reqBody").innerHTML = rows || '<tr><td colspan="8"><div class="empty">لا توجد طلبات مطابقة.</div></td></tr>';
       if ($("reqCount")) $("reqCount").textContent = filtered().length + " من " + rs.length;
     }
 
@@ -189,9 +189,9 @@
     var n = dayDiff(dateStr);
     if (n === null) return "";
     if (n === 0) return "النهاردة";
-    if (n === 1) return "بكرة";
+    if (n === 1) return "غدًا";
     if (n > 1) return "بعد " + n + " يوم";
-    if (n === -1) return "امبارح";
+    if (n === -1) return "أمس";
     return "فاتت من " + Math.abs(n) + " يوم";
   }
   function byDate(a, b) { return String(a.date + " " + (a.time || "")).localeCompare(String(b.date + " " + (b.time || ""))); }
@@ -208,7 +208,7 @@
   function nextHearingLabel() {
     var t = todayStr();
     var list = (state.hearings || []).filter(function (h) { return String(h.date) >= t; }).sort(byDate);
-    if (!list.length) return "مفيش جلسات مسجلة";
+    if (!list.length) return "لا توجد جلسات مسجلة";
     return dayLabel(list[0].date) + " · " + list[0].date;
   }
   function openDeadlines() {
@@ -216,7 +216,7 @@
   }
   function nextDeadlineLabel() {
     var nx = openDeadlines()[0];
-    return nx ? nx.title + " · " + dayLabel(nx.date) : "مفيش مواعيد مفتوحة";
+    return nx ? nx.title + " · " + dayLabel(nx.date) : "لا توجد مواعيد مفتوحة";
   }
 
   /* قايمة مختصرة في صفحة الأجندة، عشان المواعيد القانونية تبان جنب الجلسات */
@@ -226,7 +226,7 @@
     var list = openDeadlines();
     if ($("deadlineMiniCount")) $("deadlineMiniCount").textContent = list.length ? list.length + " ميعاد مفتوح" : "";
     if (!list.length) {
-      body.innerHTML = '<tr><td colspan="6"><div class="empty">مفيش مواعيد قانونية مفتوحة.</div></td></tr>';
+      body.innerHTML = '<tr><td colspan="6"><div class="empty">لا توجد مواعيد قانونية مفتوحة.</div></td></tr>';
       return;
     }
     body.innerHTML = list.slice(0, 6).map(function (d) {
@@ -267,10 +267,10 @@
       var isSel = String(selected || '') === String(x.id);
       if (!x.active && !isSel) return;
       if (isSel) found = true;
-      opts += '<option value="' + esc(x.id) + '"' + (isSel ? " selected" : "") + ">" + esc(x.name) + (x.active ? "" : " (مش مفعّل)") + "</option>";
+      opts += '<option value="' + esc(x.id) + '"' + (isSel ? " selected" : "") + ">" + esc(x.name) + (x.active ? "" : " (غير مُفعَّل)") + "</option>";
     });
     if (selected && !found) {
-      opts += '<option value="' + esc(selected) + '" selected>(مش في الفريق)</option>';
+      opts += '<option value="' + esc(selected) + '" selected>(ليس في الفريق)</option>';
     }
     return opts;
   }
@@ -318,20 +318,20 @@
         '<td class="client"><b>' + esc(s2.name) + '</b></td>' +
         '<td dir="ltr" data-label="الموبايل">' + esc(s2.phone) + '</td>' +
         '<td data-label="الدور">' + roleLabel(s2.role) + (s2.canAssign ? ' <span class="pill pill-none">يسند</span>' : '') + '</td>' +
-        '<td data-label="كلمة السر">' + (s2.hasPassword ? '<span class="pill pill-ok">مفعّلة</span>' : '<span class="pill pill-wait">مش متحددة</span>') + '</td>' +
+        '<td data-label="كلمة السر">' + (s2.hasPassword ? '<span class="pill pill-ok">مفعّلة</span>' : '<span class="pill pill-wait">غير محددة</span>') + '</td>' +
         '<td data-label="الملف المسند">' + assignedCount(s2.id) + '</td>' +
         '<td data-label="آخر نشاط">' + (function () {
           var la = lastActivityOf(s2.id);
           return la ? '<span class="small muted" dir="ltr">' + esc(la.at) + '</span><br><span class="small">' + esc(la.text.slice(0, 70)) + '</span>'
-                    : '<span class="small muted">مفيش نشاط مسجل</span>';
+                    : '<span class="small muted">لا يوجد نشاط مسجل</span>';
         })() + '</td>' +
-        '<td data-label="الحالة">' + (s2.active ? '<span class="pill pill-ok">شغال</span>' : '<span class="pill pill-none">موقوف</span>') + '</td>' +
+        '<td data-label="الحالة">' + (s2.active ? '<span class="pill pill-ok">مُفعَّل</span>' : '<span class="pill pill-none">موقوف</span>') + '</td>' +
         '<td data-label="إجراء"><div class="row-actions">' +
         '<button class="btn-mini" data-act="stedit" data-staff="' + esc(s2.id) + '" type="button">تعديل</button>' +
         '<button class="btn-mini" data-act="stpw" data-staff="' + esc(s2.id) + '" type="button">كلمة السر</button>' +
         '<button class="btn-mini danger" data-act="stdel" data-staff="' + esc(s2.id) + '" type="button">حذف</button>' +
         '</div></td></tr>';
-    }).join("") : '<tr><td colspan="8"><div class="empty">مفيش حسابات للفريق لسه. اضغط «محامي أو مساعد جديد».</div></td></tr>';
+    }).join("") : '<tr><td colspan="8"><div class="empty">لا توجد حسابات للفريق بعد. اضغط «محامي أو مساعد جديد».</div></td></tr>';
     renderActivity();
   }
 
@@ -341,8 +341,8 @@
     $("activityBody").innerHTML = list.length ? list.map(function (a) {
       return '<tr><td data-label="الوقت" dir="ltr"><span class="small">' + esc(a.at) + '</span></td>' +
         '<td data-label="مين" class="client"><b>' + esc(a.staffName || '') + '</b></td>' +
-        '<td data-label="عمل إيه">' + esc(a.text || '') + '</td></tr>';
-    }).join("") : '<tr><td colspan="3"><div class="empty">مفيش نشاط مسجل لسه. أي ملاحظة أو جلسة أو تغيير حالة من الفريق بيظهر هنا.</div></td></tr>';
+        '<td data-label="ما تم">' + esc(a.text || '') + '</td></tr>';
+    }).join("") : '<tr><td colspan="3"><div class="empty">لا يوجد نشاط مسجل بعد. أي ملاحظة أو جلسة أو تغيير حالة من الفريق يظهر هنا.</div></td></tr>';
   }
 
   function renderAssign() {
@@ -362,7 +362,7 @@
       var r = (state.requests || []).filter(function (x) { return String(x.number).toUpperCase() === String(num); })[0] || {};
       rows.push('<tr><td data-label="النوع">طلب</td><td class="client"><b dir="ltr">' + esc(num) + '</b><small>' + esc(r.name || "") + '</small></td><td data-label="المسؤول">' + esc(staffName(state.reqAssign[num])) + '</td></tr>');
     });
-    $("assignBody").innerHTML = rows.length ? rows.join("") : '<tr><td colspan="3"><div class="empty">مفيش حاجة مسندة لحد لسه. الإسناد من صفحة القضية أو الجلسة أو الطلب.</div></td></tr>';
+    $("assignBody").innerHTML = rows.length ? rows.join("") : '<tr><td colspan="3"><div class="empty">لا يوجد شيء مسند إلى أي شخص بعد. الإسناد من صفحة القضية أو الجلسة أو الطلب.</div></td></tr>';
   }
 
   /* ---------- الموكلون ---------- */
@@ -381,7 +381,7 @@
         '<td data-label="إجراء"><button class="btn-mini" data-act="pw" data-phone="' + esc(c.phone) + '" type="button">' +
         (c.hasPassword ? "تغيير كلمة السر" : "كلمة سر") + '</button></td>' +
         '</tr>';
-    }).join("") : '<tr><td colspan="6"><div class="empty">مفيش موكلين لسه. أول طلب أو قضية بيضيفوا العميل هنا.</div></td></tr>';
+    }).join("") : '<tr><td colspan="6"><div class="empty">لا يوجد موكلون بعد. أول طلب أو قضية يضيف العميل هنا.</div></td></tr>';
   }
 
 
@@ -408,7 +408,7 @@
       '<div class="mt"><u>إجمالي الرسوم</u><b>' + fmtP(t.fee) + '</b></div>' +
       '<div class="mt"><u>المحصّل</u><b>' + fmtP(t.paid) + '</b></div>' +
       '<div class="mt"><u>المتبقي</u><b>' + fmtP(t.balance) + '</b></div>';
-    /* كل موكل بيظهر هنا، حتى لو لسه مفيش له حساب، عشان تقدر تحدد الرسوم من الأول */
+    /* يظهر كل موكل هنا، حتى لو لم يكن له حساب بعد، لتحديد الرسوم من البداية */
     var phones = {};
     (state.clients || []).forEach(function (c) { phones[c.phone] = true; });
     (state.accounts || []).forEach(function (a) { phones[a.phone] = true; });
@@ -432,7 +432,7 @@
         '<button class="btn-mini" data-act="fee" data-phone="' + esc(a.phone) + '" type="button">الرسوم</button>' +
         '<button class="btn-mini" data-act="stmt" data-phone="' + esc(a.phone) + '" type="button">كشف</button>' +
         '</div></td></tr>';
-    }).join("") : '<tr><td colspan="6"><div class="empty">مفيش موكلين لسه. أول قضية أو طلب بيضيف العميل هنا، وبعدها تحدد الرسوم.</div></td></tr>';
+    }).join("") : '<tr><td colspan="6"><div class="empty">لا يوجد موكلون بعد. أول قضية أو طلب يضيف العميل هنا، ثم تُحدد الرسوم.</div></td></tr>';
   }
 
   var payPhone = "", feePhone = "", stmtPhone = "", revTarget = "";
@@ -482,7 +482,7 @@
     var a = accountOf(phone);
     stmtPhone = phone;
     $("stmtWho").textContent = clientName(phone) + " · " + phone;
-    if (!a) { $("stmtBody").innerHTML = '<div class="empty">مفيش حساب.</div>'; }
+    if (!a) { $("stmtBody").innerHTML = '<div class="empty">لا يوجد حساب.</div>'; }
     else {
       var rows = (a.payments || []).map(function (p) {
         var isRev = p.kind === "reversal";
@@ -496,7 +496,7 @@
       }).join("");
       $("stmtBody").innerHTML =
         '<div class="stmt-sum"><span>الرسوم: <b>' + fmtP(a.fee) + '</b></span><span>المدفوع: <b>' + fmtP(a.paid) + '</b></span><span>المتبقي: <b>' + fmtP(a.balance) + '</b></span></div>' +
-        (rows || '<div class="empty">مفيش دفعات مسجلة.</div>');
+        (rows || '<div class="empty">لا توجد دفعات مسجلة.</div>');
     }
     $("stmtModal").hidden = false;
   }
@@ -537,7 +537,7 @@
         '<button class="btn-mini" data-act="cedit" data-case="' + esc(c.id) + '" type="button">تعديل القضية</button>' +
         '<button class="btn-mini danger" data-act="cdel" data-case="' + esc(c.id) + '" type="button">حذف</button>' +
         '</div></td></tr>';
-    }).join("") : '<tr><td colspan="7"><div class="empty">مفيش قضايا مسجلة. اضغطي «قضية جديدة».</div></td></tr>';
+    }).join("") : '<tr><td colspan="7"><div class="empty">لا توجد قضايا مسجلة. اضغط «قضية جديدة».</div></td></tr>';
   }
 
   /* ---------- الأجندة القضائية ---------- */
@@ -555,7 +555,7 @@
     var list = (state.hearings || []).slice().sort(byDate);
     if ($("courtCount")) $("courtCount").textContent = list.length ? list.length + " جلسة" : "";
     if (!list.length) {
-      body.innerHTML = '<tr><td colspan="9"><div class="empty">مفيش جلسات مسجلة. اضغط «جلسة جديدة».</div></td></tr>';
+      body.innerHTML = '<tr><td colspan="9"><div class="empty">لا توجد جلسات مسجلة. اضغط «جلسة جديدة».</div></td></tr>';
       if ($("printRange")) $("printRange").textContent = "";
       return;
     }
@@ -568,7 +568,7 @@
       var isPast = String(h.date) < t;
       return '<tr class="' + (isNext ? "next-row" : "") + (isPast ? " past-row" : "") + '" data-h="' + esc(h.id) + '">' +
         '<td data-label="التاريخ" dir="ltr"><b>' + esc(h.date) + "</b>" +
-          (isNext ? ' <span class="pill pill-booked">الجلسة الجاية</span>' : "") + "</td>" +
+          (isNext ? ' <span class="pill pill-booked">الجلسة التالية</span>' : "") + "</td>" +
         '<td data-label="اليوم">' + esc(dayName(h.date)) + "</td>" +
         '<td data-label="الوقت" dir="ltr">' + esc(h.time || "—") + "</td>" +
         '<td data-label="المحكمة">' + esc(h.court || c.court || "—") + "</td>" +
@@ -620,8 +620,8 @@
     var cid = caseIdFromUrl();
     var c = caseById(cid);
     if (!c) {
-      if ($("caseHeadTitle")) $("caseHeadTitle").textContent = "القضية مش موجودة";
-      $("sessionsBody").innerHTML = '<tr><td colspan="11"><div class="empty">مفيش قضية بالرقم ده. ارجعي لصفحة «الموكلون والقضايا».</div></td></tr>';
+      if ($("caseHeadTitle")) $("caseHeadTitle").textContent = "القضية غير موجودة";
+      $("sessionsBody").innerHTML = '<tr><td colspan="11"><div class="empty">لا توجد قضية بهذا الرقم. عُد إلى صفحة «الموكلون والقضايا».</div></td></tr>';
       if ($("caseDocsList")) $("caseDocsList").innerHTML = "";
       return;
     }
@@ -634,7 +634,7 @@
     if ($("caseFileTitle")) $("caseFileTitle").textContent = "ملف القضية: " + (c.title || "");
     if ($("caseHeadState")) {
       $("caseHeadState").innerHTML = '<span class="pill pill-review">' + esc(c.status || "") + '</span>' +
-        (nextH ? ' <span class="pill pill-booked">الجلسة الجاية ' + esc(nextH.date) + '</span>' : "");
+        (nextH ? ' <span class="pill pill-booked">الجلسة التالية ' + esc(nextH.date) + '</span>' : "");
     }
     if ($("caseFacts")) {
       var facts = [
@@ -646,7 +646,7 @@
         ["تاريخ رفع الدعوى", c.filedAt || "—"],
         ["عدد الجلسات", String(list.length)],
         ["آخر جلسة", lastH ? lastH.date : "—"],
-        ["الجلسة الجاية", nextH ? nextH.date + (nextH.time ? " · " + nextH.time : "") : "—"],
+        ["الجلسة التالية", nextH ? nextH.date + (nextH.time ? " · " + nextH.time : "") : "—"],
         ["المسؤول", staffName(c.assignedTo) || "—"]
       ];
       $("caseFacts").innerHTML = facts.map(function (f) {
@@ -658,7 +658,7 @@
 
     if ($("sessionsCount")) $("sessionsCount").textContent = list.length ? list.length + " جلسة" : "";
     if (!list.length) {
-      $("sessionsBody").innerHTML = '<tr><td colspan="11"><div class="empty">مفيش جلسات مسجلة على القضية دي. اضغط «جلسة جديدة».</div></td></tr>';
+      $("sessionsBody").innerHTML = '<tr><td colspan="11"><div class="empty">لا توجد جلسات مسجلة على هذه القضية. اضغط «جلسة جديدة».</div></td></tr>';
     } else {
       $("sessionsBody").innerHTML = list.map(function (h, i) {
         var prev = i > 0 ? list[i - 1] : null;
@@ -667,20 +667,20 @@
         var isLast = String(h.id) === String((lastH || {}).id);
         var docs = caseDocsOf(cid, h.id);
         var open = String(expandedHearing) === String(h.id);
-        /* تاريخ الجلسة الجاية: من الجلسة اللي بعدها في نفس القضية، والكتابة اليدوية للجلسة الأخيرة بس */
+        /* تاريخ الجلسة التالية: من الجلسة التي تليها في القضية نفسها، والكتابة اليدوية للجلسة الأخيرة فقط */
         var nextDate = next ? next.date : (h.nextDate || "");
         var manualNext = !next && !!h.nextDate;
         var main = '<tr class="' + (isNext ? "next-row" : "") + '" data-session="' + esc(h.id) + '">' +
           '<td data-label="تاريخ الجلسة" dir="ltr"><b>' + esc(h.date) + '</b>' + (h.time ? '<small dir="ltr">' + esc(h.time) + '</small>' : '') + '</td>' +
           '<td data-label="الجلسة السابقة" dir="ltr">' + esc(prev ? prev.date : (c.filedAt || "—")) + '</td>' +
           '<td data-label="رول الجلسة"><b>' + esc(h.roll || "—") + '</b>' +
-            (isNext ? ' <span class="pill pill-booked">الجلسة الجاية</span>' : "") +
+            (isNext ? ' <span class="pill pill-booked">الجلسة التالية</span>' : "") +
             (isLast ? ' <span class="pill pill-warn">آخر جلسة</span>' : "") + '</td>' +
           '<td data-label="رقم الدعوى" dir="ltr">' + esc(h.caseNo || c.caseNo || "—") + '</td>' +
           '<td data-label="نوع القضية">' + esc(c.type || "—") + '</td>' +
           '<td data-label="الموكل" class="client"><b>' + esc(c.name || "") + '</b></td>' +
           '<td data-label="الخصم">' + esc(c.opponent || "—") + '</td>' +
-          '<td data-label="الجلسة الجاية" dir="ltr">' + esc(nextDate || "—") +
+          '<td data-label="الجلسة التالية" dir="ltr">' + esc(nextDate || "—") +
             (manualNext ? ' <span class="small muted">(مكتوبة)</span>' : "") + '</td>' +
           '<td data-label="ملاحظات">' + esc(h.note || "—") + '</td>' +
           '<td data-label="قرار الجلسة">' + esc(h.decision || "—") + '</td>' +
@@ -697,10 +697,10 @@
           '<div><u>المحكمة</u><b>' + esc(h.court || c.court || "—") + '</b></div>' +
           '<div><u>المسؤول</u><b>' + esc(staffName(h.assignedTo || c.assignedTo) || "—") + '</b></div>' +
           '</div>' +
-          '<p class="small" style="margin:10px 0 4px"><b>اللي تم في الجلسة:</b> ' + esc(h.note || "مفيش ملاحظات مسجلة.") + '</p>' +
-          '<p class="small" style="margin:0 0 8px"><b>قرار الجلسة:</b> ' + esc(h.decision || "مفيش قرار مسجل.") + '</p>' +
+          '<p class="small" style="margin:10px 0 4px"><b>ما تم في الجلسة:</b> ' + esc(h.note || "لا توجد ملاحظات مسجلة.") + '</p>' +
+          '<p class="small" style="margin:0 0 8px"><b>قرار الجلسة:</b> ' + esc(h.decision || "لا يوجد قرار مسجل.") + '</p>' +
           '<div class="small muted" style="margin-bottom:6px">مرفقات الجلسة دي:</div>' +
-          (docs.length ? docs.map(function (d) { return docLine(d, true); }).join("") : '<div class="empty" style="padding:12px">مفيش مرفقات على الجلسة دي.</div>') +
+          (docs.length ? docs.map(function (d) { return docLine(d, true); }).join("") : '<div class="empty" style="padding:12px">لا توجد مرفقات على هذه الجلسة.</div>') +
           '<div class="row-actions no-print" style="margin-top:8px">' +
           '<button class="btn-mini primary" data-act="hdocs" data-case="' + esc(cid) + '" data-h="' + esc(h.id) + '" type="button">ارفع مرفق للجلسة</button>' +
           '</div></td></tr>';
@@ -716,7 +716,7 @@
             var h = d.hearingId ? ((state.hearings || []).filter(function (x) { return String(x.id) === String(d.hearingId); })[0] || null) : null;
             return docLine(d, true) + (h ? '<div class="small muted" style="margin:-4px 0 8px">مرفق جلسة ' + esc(h.date) + '</div>' : "");
           }).join("")
-        : '<div class="empty">مفيش مرفقات على القضية لسه. اضغط «رفع مستند».</div>';
+        : '<div class="empty">لا توجد مرفقات على القضية بعد. اضغط «رفع مستند».</div>';
     }
   }
 
@@ -731,7 +731,7 @@
       '<h3 id="demoTitle">مسح البيانات التجريبية</h3>' +
       '<p class="small muted" id="demoIntro" style="margin:0 0 10px"></p>' +
       '<div id="demoList"></div>' +
-      '<p class="small muted" style="margin:10px 0 0">اللي هيتشال نهائي. حساب المكتب وإعدادات التذكير والتنبيهات مابيتلمسوش.</p>' +
+      '<p class="small muted" style="margin:10px 0 0">ما سيُحذف نهائيًا. لا يُمس حساب المكتب وإعدادات التذكير والتنبيهات.</p>' +
       '<div class="modal-actions"><button class="btn-mini danger" id="demoYes" type="button">امسح البيانات دي</button>' +
       '<button class="btn-mini" id="demoNo" type="button">إلغاء</button></div></div>';
     document.body.appendChild(div);
@@ -751,16 +751,16 @@
     $("demoModal").hidden = false;
     api({ code: state.code, op: "demoPreview" }).then(function (res) {
       if (!res || !res.ok) {
-        $("demoList").innerHTML = '<div class="empty">' + esc((res && res.error) || "مش قادرين نجيب القايمة.") + '</div>';
+        $("demoList").innerHTML = '<div class="empty">' + esc((res && res.error) || "تعذّر جلب القائمة.") + '</div>';
         return;
       }
       demoCounts = res.counts || {};
       if (!res.total) {
-        $("demoIntro").textContent = "مفيش بيانات تجريبية متبقية.";
-        $("demoList").innerHTML = '<div class="empty">مفيش حاجة هتتشال.</div>';
+        $("demoIntro").textContent = "لا توجد بيانات تجريبية متبقية.";
+        $("demoList").innerHTML = '<div class="empty">لا يوجد شيء سيُحذف.</div>';
         return;
       }
-      $("demoIntro").textContent = "هيتشال " + res.total + " سجل اتسجل قبل حساب المكتب (قبل " + res.cutoff + ").";
+      $("demoIntro").textContent = "سيُحذف " + res.total + " سجل اتسجل قبل حساب المكتب (قبل " + res.cutoff + ").";
       var it = res.items || {};
       var rows = [];
       function group(title, list, fmt) {
@@ -793,7 +793,7 @@
       closeDemo();
       if ($("demoOut")) {
         var w = state.wiped || null;
-        $("demoOut").textContent = "اتمسحت البيانات التجريبية. حساب المكتب زي ما هو.";
+        $("demoOut").textContent = "تم حذف البيانات التجريبية. حساب المكتب كما هو.";
       }
     });
   }
@@ -811,7 +811,7 @@
         '<div class="mt"><u>مصاريف الشهر</u><b>' + fmtP(tot.month) + '</b></div>';
     }
     if (!list.length) {
-      body.innerHTML = '<tr><td colspan="6"><div class="empty">مفيش مصاريف مسجلة. اضغط «مصروف جديد».</div></td></tr>';
+      body.innerHTML = '<tr><td colspan="6"><div class="empty">لا توجد مصاريف مسجلة. اضغط «مصروف جديد».</div></td></tr>';
       return;
     }
     body.innerHTML = list.map(function (e) {
@@ -847,7 +847,7 @@
   }
 
   function deleteExpense(id) {
-    if (!window.confirm("تمسح المصروف ده؟ الإجمالي هيتعدل.")) return;
+    if (!window.confirm("حذف هذا المصروف؟ سيتغير الإجمالي.")) return;
     refreshAfter(api({ code: state.code, op: "expenseDelete", id: id }));
   }
 
@@ -870,7 +870,7 @@
         '<input class="p-in" id="docsFile" type="file"></div>' +
       '<div class="field"><label for="docsNote">ملاحظة على المستند</label>' +
         '<input class="p-in" id="docsNote" type="text" placeholder="اختياري"></div>' +
-      '<p class="small muted" style="margin:6px 0 0">الملف بيتحفظ في فولدر مستندات المكتب على درايف المكتب. أول مرة جوجل هتطلب صلاحية درايف.</p>' +
+      '<p class="small muted" style="margin:6px 0 0">يُحفظ الملف في مجلد مستندات المكتب على درايف المكتب. في المرة الأولى ستطلب جوجل صلاحية درايف.</p>' +
       '<div class="modal-actions"><button class="btn-mini primary" id="docsUpload" type="button">ارفع المستند</button>' +
       '<button class="btn-mini" id="docsClose" type="button">إغلاق</button></div></div>';
     document.body.appendChild(div);
@@ -897,7 +897,7 @@
     })
       .sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
     if (!list.length) {
-      $("docsList").innerHTML = '<div class="empty">مفيش مستندات على القضية دي لسه.</div>';
+      $("docsList").innerHTML = '<div class="empty">لا توجد مستندات على هذه القضية بعد.</div>';
       return;
     }
     $("docsList").innerHTML = '<div class="tbl-wrap"><table class="tbl docs-tbl"><thead><tr><th>الملف</th><th>الحجم</th><th>اترفع</th><th>إجراء</th></tr></thead><tbody>' +
@@ -940,7 +940,7 @@
   function uploadDoc() {
     var input = $("docsFile");
     var f = input && input.files && input.files[0];
-    if (!f) { toast("اختار الملف الأول."); return; }
+    if (!f) { toast("اختر الملف أولًا."); return; }
     if (f.size > 10 * 1024 * 1024) { toast("أقصى حجم للملف 10 ميجا."); return; }
     var btn = $("docsUpload");
     btn.disabled = true;
@@ -961,7 +961,7 @@
     };
     reader.onerror = function () {
       btn.disabled = false; btn.textContent = "ارفع المستند";
-      toast("مش قادرين نقرا الملف.");
+      toast("تعذّر قراءة الملف.");
     };
     reader.readAsDataURL(f);
   }
@@ -969,7 +969,7 @@
   function downloadDoc(id) {
     var d = (state.documents || []).filter(function (x) { return String(x.id) === String(id); })[0] || {};
     api({ code: state.code, op: "docDownload", id: id }).then(function (res) {
-      if (!res || !res.ok) { toast((res && res.error) || "مش قادرين ننزّل الملف."); return; }
+      if (!res || !res.ok) { toast((res && res.error) || "تعذّر تنزيل الملف."); return; }
       try {
         var bin = atob(res.data);
         var bytes = new Uint8Array(bin.length);
@@ -983,7 +983,7 @@
         a.click();
         document.body.removeChild(a);
         setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-      } catch (e) { toast("الملف اتحمّل بس مش قادرين نجهزه للتنزيل."); }
+      } catch (e) { toast("تم تحميل الملف لكن تعذّر تجهيزه للتنزيل."); }
     });
   }
 
@@ -1037,10 +1037,10 @@
     }
     if ($("deadlineNext")) {
       var next = open.filter(function (d) { var n = dayDiff(d.date); return n !== null && n >= 0; })[0];
-      $("deadlineNext").textContent = next ? "أقرب ميعاد: " + next.title + " — " + next.date + " (" + dayLabel(next.date) + ")" : "مفيش مواعيد مفتوحة.";
+      $("deadlineNext").textContent = next ? "أقرب ميعاد: " + next.title + " — " + next.date + " (" + dayLabel(next.date) + ")" : "لا توجد مواعيد مفتوحة.";
     }
     if (!list.length) {
-      body.innerHTML = '<tr><td colspan="9"><div class="empty">مفيش مواعيد قانونية مسجلة. اضغط «ميعاد جديد».</div></td></tr>';
+      body.innerHTML = '<tr><td colspan="9"><div class="empty">لا توجد مواعيد قانونية مسجلة. اضغط «ميعاد جديد».</div></td></tr>';
       return;
     }
     body.innerHTML = list.map(deadlineRow).join("");
@@ -1064,7 +1064,7 @@
       '<div class="field"><label for="dlCase">القضية</label><select class="p-in" id="dlCase"></select></div>' +
       '<div class="field"><label for="dlAssign">المسؤول</label><select class="p-in" id="dlAssign"></select></div>' +
       '<div class="field"><label for="dlNote">ملاحظات</label><input class="p-in" id="dlNote" type="text" placeholder="اختياري"></div>' +
-      '<p class="small muted" style="margin:6px 0 0">الميعاد بيظهر في الأجندة وفي ملخص الإيميل الصباحي، وبيتقفل بزر «تم» لما يخلص.</p>' +
+      '<p class="small muted" style="margin:6px 0 0">يظهر الميعاد في الأجندة وفي ملخص البريد الصباحي، ويُغلق بزر «تم» عند الانتهاء.</p>' +
       '<div class="modal-actions"><button class="btn-mini primary" id="dlSave" type="button">حفظ الميعاد</button>' +
       '<button class="btn-mini" id="dlCancel" type="button">إلغاء</button></div></div>';
     document.body.appendChild(div);
@@ -1159,7 +1159,7 @@
         ? log.map(function (l) {
             return '<li><span class="small muted" dir="ltr">' + esc(l.at) + "</span> · <b>" + esc(l.by || "") + "</b> · " + esc(l.text) + "</li>";
           }).join("")
-        : '<li class="small muted">مفيش ملاحظات من الفريق على القضية دي.</li>';
+        : '<li class="small muted">لا توجد ملاحظات من الفريق على هذه القضية.</li>';
     }
     $("caseModal").hidden = false;
     $("caseSubject").focus();
@@ -1190,7 +1190,7 @@
     if (selected) sel.value = selected;
   }
   function openHearing(id, caseId) {
-    if (!(state.cases || []).length) { toast("اعملي قضية الأول."); return; }
+    if (!(state.cases || []).length) { toast("أنشئ قضية أولًا."); return; }
     var h = id ? ((state.hearings || []).filter(function (x) { return String(x.id) === String(id); })[0] || {}) : {};
     editingHearing = id || "";
     $("hearingModalTitle").textContent = id ? "تعديل الجلسة" : "جلسة جديدة";
@@ -1226,7 +1226,7 @@
       decision: $("hDecision") ? $("hDecision").value.trim() : "",
       assignedTo: $("hAssign") ? $("hAssign").value : ""
     };
-    if (!body.caseId || !body.date) { toast("اختاري القضية والتاريخ."); return; }
+    if (!body.caseId || !body.date) { toast("اختر القضية والتاريخ."); return; }
     closeHearing();
     refreshAfter(api(body));
   }
@@ -1259,13 +1259,13 @@
   /* دفعة جديدة من أول الصفحة: بنختار الموكل الأول */
   function openPayTop() {
     var list = state.clients || [];
-    if (!list.length) { toast("مفيش موكلين لسه. اعملي موكل جديد الأول."); return; }
+    if (!list.length) { toast("لا يوجد موكلون بعد. أنشئ موكلًا جديدًا أولًا."); return; }
     if (!$("payClient")) { openPay(list[0].phone); return; }
     if ($("payClientWrap")) $("payClientWrap").hidden = false;
     $("payClient").innerHTML = list.map(function (c) {
       return '<option value="' + esc(c.phone) + '">' + esc((c.name || "بدون اسم") + " · " + c.phone) + "</option>";
     }).join("");
-    $("payWho").textContent = "اختار الموكل وبعدين المبلغ.";
+    $("payWho").textContent = "اختر الموكل ثم المبلغ.";
     $("payAmount").value = "";
     $("payDate").value = todayStr();
     $("payNote").value = "";
@@ -1341,9 +1341,9 @@
     if ($("remindEmail") && !$("remindEmail").value) $("remindEmail").value = r.email || "";
     if ($("remindHour") && !$("remindHour").dataset.touched) $("remindHour").value = (r.hour == null ? 7 : r.hour);
     var parts = [];
-    parts.push(r.enabled ? '<span class="pill pill-ok">شغال</span>' : '<span class="pill pill-none">مقفول</span>');
+    parts.push(r.enabled ? '<span class="pill pill-ok">مُفعَّل</span>' : '<span class="pill pill-none">مقفول</span>');
     if (r.email) parts.push(r.email);
-    if (state.reminderTrigger === false && r.enabled) parts.push("المؤقت اليومي لسه مش متظبط");
+    if (state.reminderTrigger === false && r.enabled) parts.push("المؤقت اليومي لم يُضبط بعد");
     if (r.lastSent) parts.push("آخر إرسال " + r.lastSent);
     $("remindState").innerHTML = parts.join(" · ");
   }
@@ -1353,7 +1353,7 @@
     for (var k in payload) if (Object.prototype.hasOwnProperty.call(payload, k)) body[k] = payload[k];
     return api(body).then(function (res) {
       if (!res || !res.ok) {
-        if ($("remindOut")) $("remindOut").textContent = (res && res.error) || "مش قادرين ننفّذ الطلب.";
+        if ($("remindOut")) $("remindOut").textContent = (res && res.error) || "تعذّر تنفيذ الطلب.";
         return res;
       }
       state.reminder = res.reminder || state.reminder;
@@ -1373,12 +1373,12 @@
       state.reqAssign = res.reqAssign || state.reqAssign;
       render();
       var msg = okMsg || "";
-      if (res.trigger && res.trigger.ok === false) msg = res.trigger.error || "المؤقت اليومي مش متظبط.";
+      if (res.trigger && res.trigger.ok === false) msg = res.trigger.error || "المؤقت اليومي غير مضبوط.";
       if (res.trigger && res.trigger.ok && res.trigger.created) msg = "التذكير اتشغّل، والمؤقت اليومي اتظبط على الساعة ٧ الصبح.";
       if (res.send) {
         if (res.send.ok && res.send.sent) msg = "اتبعت إيميل تجربة فيه " + res.send.count + " جلسة على " + res.send.to + ".";
-        else if (res.send.ok && !res.send.sent) msg = res.send.reason || "مفيش جلسات تتبعت.";
-        else msg = res.send.error || "الإرسال مش ناجح.";
+        else if (res.send.ok && !res.send.sent) msg = res.send.reason || "لا توجد جلسات للإرسال.";
+        else msg = res.send.error || "الإرسال غير ناجح.";
       }
       if ($("remindOut")) $("remindOut").textContent = msg;
       return res;
@@ -1390,15 +1390,15 @@
     "request.created": "طلب جديد",
     "client.created": "عميل جديد",
     "hearing.today": "جلسة النهاردة",
-    "hearing.tomorrow": "جلسة بكرة",
+    "hearing.tomorrow": "جلسة غدًا",
     "test": "تنبيه تجربة"
   };
 
   function renderNotify() {
     if (!$("notifyState")) return;
     var n = state.notify || { channel: "" };
-    var label = n.channel === "email" ? "إيميل" : (n.channel === "telegram" ? "تيليجرام" : "مش متحددة");
-    $("notifyState").innerHTML = (n.channel ? '<span class="pill pill-ok">' + label + "</span>" : '<span class="pill pill-none">مش متحددة</span>') +
+    var label = n.channel === "email" ? "إيميل" : (n.channel === "telegram" ? "تيليجرام" : "غير محددة");
+    $("notifyState").innerHTML = (n.channel ? '<span class="pill pill-ok">' + label + "</span>" : '<span class="pill pill-none">غير محددة</span>') +
       (n.hasTelegram ? ' · تيليجرام متسجل' : "");
     if ($("notifyChannel") && !$("notifyChannel").dataset.touched) $("notifyChannel").value = n.channel || "";
     if ($("notifyEmail") && !$("notifyEmail").value) $("notifyEmail").value = n.email || "";
@@ -1406,8 +1406,8 @@
     var list = state.events || [];
     $("eventsList").innerHTML = list.length ? list.map(function (e) {
       return "<li><span class=\"small muted\" dir=\"ltr\">" + esc(e.at) + "</span> · <b>" + esc(EVENT_LABEL[e.type] || e.type) + "</b> · " + esc(e.title) +
-        ' · <span class="pill ' + (e.delivered ? "pill-ok" : "pill-none") + '">' + (e.delivered ? "اتوصل" : "مسجل، مفيش قناة") + "</span></li>";
-    }).join("") : '<li class="small muted">مفيش أحداث مسجلة لسه.</li>';
+        ' · <span class="pill ' + (e.delivered ? "pill-ok" : "pill-none") + '">' + (e.delivered ? "اتوصل" : "مسجل، بلا قناة") + "</span></li>";
+    }).join("") : '<li class="small muted">لا توجد أحداث مسجلة بعد.</li>';
   }
 
   function notifyAction(payload, okMsg) {
@@ -1415,7 +1415,7 @@
     for (var k in payload) if (Object.prototype.hasOwnProperty.call(payload, k)) body[k] = payload[k];
     return api(body).then(function (res) {
       if (!res || !res.ok) {
-        if ($("notifyOut")) $("notifyOut").textContent = (res && res.error) || "مش قادرين نحفظ.";
+        if ($("notifyOut")) $("notifyOut").textContent = (res && res.error) || "تعذّر الحفظ.";
         return res;
       }
       state.notify = res.notify || state.notify;
@@ -1446,9 +1446,9 @@
     if (nw) payload.newPassword = nw;
     if (lg) payload.newLogin = lg;
     Store.ownerChange(state.token, payload).then(function (res) {
-      if (!res || !res.ok) { $("ownOut").textContent = (res && res.error) || "مش قادرين نحفظ."; return; }
+      if (!res || !res.ok) { $("ownOut").textContent = (res && res.error) || "تعذّر الحفظ."; return; }
       state.ownerLogin = res.login || state.ownerLogin;
-      $("ownOut").textContent = "اتحفظ. الدخول بقى باسم " + (res.login || "") + (nw ? " وكلمة السر الجديدة." : ".");
+      $("ownOut").textContent = "تم الحفظ. أصبح الدخول باسم " + (res.login || "") + (nw ? " وكلمة السر الجديدة." : ".");
       $("ownPassCurrent").value = "";
       $("ownPassNew").value = "";
       $("ownLoginNew").value = "";
@@ -1460,7 +1460,7 @@
     if (!$("agenda")) return;
     var list = (state.appointments || []).slice().sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
     if (!list.length) {
-      $("agenda").innerHTML = '<div class="empty">مفيش مواعيد محددة.</div>';
+      $("agenda").innerHTML = '<div class="empty">لا توجد مواعيد محددة.</div>';
       return;
     }
     var byDay = {};
@@ -1522,7 +1522,7 @@
 
   function refreshAfter(promise) {
     return promise.then(function (res) {
-      if (!res || !res.ok) { toast((res && res.error) || "مش قادرين نحفظ التعديل."); return; }
+      if (!res || !res.ok) { toast((res && res.error) || "تعذّر حفظ التعديل."); return; }
       state.requests = res.requests || state.requests;
       state.appointments = res.appointments || state.appointments;
       state.cases = res.cases || state.cases;
@@ -1600,7 +1600,7 @@
       } else if (act === "saveAt") {
         var input = $("reqBody").querySelector('[data-act="at"][data-num="' + num + '"]');
         var val = input && input.value ? input.value.replace("T", " ") : "";
-        if (!val) { toast("اختار تاريخ ووقت الأول."); return; }
+        if (!val) { toast("اختر التاريخ والوقت أولًا."); return; }
         b.disabled = true;
         refreshAfter(api({ code: state.code, op: "setAppointment", number: num, at: val, kind: "استشارة في المكتب" }));
       }
@@ -1669,7 +1669,7 @@
       else if (act === "stpw") openSpw(b.getAttribute("data-staff"));
       else if (act === "stdel") {
         var st = (state.staff || []).filter(function (x) { return String(x.id) === String(b.getAttribute("data-staff")); })[0] || {};
-        if (window.confirm("تحذف حساب " + (st.name || "") + "؟ الملفات المسندة له هتفضل زي ما هي.")) {
+        if (window.confirm("تحذف حساب " + (st.name || "") + "؟ الملفات المسندة إليه ستبقى كما هي.")) {
           refreshAfter(api({ code: state.code, op: "staffDelete", id: b.getAttribute("data-staff") }));
         }
       }
@@ -1705,7 +1705,7 @@
     });
     if ($("remindOn")) $("remindOn").addEventListener("click", function () {
       var email = ($("remindEmail").value || "").trim();
-      if (!email) { toast("اكتب إيميل المكتب الأول."); return; }
+      if (!email) { toast("اكتب إيميل المكتب أولًا."); return; }
       reminderAction({ op: "reminderSave", email: email, enabled: true, hour: Number($("remindHour") ? $("remindHour").value : 7) }, "التذكير اتشغّل.");
     });
     if ($("remindOff")) $("remindOff").addEventListener("click", function () {
@@ -1769,38 +1769,40 @@
     var el = $("modeNote");
     if (!el) return;
     el.innerHTML = Store.online()
-      ? '<strong>متصل بالسجل المشترك:</strong> كل طلب وموكل وقضية ودفعة بيتسجلوا في سجل المكتب، وبيفضلوا محفوظين بعد قفل الصفحة ومن أي جهاز. الدخول بحساب المكتب، والمحامون والمساعدون ليهم حساباتهم على <a href="staff.html" style="text-decoration:underline">صفحة الفريق</a> ومابيشوفوش الحسابات.'
-      : '<strong>وضع محلي:</strong> السجل المشترك مش متشغّل، فالبيانات بتتخزن في المتصفح ده بس. شغّليه من <a href="setup.html" style="text-decoration:underline">صفحة التشغيل</a>.';
+      ? '<strong>متصل بالسجل المشترك:</strong> كل طلب وموكل وقضية ودفعة تُسجَّل في سجل المكتب، وتبقى محفوظة بعد إغلاق الصفحة ومن أي جهاز. الدخول بحساب المكتب، والمحامون والمساعدون لهم حساباتهم على <a href="staff.html" style="text-decoration:underline">صفحة الفريق</a> ولا يرون الحسابات.'
+      : '<strong>وضع محلي:</strong> السجل المشترك غير مُشغَّل، فالبيانات تُخزَّن في هذا المتصفح فقط. شغّله من <a href="setup.html" style="text-decoration:underline">صفحة التشغيل</a>.';
   }
 
   function startGate() {
     applyModeNote();
     Store.ready().then(applyModeNote);
     $("dash").style.display = "none";
-    $("gate").style.display = "grid";
+    /* البوابة مش بتظهر غير لما نتأكد إن مفيش جلسة محفوظة شغالة */
+    $("gate").style.display = "none";
     var mode = "login";
     function setMode(next) {
       mode = next;
       if ($("gateTitle")) $("gateTitle").textContent = next === "setup" ? "إنشاء حساب المكتب" : "دخول لوحة المكتب";
       if ($("gateSub")) $("gateSub").textContent = next === "setup"
-        ? "أول مرة بس: اختاري اسم دخول وكلمة سر للمكتب."
-        : "اسم الدخول وكلمة السر اللي ظبطتيهم.";
+        ? "في المرة الأولى فقط: اختر اسم دخول وكلمة سر للمكتب."
+        : "اسم الدخول وكلمة السر التي حددتهما.";
       if ($("setupFields")) $("setupFields").hidden = next !== "setup";
       if ($("gateBtn")) $("gateBtn").textContent = next === "setup" ? "إنشاء حساب المكتب" : "دخول";
       if ($("gateHint")) $("gateHint").innerHTML = next === "setup"
-        ? "كلمة السر 8 حروف أو أرقام على الأقل، وبتتحفظ مشفّرة. مش هتظهر تاني على الشاشة."
+        ? "كلمة السر 8 حروف أو أرقام على الأقل، وتُحفظ مشفّرة. لن تظهر مرة أخرى على الشاشة."
         : "الدخول لصاحب المكتب بس. المحامون والمساعدون بيدخلوا من <a href=\"staff.html\" style=\"text-decoration:underline\">صفحة الفريق</a> بحسابهم.";
     }
     Store.ownerState().then(function (res) {
       if (res && res.ok && res.hasOwner) state.ownerLogin = res.login || "";
       if (res && res.ok && res.hasOwner === false) setMode("setup");
       else setMode("login");
-      if (res && res.ok && res.hasOwner) { try { sessionStorage.removeItem(KEY); } catch (e) {} }
     }, function () { setMode("login"); });
 
+    /* الدخول بضغطة صريحة على «دخول» أو Enter في خانة كلمة السر بس.
+       مش بنستخدم submit الفورم عشان ملء كلمة السر المحفوظة في المتصفح ما يدخّلش لوحده. */
     var form = $("gateForm");
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
+    if (form) form.addEventListener("submit", function (e) { e.preventDefault(); });
+    function doLogin() {
       var login = ($("ownLogin").value || "").trim();
       var pass = $("ownPass").value || "";
       if (!login || !pass) { $("gateErr").textContent = "اكتب اسم الدخول وكلمة السر."; return; }
@@ -1808,7 +1810,7 @@
       var work;
       if (mode === "setup") {
         if (pass.length < 8) { $("gateErr").textContent = "كلمة السر لازم 8 حروف أو أرقام على الأقل."; return; }
-        if ($("ownPass2") && $("ownPass2").value !== pass) { $("gateErr").textContent = "تأكيد كلمة السر مش مطابق."; return; }
+        if ($("ownPass2") && $("ownPass2").value !== pass) { $("gateErr").textContent = "تأكيد كلمة السر غير مطابق."; return; }
         work = Store.ownerSetup(login, pass);
       } else {
         work = Store.ownerLogin(login, pass);
@@ -1816,7 +1818,7 @@
       work.then(function (res) {
         if (!res || !res.ok) {
           if (res && res.needsSetup) { setMode("setup"); return; }
-          $("gateErr").textContent = (res && res.error) || "مش قادرين ندخّلك دلوقتي.";
+          $("gateErr").textContent = (res && res.error) || "تعذّر تسجيل دخولك الآن.";
           return;
         }
         state.token = res.token;
@@ -1826,20 +1828,37 @@
         if ($("ownPass2")) $("ownPass2").value = "";
         showDash();
       });
+    }
+    if ($("gateBtn")) $("gateBtn").addEventListener("click", function (e) { e.preventDefault(); doLogin(); });
+    ["ownLogin", "ownPass", "ownPass2"].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.keyCode === 13) { e.preventDefault(); doLogin(); }
+      });
     });
 
     var saved = "";
     try { saved = localStorage.getItem(KEY) || ""; } catch (e) {}
-    if (saved) {
-      state.token = saved;
-      Store.ownerState().then(function (res) {
-        if (!res || !res.ok || !res.hasOwner) { return; }
-        api({ op: "list" }).then(function (r2) {
-          if (r2 && r2.ok) showDash();
-          else { state.token = ""; try { localStorage.removeItem(KEY); } catch (e3) {} }
-        });
+    if (!saved) { $("gate").style.display = "grid"; return; }
+    state.token = saved;
+    Store.ownerState().then(function (res) {
+      if (!res || !res.ok || !res.hasOwner) { $("gate").style.display = "grid"; return; }
+      api({ op: "list" }).then(function (r2) {
+        if (r2 && r2.ok) { showDash(); return; }
+        if (r2 && r2.code === "AUTH") {
+          /* الجلسة انتهت فعلاً: نمسح التوكن ونطلب دخول */
+          state.token = "";
+          try { localStorage.removeItem(KEY); } catch (e3) {}
+        } else if ($("gateErr")) {
+          $("gateErr").textContent = "تعذّر الاتصال بالسجل. جرّب مرة أخرى.";
+        }
+        $("gate").style.display = "grid";
+      }, function () {
+        if ($("gateErr")) $("gateErr").textContent = "تعذّر الاتصال بالسجل. جرّب مرة أخرى.";
+        $("gate").style.display = "grid";
       });
-    }
+    }, function () { $("gate").style.display = "grid"; });
   }
 
   document.addEventListener("DOMContentLoaded", startGate);

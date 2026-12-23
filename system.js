@@ -5,7 +5,7 @@
    2) محلي (افتراضي لحد ما السجل يترفع): نفس السلوك بالظبط، والتخزين في المتصفح.
 
    السجل المشترك: نشر واحد بيخدم كل نسخ القالب، وكل نسخة ليها «اسم موقع» (site)
-   بيتحدد من رابط الصفحة، فالبيانات بتفضل منفصلة.
+   يُحدَّد من رابط الصفحة، فتبقى البيانات منفصلة.
 */
 var SYSTEM = { officeEmail: "",
   endpoint: "",                       // ← رابط /exec بعد النشر (أو من office.json)
@@ -86,7 +86,7 @@ var Store = (function () {
   /* ---------- التخزين المحلي (نفس السلوك القديم بالظبط) ---------- */
   function seed() {
     var base = [
-      ["AL-261220-1001", "2026-12-20", "عميل تجريبي 1", "01000000001", "عقارية أو إيجار", "نزاع إيجار منتهي — بيانات تجريبية", "جديد", "", "", "لا يوجد", ""],
+      ["AL-261220-1001", "2026-12-20", "عميل تجريبي 1", "01000000001", "عقارية أو إيجار", "نزاع إيجار منتهٍ — بيانات تجريبية", "جديد", "", "", "لا يوجد", ""],
       ["AL-261219-1002", "2026-12-19", "عميل تجريبي 2", "01000000002", "أسرة أو ميراث", "استفسار عن إجراءات النفقة — بيانات تجريبية", "قيد المراجعة", "", "", "لا يوجد", ""],
       ["AL-261218-1003", "2026-12-18", "عميل تجريبي 3", "01000000003", "عقود أو شركات", "مراجعة عقد شراكة — بيانات تجريبية", "محدد له ميعاد", "2026-12-23 11:00", "VF-000111", "بانتظار تأكيد التحويل", ""],
       ["AL-261217-1004", "2026-12-17", "عميل تجريبي 4", "01000000004", "تنفيذ أو تحصيل", "متابعة تنفيذ حكم — بيانات تجريبية", "مكتمل", "", "", "مؤكد", ""]
@@ -154,12 +154,12 @@ var Store = (function () {
     },
     track: function (number, phone) {
       var req = find(read(), number, phone);
-      return req ? { ok: true, request: req } : { ok: false, error: "مفيش طلب بالرقم والموبايل دول." };
+      return req ? { ok: true, request: req } : { ok: false, error: "لا يوجد طلب بهذا الرقم والموبايل." };
     },
     pay: function (number, phone, ref) {
       var db = read();
       var req = find(db, number, phone);
-      if (!req) return { ok: false, error: "مفيش طلب بالرقم والموبايل دول." };
+      if (!req) return { ok: false, error: "لا يوجد طلب بهذا الرقم والموبايل." };
       req.payRef = ref;
       req.payStatus = "بانتظار تأكيد التحويل";
       req.updatedAt = stamp();
@@ -168,7 +168,7 @@ var Store = (function () {
     },
     admin: function (payload) {
       var db = read();
-      if (payload.code !== SYSTEM.adminCode) return { ok: false, error: "رمز الدخول غلط." };
+      if (payload.code !== SYSTEM.adminCode) return { ok: false, error: "رمز الدخول غير صحيح." };
       var req;
       if (payload.op === "setStatus") {
         req = db.requests.filter(function (r) { return r.number === payload.number; })[0];
@@ -207,7 +207,7 @@ var Store = (function () {
         db.deadlines = (db.deadlines || []).filter(function (d) { return d.caseId !== payload.id; });
       } else if (payload.op === "saveHearing") {
         if (!payload.caseId || !payload.date) return { ok: false, error: "لازم القضية وتاريخ الجلسة." };
-        if (!db.cases.some(function (c) { return c.id === payload.caseId; })) return { ok: false, error: "القضية مش موجودة." };
+        if (!db.cases.some(function (c) { return c.id === payload.caseId; })) return { ok: false, error: "القضية غير موجودة." };
         var hid = payload.id || ("H-" + Date.now());
         var existingH = db.hearings.filter(function (h) { return h.id === hid; })[0];
         var hearingDoc = {
@@ -248,13 +248,13 @@ var Store = (function () {
         var phoneKey = String(payload.phone).replace(/[^\d]/g, "");
         var cl = db.clients.filter(function (c) { return c.phone === phoneKey; })[0];
         if (!cl) { cl = { phone: phoneKey, name: payload.name || "" }; db.clients.push(cl); }
-        cl.hasPassword = true;   // الوضع المحلي مش بيعمل تحقق حقيقي
+        cl.hasPassword = true;   // الوضع المحلي لا يجري تحققًا حقيقيًا
       } else if (payload.op === "deleteRequest") {
         var at = -1;
         for (var i = 0; i < db.requests.length; i++) {
           if (String(db.requests[i].number).toUpperCase() === String(payload.number).toUpperCase()) { at = i; break; }
         }
-        if (at < 0) return { ok: false, error: "الطلب مش موجود." };
+        if (at < 0) return { ok: false, error: "الطلب غير موجود." };
         db.requests.splice(at, 1);
       }
       write(db);
@@ -311,7 +311,7 @@ var Store = (function () {
     });
   }
 
-  /* لو الشبكة وقعت أو السجل مش متاح: نكمل محليًا بدل ما الصفحة تتكسر. */
+  /* إذا انقطعت الشبكة أو كان السجل غير متاح: نكمل محليًا بدل تعطّل الصفحة. */
   function run(payload, fallback) {
     return ready().then(function () {
       if (!online()) return fallback();
@@ -320,7 +320,7 @@ var Store = (function () {
       }, function () {
         var res = fallback();
         res.local = true;
-        res.warning = "السجل مش متاح دلوقتي — البيانات اتسجلت في المتصفح ده مؤقتًا.";
+        res.warning = "السجل غير متاح الآن — سُجِّلت البيانات في هذا المتصفح مؤقتًا.";
         return res;
       });
     });
@@ -344,31 +344,31 @@ var Store = (function () {
     },
     clientLogin: function (phone, password) {
       return ready().then(function () {
-        if (!online()) return { ok: false, error: "بوابة العميل بتشتغل لما السجل المشترك يتشغّل." };
+        if (!online()) return { ok: false, error: "تعمل بوابة العميل عند تشغيل السجل المشترك." };
         return post({ action: "clientLogin", phone: phone, password: password });
       });
     },
     clientData: function (token) {
       return ready().then(function () {
-        if (!online()) return { ok: false, error: "بوابة العميل بتشتغل لما السجل المشترك يتشغّل." };
+        if (!online()) return { ok: false, error: "تعمل بوابة العميل عند تشغيل السجل المشترك." };
         return post({ action: "clientData", token: token });
       });
     },
     ownerState: function () {
       return ready().then(function () {
-        if (!online()) return { ok: false, error: "لوحة المكتب بتشتغل لما السجل المشترك يتشغّل." };
+        if (!online()) return { ok: false, error: "تعمل لوحة المكتب عند تشغيل السجل المشترك." };
         return post({ action: "ownerState" });
       });
     },
     ownerLogin: function (login, password) {
       return ready().then(function () {
-        if (!online()) return { ok: false, error: "لوحة المكتب بتشتغل لما السجل المشترك يتشغّل." };
+        if (!online()) return { ok: false, error: "تعمل لوحة المكتب عند تشغيل السجل المشترك." };
         return post({ action: "ownerLogin", login: login, password: password });
       });
     },
     ownerSetup: function (login, password) {
       return ready().then(function () {
-        if (!online()) return { ok: false, error: "لوحة المكتب بتشتغل لما السجل المشترك يتشغّل." };
+        if (!online()) return { ok: false, error: "تعمل لوحة المكتب عند تشغيل السجل المشترك." };
         return post({ action: "ownerSetup", login: login, password: password });
       });
     },
@@ -382,19 +382,19 @@ var Store = (function () {
       var body = { action: "ownerChange", token: token };
       for (var k in payload) if (Object.prototype.hasOwnProperty.call(payload, k)) body[k] = payload[k];
       return ready().then(function () {
-        if (!online()) return { ok: false, error: "لوحة المكتب بتشتغل لما السجل المشترك يتشغّل." };
+        if (!online()) return { ok: false, error: "تعمل لوحة المكتب عند تشغيل السجل المشترك." };
         return post(body);
       });
     },
     staffLogin: function (phone, password) {
       return ready().then(function () {
-        if (!online()) return { ok: false, error: "صفحة الفريق بتشتغل لما السجل المشترك يتشغّل." };
+        if (!online()) return { ok: false, error: "تعمل صفحة الفريق عند تشغيل السجل المشترك." };
         return post({ action: "staffLogin", phone: phone, password: password });
       });
     },
     staffData: function (token) {
       return ready().then(function () {
-        if (!online()) return { ok: false, error: "صفحة الفريق بتشتغل لما السجل المشترك يتشغّل." };
+        if (!online()) return { ok: false, error: "تعمل صفحة الفريق عند تشغيل السجل المشترك." };
         return post({ action: "staffData", token: token });
       });
     },
@@ -409,7 +409,7 @@ var Store = (function () {
       for (var k in payload) if (Object.prototype.hasOwnProperty.call(payload, k)) body[k] = payload[k];
       body.action = "staffAdd";
       return ready().then(function () {
-        if (!online()) return { ok: false, error: "صفحة الفريق بتشتغل لما السجل المشترك يتشغّل." };
+        if (!online()) return { ok: false, error: "تعمل صفحة الفريق عند تشغيل السجل المشترك." };
         return post(body);
       });
     },

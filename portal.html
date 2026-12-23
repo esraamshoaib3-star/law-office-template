@@ -60,7 +60,7 @@
   <main class="portal-wrap">
     <section id="loginView">
       <div class="portal-head"><h1>دخول العميل</h1></div>
-      <p class="small muted">ادخل برقم الموبايل اللي سجلت بيه، وكلمة السر اللي المكتب ادها لك. لو مش معاك كلمة سر، اتصل بالمكتب.</p>
+      <p class="small muted">ادخل برقم الموبايل الذي سجلت به، وكلمة السر التي أعطاها لك المكتب. إذا لم تكن معك كلمة سر، اتصل بالمكتب.</p>
       <form class="form-card" id="portalLogin" novalidate>
         <div class="field">
           <label for="pPhone">رقم الموبايل</label>
@@ -75,7 +75,7 @@
       </form>
       <div class="info-card" style="margin-top:16px">
         <span class="label">ملاحظة</span>
-        <p class="small muted" style="margin:0">البوابة بتعرض طلباتك وقضاياك وجلساتك أنت بس. أي حد تاني بيدخل بحسابه مش بيشوف بياناتك.</p>
+        <p class="small muted" style="margin:0">تعرض البوابة طلباتك وقضاياك وجلساتك وحدك. أي شخص آخر يدخل بحسابه لا يرى بياناتك.</p>
       </div>
     </section>
 
@@ -93,7 +93,7 @@
         <h2>قضاياي وجلساتها</h2>
         <div id="caseList"></div>
       </div>
-      <p class="small muted">المواعيد والجلسات بتتحدث من المكتب. لو حصل تغيير، المكتب بيكلمك.</p>
+      <p class="small muted">تُحدَّث المواعيد والجلسات من المكتب. إذا حدث تغيير، يتواصل معك المكتب.</p>
     </section>
   </main>
 
@@ -129,9 +129,9 @@
     if (isNaN(a.getTime())) return "";
     var n = Math.round((a.getTime() - b.getTime()) / 86400000);
     if (n === 0) return "النهاردة";
-    if (n === 1) return "بكرة";
+    if (n === 1) return "غدًا";
     if (n > 1) return "بعد " + n + " يوم";
-    if (n === -1) return "امبارح";
+    if (n === -1) return "أمس";
     return "فاتت من " + Math.abs(n) + " يوم";
   }
   var STATUS_CLASS = { "جديد": "st-new", "قيد المراجعة": "st-review", "محدد له ميعاد": "st-booked", "مكتمل": "st-done" };
@@ -155,12 +155,12 @@
     var next = hearings.filter(function (x) { return String(x.h.date) >= todayStr(); })[0];
 
     $("nextHearing").innerHTML = next
-      ? '<div class="next-hearing"><span class="label">الجلسة الجاية</span>' +
+      ? '<div class="next-hearing"><span class="label">الجلسة التالية</span>' +
         '<strong>' + esc(next.c.title) + '</strong>' +
         '<div class="days">' + esc(next.h.date + (next.h.time ? " · " + next.h.time : "")) + ' · ' + esc(dayLabel(next.h.date)) + '</div>' +
         '<div class="small" style="color:#c9d3e2;margin-top:6px">' + esc(next.h.court || next.c.court || "") +
         (next.h.caseNo || next.c.caseNo ? " · قضية " + esc(next.h.caseNo || next.c.caseNo) : "") + '</div></div>'
-      : '<div class="portal-card"><h2>الجلسة الجاية</h2><p class="empty-note" style="margin:0">مفيش جلسات محددة حالياً.</p></div>';
+      : '<div class="portal-card"><h2>الجلسة التالية</h2><p class="empty-note" style="margin:0">لا توجد جلسات محددة حاليًا.</p></div>';
 
     $("reqList").innerHTML = (data.requests && data.requests.length)
       ? data.requests.map(function (r) {
@@ -169,7 +169,7 @@
             '<span><span class="status-pill ' + (STATUS_CLASS[r.status] || "st-new") + '">' + esc(r.status) + '</span></span>' +
             '<span class="small muted">' + esc(r.createdAt) + '</span></div>';
         }).join("")
-      : '<p class="empty-note" style="margin:0">مفيش طلبات مسجلة على رقمك.</p>';
+      : '<p class="empty-note" style="margin:0">لا توجد طلبات مسجلة على رقمك.</p>';
 
     $("caseList").innerHTML = (data.cases && data.cases.length)
       ? data.cases.map(function (c) {
@@ -181,18 +181,20 @@
           }).join("");
           return '<div class="case"><h3>' + esc(c.title) + '</h3>' +
             '<div class="meta">' + esc(c.court || "") + (c.caseNo ? " · قضية " + esc(c.caseNo) : "") + ' · ' + esc(c.status || "") + '</div>' +
-            (rows || '<div class="empty-note">مفيش جلسات مسجلة على القضية دي.</div>') + '</div>';
+            (rows || '<div class="empty-note">لا توجد جلسات مسجلة على هذه القضية.</div>') + '</div>';
         }).join("")
-      : '<p class="empty-note" style="margin:0">مفيش قضايا مسجلة على رقمك.</p>';
+      : '<p class="empty-note" style="margin:0">لا توجد قضايا مسجلة على رقمك.</p>';
   }
 
   function loadData(token) {
     Store.clientData(token).then(function (res) {
       if (!res || !res.ok) {
-        try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+        if (res && res.code === "AUTH") {
+          try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+        }
         $("dataView").hidden = true;
         $("loginView").hidden = false;
-        statusMsg((res && res.error) || "ادخل تاني.", false);
+        statusMsg((res && res.error) || "سجّل الدخول مرة أخرى.", false);
         return;
       }
       $("loginView").hidden = true;
@@ -212,10 +214,10 @@
     Store.clientLogin(phone, pass).then(function (res) {
       if (btn) { btn.disabled = false; btn.textContent = "دخول"; }
       if (!res || !res.ok) {
-        statusMsg((res && res.error) || "رقم الموبايل أو كلمة السر غلط.", false);
+        statusMsg((res && res.error) || "رقم الموبايل أو كلمة السر غير صحيح.", false);
         return;
       }
-      try { sessionStorage.setItem(TOKEN_KEY, res.token); } catch (e2) {}
+      try { localStorage.setItem(TOKEN_KEY, res.token); } catch (e2) {}
       $("pPass").value = "";
       loadData(res.token);
     });
@@ -223,9 +225,9 @@
 
   $("logoutBtn").addEventListener("click", function () {
     var token = "";
-    try { token = sessionStorage.getItem(TOKEN_KEY) || ""; } catch (e) {}
+    try { token = localStorage.getItem(TOKEN_KEY) || ""; } catch (e) {}
     Store.clientLogout(token).then(function () {
-      try { sessionStorage.removeItem(TOKEN_KEY); } catch (e2) {}
+      try { localStorage.removeItem(TOKEN_KEY); } catch (e2) {}
       $("dataView").hidden = true;
       $("loginView").hidden = false;
       statusMsg("خرجت من البوابة.", true);
@@ -233,7 +235,7 @@
   });
 
   var saved = "";
-  try { saved = sessionStorage.getItem(TOKEN_KEY) || ""; } catch (e) {}
+  try { saved = localStorage.getItem(TOKEN_KEY) || ""; } catch (e) {}
   if (saved) loadData(saved);
 
   var y = $("year");

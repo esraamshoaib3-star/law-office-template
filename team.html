@@ -7,14 +7,14 @@
 <meta name="description" content="حسابات المحامين والمساعدين وإسناد الملفات.">
 <meta name="theme-color" content="#0d1b31">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="product.css?v=8d3f0b6a1">
+<link rel="stylesheet" href="product.css?v=c71b4e9f0">
 </head>
 <body class="p-app dash-app">
 <div class="gate-wrap" id="gate">
     <div class="gate">
       <span class="p-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M7 21h10"/><path d="M5 7h14"/><path d="M5 7 2 14h6L5 7Z"/><path d="M19 7l-3 7h6l-3-7Z"/></svg></span>
       <h1 id="gateTitle">دخول لوحة المكتب</h1>
-      <p id="gateSub">اسم الدخول وكلمة السر اللي ظبطتيهم.</p>
+      <p id="gateSub">اسم الدخول وكلمة السر التي حددتهما.</p>
       <form id="gateForm">
         <div class="field">
           <label for="ownLogin">اسم الدخول</label>
@@ -52,7 +52,7 @@
       <a class="dash-link on" href="team.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/><path d="M18 3l1 1 1-1"/></svg> المحامون والمساعدون</a>
       <a class="dash-link" href="portal.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg> بوابة الموكلين</a>
       <a class="dash-link" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></svg> الموقع</a>
-      <div class="dash-note">البيانات بتتحفظ في سجل المكتب المشترك.<br><a href="setup.html" style="text-decoration:underline">تشغيل السجل المشترك</a></div>
+      <div class="dash-note">تُحفظ البيانات في سجل المكتب المشترك.<br><a href="setup.html" style="text-decoration:underline">تشغيل السجل المشترك</a></div>
     </aside>
     <div class="dash-main">
       <div class="dash-top">
@@ -73,7 +73,7 @@
             <span class="small muted" id="ownerState">—</span>
           </div>
           <div style="padding:14px">
-            <p class="small muted" style="margin:0 0 10px">ده حساب صاحب المكتب: بيه الدخول للوحة، وبيه بس الحسابات والفلوس بتتفتح. بيتغيّر من هنا في أي وقت.</p>
+            <p class="small muted" style="margin:0 0 10px">هذا حساب صاحب المكتب: به الدخول إلى اللوحة، وبه وحده تُفتح الحسابات والفلوس. يتغير من هنا في أي وقت.</p>
             <div class="row-actions" style="gap:8px;flex-wrap:wrap;align-items:center">
               <input class="p-in" id="ownLoginNew" type="text" dir="ltr" placeholder="اسم الدخول الجديد" style="min-width:190px" autocomplete="off">
               <input class="p-in" id="ownPassCurrent" type="password" placeholder="كلمة السر الحالية" style="min-width:190px" autocomplete="current-password">
@@ -82,11 +82,11 @@
             </div>
             <p class="small" id="ownOut" style="margin:10px 0 0"></p>
             <div style="border-top:1px solid var(--line);margin:14px 0 0;padding-top:12px">
-              <p class="small muted" style="margin:0 0 8px">البيانات التجريبية: أي موكل أو قضية أو جلسة أو ميعاد أو مستند أو مصروف أو طلب اتسجل <b>قبل</b> ما حساب المكتب يتعمل هو بيانات عرض. الزرار ده بيعرضلك بالظبط اللي هيتشال الأول، وبعدها بيمسحه. حساب المكتب وإعداداته مابيتلمسوش.</p>
+              <p class="small muted" style="margin:0 0 8px">البيانات التجريبية: أي موكل أو قضية أو جلسة أو ميعاد أو مستند أو مصروف أو طلب اتسجل <b>قبل</b> ما سُجِّل قبل إنشاء حساب المكتب هو بيانات عرض. يعرض هذا الزر بالضبط ما سيُحذف أولًا، ثم يحذفه. لا يُمس حساب المكتب وإعداداته.</p>
               <button class="btn-mini danger" id="demoWipeBtn" type="button">مسح البيانات التجريبية</button>
               <p class="small" id="demoOut" style="margin:8px 0 0"></p>
             </div>
-            <p class="small muted" style="margin:10px 0 0">لو نسيتِ كلمة السر: من Apps Script ← Project Settings ← Script properties امسحي الخاصية اللي بتبدأ بـ <span class="mono" dir="ltr">D:</span> وفيها <span class="mono" dir="ltr">:owner:main</span>، وبعدها افتحي لوحة المكتب واعملي حساب من جديد.</p>
+            <p class="small muted" style="margin:10px 0 0">إذا نسيت كلمة السر: من Apps Script ← Project Settings ← Script properties امسح الخاصية التي تبدأ بـ <span class="mono" dir="ltr">D:</span> وفيها <span class="mono" dir="ltr">:owner:main</span>، ثم افتح لوحة المكتب وأنشئ حسابًا جديدًا.</p>
           </div>
         </div>
 <div class="panel" id="teamPanel">
@@ -110,11 +110,11 @@
         <div class="panel" id="activityPanel">
           <div class="panel-head">
             <h2>آخر نشاط الفريق</h2>
-            <span class="small muted">اللي اتعمل فعلاً واتسجل وقت حصوله، الأحدث الأول</span>
+            <span class="small muted">ما تم فعليًا وسُجِّل وقت حدوثه، الأحدث أولًا</span>
           </div>
           <div class="tbl-wrap">
             <table class="tbl">
-              <thead><tr><th>الوقت</th><th>مين</th><th>عمل إيه</th></tr></thead>
+              <thead><tr><th>الوقت</th><th>مين</th><th>ما تم</th></tr></thead>
               <tbody id="activityBody"></tbody>
             </table>
           </div>
@@ -123,7 +123,7 @@
 <div class="panel" id="assignPanel">
           <div class="panel-head">
             <h2>الإسناد الحالي</h2>
-            <span class="small muted">مين مسؤول عن إيه — بيتغيّر من صفحة القضية أو الطلب</span>
+            <span class="small muted">من مسؤول عن ماذا — يتغير من صفحة القضية أو الطلب</span>
           </div>
           <div class="tbl-wrap">
             <table class="tbl">
@@ -181,7 +181,7 @@
       <h3 id="pwTitle">كلمة سر بوابة الموكلين</h3>
       <p class="small muted" id="pwWho" style="margin:0 0 10px"></p>
       <div class="field"><label for="pwValue">كلمة السر الجديدة</label><input class="p-in" id="pwValue" type="text" autocomplete="off" placeholder="6 حروف أو أرقام على الأقل"></div>
-      <p class="small muted" style="margin:6px 0 0">بتتحفظ مشفّرة، ومش هتظهر تاني. لو العميل نسيها، اعملي واحدة جديدة من هنا.</p>
+      <p class="small muted" style="margin:6px 0 0">تُحفظ مشفّرة، ولن تظهر مرة أخرى. إذا نسيها العميل، أنشئ واحدة جديدة من هنا.</p>
       <div class="modal-actions">
         <button class="btn-mini primary" id="pwSave" type="button">حفظ كلمة السر</button>
         <button class="btn-mini" id="pwCancel" type="button">إلغاء</button>
@@ -200,7 +200,7 @@
         <select class="p-in" id="payMethod"><option>كاش</option><option>فودافون كاش</option><option>تحويل بنكي</option><option>شيك</option></select>
       </div>
       <div class="field"><label for="payNote">ملاحظة</label><input class="p-in" id="payNote" type="text" placeholder="اختياري"></div>
-      <p class="small muted" style="margin:6px 0 0">الدفعة بتتسجل كسطر ثابت. لو اتحسبت غلط، اعكسها من كشف الحساب بدل ما تعدّلها.</p>
+      <p class="small muted" style="margin:6px 0 0">تُسجَّل الدفعة كسطر ثابت. إذا سُجِّلت خطأً، اعكسها من كشف الحساب بدلًا من تعديلها.</p>
       <div class="modal-actions">
         <button class="btn-mini primary" id="paySave" type="button">سجّل الدفعة</button>
         <button class="btn-mini" id="payCancel" type="button">إلغاء</button>
@@ -213,7 +213,7 @@
       <h3 id="feeTitle">رسوم الاتفاق</h3>
       <p class="small muted" id="feeWho" style="margin:0 0 10px"></p>
       <div class="field"><label for="feeAmount">المبلغ المتفق عليه (ج.م)</label><input class="p-in" id="feeAmount" type="text" inputmode="decimal" dir="ltr" placeholder="0.00"></div>
-      <p class="small muted" style="margin:6px 0 0">المتبقي بيتحسب من الرسوم ناقص الدفعات، مش رقم بيتكتب بإيدك.</p>
+      <p class="small muted" style="margin:6px 0 0">يُحسب المتبقي من الرسوم ناقص الدفعات، وليس رقمًا يُكتب يدويًا.</p>
       <div class="modal-actions">
         <button class="btn-mini primary" id="feeSave" type="button">حفظ الرسوم</button>
         <button class="btn-mini" id="feeCancel" type="button">إلغاء</button>
@@ -236,7 +236,7 @@
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="revTitle">
       <h3 id="revTitle">عكس دفعة</h3>
       <p id="revText" style="margin:0 0 6px"></p>
-      <p class="small muted" style="margin:0">العكس بيسجل سطر جديد بالسالب، والدفعة الأصلية بتفضل زي ما هي في الكشف.</p>
+      <p class="small muted" style="margin:0">يُسجِّل العكس سطرًا جديدًا بالقيمة السالبة، وتبقى الدفعة الأصلية كما هي في الكشف.</p>
       <div class="modal-actions">
         <button class="btn-mini danger" id="revYes" type="button">اعكس الدفعة</button>
         <button class="btn-mini" id="revNo" type="button">إلغاء</button>
@@ -248,7 +248,7 @@
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="delTitle">
       <h3 id="delTitle">حذف الطلب</h3>
       <p>هتحذف الطلب <strong dir="ltr" id="delNum"></strong> للعميل <strong id="delName"></strong>؟</p>
-      <p class="small muted" style="margin:6px 0 0">الحذف نهائي، ومش هينفع ترجعه.</p>
+      <p class="small muted" style="margin:6px 0 0">الحذف نهائي، ولا يمكن التراجع عنه.</p>
       <div class="modal-actions">
         <button class="btn-mini danger" id="delYes" type="button">احذف الطلب</button>
         <button class="btn-mini" id="delNo" type="button">إلغاء</button>
@@ -265,7 +265,7 @@
         <select class="p-in" id="stRole"><option value="lawyer">محامي</option><option value="assistant">مساعد</option></select>
       </div>
       <div class="field"><label for="stCanAssign" style="display:flex;align-items:center;gap:8px"><input id="stCanAssign" type="checkbox"> يقدر يسند ملفاته لغيره</label></div>
-      <div class="field"><label for="stActive" style="display:flex;align-items:center;gap:8px"><input id="stActive" type="checkbox" checked> الحساب شغال</label></div>
+      <div class="field"><label for="stActive" style="display:flex;align-items:center;gap:8px"><input id="stActive" type="checkbox" checked> الحساب مُفعَّل</label></div>
       <div class="modal-actions">
         <button class="btn-mini primary" id="stSave" type="button">حفظ</button>
         <button class="btn-mini" id="stCancel" type="button">إلغاء</button>
@@ -278,7 +278,7 @@
       <h3 id="spwTitle">كلمة سر المحامي أو المساعد</h3>
       <p class="small muted" id="spwWho" style="margin:0 0 10px"></p>
       <div class="field"><label for="spwValue">كلمة السر الجديدة</label><input class="p-in" id="spwValue" type="text" autocomplete="off" placeholder="6 حروف أو أرقام على الأقل"></div>
-      <p class="small muted" style="margin:6px 0 0">بتتحفظ مشفّرة بملح خاص بكل حساب، ومش هتظهر تاني. لو نسيتها، اعملي واحدة جديدة من هنا.</p>
+      <p class="small muted" style="margin:6px 0 0">تُحفظ مشفّرة بملح خاص بكل حساب، ولن تظهر مرة أخرى. إذا نسيتها، أنشئ واحدة جديدة من هنا.</p>
       <div class="modal-actions">
         <button class="btn-mini primary" id="spwSave" type="button">حفظ كلمة السر</button>
         <button class="btn-mini" id="spwCancel" type="button">إلغاء</button>
@@ -289,6 +289,6 @@
   <div class="toast" id="toast"></div>
 
 <script src="system.js?v=5b2d8c704"></script>
-<script src="dash.js?v=93b7f1e05"></script>
+<script src="dash.js?v=a4f2d8c31"></script>
 </body>
 </html>

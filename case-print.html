@@ -44,7 +44,7 @@
     <div class="range" id="stamp"></div>
   </div>
   <div id="sheetBody"></div>
-  <p class="note">الورقة دي متولدة من سجل المكتب. أي تعديل بيتعمل من لوحة المكتب ← ملف القضية.</p>
+  <p class="note">هذه الورقة مُولَّدة من سجل المكتب. أي تعديل يتم من لوحة المكتب ← ملف القضية.</p>
 </div>
 <script src="system.js?v=5b2d8c704"></script>
 <script>
@@ -75,7 +75,7 @@
     if (!res || !res.ok) { location.replace("clients.html"); return; }
     var cases = res.cases || [];
     var c = cases.filter(function (x) { return String(x.id) === String(cid); })[0];
-    if (!c) { $("sheetBody").innerHTML = '<div class="empty">القضية مش موجودة.</div>'; return; }
+    if (!c) { $("sheetBody").innerHTML = '<div class="empty">القضية غير موجودة.</div>'; return; }
     var hearings = (res.hearings || []).filter(function (h) { return String(h.caseId) === String(cid); })
       .sort(function (a, b) { return String(a.date + " " + (a.time || "")).localeCompare(String(b.date + " " + (b.time || ""))); });
     var docs = (res.documents || []).filter(function (d) { return String(d.caseId) === String(cid); });
@@ -99,7 +99,7 @@
     $("stamp").textContent = "مطبوعة " + today;
 
     if (!hearings.length) {
-      $("sheetBody").innerHTML = '<div class="empty">مفيش جلسات مسجلة على القضية دي.</div>';
+      $("sheetBody").innerHTML = '<div class="empty">لا توجد جلسات مسجلة على هذه القضية.</div>';
       return;
     }
     var rows = hearings.map(function (h, i) {
@@ -122,7 +122,7 @@
         "<td>" + esc(sessionDocs.map(function (d) { return d.name; }).join("، ")) + "</td></tr>";
     }).join("");
     $("sheetBody").innerHTML = '<table><thead><tr>' +
-      ["تاريخ الجلسة", "تاريخ الجلسة السابقة", "رول الجلسة", "رقم الدعوى", "نوع القضية", "اسم الموكل", "اسم الخصم", "تاريخ الجلسة الجاية", "ملاحظات (اللي تم)", "قرار الجلسة", "مرفقات الجلسة"].map(function (x) {
+      ["تاريخ الجلسة", "تاريخ الجلسة السابقة", "رول الجلسة", "رقم الدعوى", "نوع القضية", "اسم الموكل", "اسم الخصم", "تاريخ الجلسة التالية", "ملاحظات (ما تم)", "قرار الجلسة", "مرفقات الجلسة"].map(function (x) {
         return "<th>" + x + "</th>";
       }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table>" +
       '<p class="note">مرفقات القضية كلها: ' + (docs.length ? esc(docs.map(function (d) { return d.name; }).join("، ")) : "مفيش") + '</p>';

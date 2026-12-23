@@ -472,11 +472,11 @@ body.dash-app .btn-mini.primary:hover{background:var(--navy-2)}
   .case-tbl td[data-label="إجراء"]{width:100%}
   .case-tbl td[data-label="إجراء"]::before{display:none}
   .case-tbl td[data-label="تاريخ الجلسة"] small{display:inline;margin:0 0 0 6px}
-  /* ترتيب الكارت: التاريخ، الرول والشارة، القرار، الجلسة الجاية، الأزرار */
+  /* ترتيب الكارت: التاريخ، الرول والشارة، القرار، الجلسة التالية، الأزرار */
   .case-tbl td[data-label="تاريخ الجلسة"]{order:1}
   .case-tbl td[data-label="رول الجلسة"]{order:2}
   .case-tbl td[data-label="قرار الجلسة"]{order:3}
-  .case-tbl td[data-label="الجلسة الجاية"]{order:4}
+  .case-tbl td[data-label="الجلسة التالية"]{order:4}
   .case-tbl td[data-label="إجراء"]{order:5}
   .case-tbl tr.session-details{display:block;padding:0 14px 14px;background:#fbfcfe}
   .case-tbl tr.session-details td{display:block;width:100%}

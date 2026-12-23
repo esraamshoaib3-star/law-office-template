@@ -114,7 +114,7 @@ check('الإيميل فيه المواعيد القانونية', /مواعيد
 check('الإيميل فيه ميعاد النهاردة والتاريخ', mail.body.indexOf(today(0)) >= 0, 'date');
 check('الميعاد المقفول مش في الإيميل', mail.body.indexOf('تسليم مذكرة') < 0, 'done leaked');
 check('الميعاد البعيد مش في الإيميل', mail.body.indexOf('تجديد رخصة المكتب') < 0, 'far leaked');
-check('الإيميل لسه بيقول مفيش رسالة للعميل', mail.body.indexOf('مفيش رسالة اتبعتت لأي عميل') >= 0, 'note');
+check('الإيميل لسه بيقول مفيش رسالة للعميل', mail.body.indexOf('لم تُرسل أي رسالة إلى أي عميل') >= 0, 'note');
 check('html فيه جدول المواعيد', /مواعيد قانونية/.test(mail.htmlBody) && mail.htmlBody.indexOf('استئناف') >= 0, 'html');
 check('عدد المُرسل بيعد المواعيد', r.send.deadlines === 1 && r.send.hearings === 0, r.send);
 

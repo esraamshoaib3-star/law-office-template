@@ -11,7 +11,7 @@
 //
 // التخزين: شيت جوجل لو السكريبت معاه صلاحية الشيتات (الوضع الطبيعي)،
 // وإلا خصائص السكريبت نفسها، عشان النسخة تشتغل من غير أي خطوة زيادة.
-// كل صف فيه عمود «النسخة» (site) — ده اللي بيفصل بيانات كل نسخة عن التانية.
+// كل صف فيه عمود «النسخة» (site) — هذا ما يفصل بيانات كل نسخة عن الأخرى.
 // =====================================================================
 var VERSION = 1;
 var ADMIN_CODE = 'OFFICE-2026';   // الرمز الافتراضي؛ ممكن تغيّره لكل نسخة من شيت «الإعدادات»
@@ -89,7 +89,7 @@ function book_() {
   head_(ss.getSheetByName(SH_APP), HEAD_APP);
   head_(ss.getSheetByName(SH_SET), HEAD_SET);
   props.setProperty(PROP_SHEET, ss.getId());
-  migrateProps_(ss);   // لو كان فيه بيانات محفوظة في خصائص السكريبت، بننقلها للشيت مرة واحدة
+  migrateProps_(ss);   // إذا كانت هناك بيانات محفوظة في خصائص السكريبت، ننقلها إلى الشيت مرة واحدة
   return ss;
 }
 
@@ -427,7 +427,22 @@ function passSet_(doc, password) {
 function newSalt_() { return Utilities.getUuid().replace(/-/g, ''); }
 function newToken_() { return Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''); }
 
-var SESSION_HOURS = 12;
+/* مدة الجلسات: المكتب 30 يوم، الفريق والموكلين 7 أيام، وبتتجدد مع الاستخدام
+   (لما يفضل أقل من نص المدة، بنمددها تاني). الخروج بيمسح التوكن. */
+var OWNER_SESSION_DAYS = 30;
+var STAFF_SESSION_DAYS = 7;
+var CLIENT_SESSION_DAYS = 7;
+var DAY_MS = 86400000;
+
+function renewSession_(site, type, sess, days) {
+  if (!sess) return sess;
+  var now = new Date().getTime();
+  var full = days * DAY_MS;
+  if (Number(sess.exp || 0) - now > full / 2) return sess;
+  sess.exp = now + full;
+  try { docPut(site, type, sess); } catch (e) {}
+  return sess;
+}
 
 function clientLogin_(site, phone, password) {
   var p = normPhone_(phone);
@@ -436,11 +451,11 @@ function clientLogin_(site, phone, password) {
   if (!doc) {
     // نفس الحساب ونفس الرسالة، عشان ما نسرّبش إذا كان الرقم موجود
     hash_(pass, 'unknown-phone-salt');
-    return { ok: false, error: 'رقم الموبايل أو كلمة السر غلط.' };
+    return { ok: false, error: 'رقم الموبايل أو كلمة السر غير صحيح.' };
   }
   var vClient = passVerify_(doc, pass);
   if (!vClient.ok) {
-    return { ok: false, error: 'رقم الموبايل أو كلمة السر غلط.' };
+    return { ok: false, error: 'رقم الموبايل أو كلمة السر غير صحيح.' };
   }
   if (vClient.needsUpgrade) {
     /* ترقية تلقائية للصيغة الأقوى أول دخول ناجح */
@@ -448,7 +463,7 @@ function clientLogin_(site, phone, password) {
     docPut(site, 'client', doc);
   }
   var token = newToken_();
-  var exp = new Date().getTime() + SESSION_HOURS * 3600 * 1000;
+  var exp = new Date().getTime() + CLIENT_SESSION_DAYS * DAY_MS;
   docPut(site, 'session', { id: token, phone: p, exp: exp });
   return { ok: true, token: token, name: doc.name || '', phone: p };
 }
@@ -462,12 +477,12 @@ function clientSession_(site, token) {
     docDelete(site, 'session', t);
     return null;
   }
-  return s;
+  return renewSession_(site, 'session', s, CLIENT_SESSION_DAYS);
 }
 
 function clientData_(site, token) {
   var s = clientSession_(site, token);
-  if (!s) return { ok: false, error: 'الجلسة خلصت. ادخل تاني.' };
+  if (!s) return { ok: false, code: 'AUTH', error: 'انتهت الجلسة. سجّل الدخول مرة أخرى.' };
   var phone = normPhone_(s.phone);
   var me = docGet(site, 'client', phone) || { name: '' };
   var requests = dbList(site).requests.filter(function (r) {
@@ -593,12 +608,12 @@ function addPayment_(site, body) {
 function reversePayment_(site, body) {
   var phone = normPhone_(body.phone);
   var id = String(body.paymentId || '').trim();
-  if (!phone || !id) return { ok: false, error: 'الدفعة مش محددة.' };
+  if (!phone || !id) return { ok: false, error: 'الدفعة غير محددة.' };
   var original = docGet(site, 'payment', id);
-  if (!original || normPhone_(original.phone) !== phone) return { ok: false, error: 'الدفعة مش موجودة.' };
+  if (!original || normPhone_(original.phone) !== phone) return { ok: false, error: 'الدفعة غير موجودة.' };
   if (String(original.kind) !== 'payment') return { ok: false, error: 'ينفع نعكس دفعة أصلية بس.' };
   var existing = docList(site, 'payment').filter(function (p) { return String(p.reverses) === id; });
-  if (existing.length) return { ok: false, error: 'الدفعة دي اتعكست قبل كده.' };
+  if (existing.length) return { ok: false, error: 'تم عكس هذه الدفعة سابقًا.' };
   var rev = {
     id: nextId_('R'),
     phone: phone,
@@ -642,7 +657,7 @@ function saveCase_(site, body) {
   };
   if (!doc.phone || !doc.title) return { ok: false, error: 'لازم رقم موبايل العميل وموضوع القضية.' };
   if (doc.assignedTo && String(doc.assignedTo) !== String(existing.assignedTo || '') && !staffById_(site, doc.assignedTo)) {
-    return { ok: false, error: 'الشخص ده مش موجود.' };
+    return { ok: false, error: 'هذا الشخص غير موجود.' };
   }
   docPut(site, 'case', doc);
   return { ok: true, case: doc };
@@ -668,9 +683,9 @@ function saveHearing_(site, body) {
     updatedAt: now_()
   };
   if (!doc.caseId || !doc.date) return { ok: false, error: 'لازم القضية وتاريخ الجلسة.' };
-  if (doc.nextDate && !/^\d{4}-\d{2}-\d{2}$/.test(doc.nextDate)) return { ok: false, error: 'تاريخ الجلسة الجاية لازم يكون YYYY-MM-DD.' };
-  if (doc.nextDate && String(doc.nextDate) < String(doc.date)) return { ok: false, error: 'تاريخ الجلسة الجاية مابيسبقش تاريخ الجلسة نفسها.' };
-  if (!docGet(site, 'case', doc.caseId)) return { ok: false, error: 'القضية مش موجودة.' };
+  if (doc.nextDate && !/^\d{4}-\d{2}-\d{2}$/.test(doc.nextDate)) return { ok: false, error: 'تاريخ الجلسة التالية لازم يكون YYYY-MM-DD.' };
+  if (doc.nextDate && String(doc.nextDate) < String(doc.date)) return { ok: false, error: 'تاريخ الجلسة التالية لا يسبق تاريخ الجلسة نفسها.' };
+  if (!docGet(site, 'case', doc.caseId)) return { ok: false, error: 'القضية غير موجودة.' };
   docPut(site, 'hearing', doc);
   return { ok: true, hearing: doc };
 }
@@ -682,7 +697,7 @@ function saveHearing_(site, body) {
 function demoPreview_(site) {
   var o = ownerGet_(site);
   var cutoff = o ? String(o.setAt || '') : '';
-  if (!cutoff) return { ok: false, error: 'لسه مفيش حساب مكتب، فمفيش علامة تميز البيانات التجريبية.' };
+  if (!cutoff) return { ok: false, error: 'لا يوجد حساب مكتب بعد، فلا توجد علامة تميز البيانات التجريبية.' };
   function before_(t) { return !t || String(t) < cutoff; }
   var items = { clients: [], cases: [], hearings: [], deadlines: [], documents: [], expenses: [], payments: [], requests: [], staff: [], activity: [], events: [] };
   docList(site, 'client').forEach(function (c) { if (before_(c.setAt || c.createdAt)) items.clients.push({ phone: c.phone, name: c.name || '' }); });
@@ -773,7 +788,7 @@ function expenseSave_(site, body) {
 
 function expenseDelete_(site, body) {
   var rec = docGet(site, 'expense', body.id);
-  if (!rec) return { ok: false, error: 'المصروف مش موجود.' };
+  if (!rec) return { ok: false, error: 'المصروف غير موجود.' };
   docDelete(site, 'expense', body.id);
   return { ok: true };
 }
@@ -813,11 +828,11 @@ function docUpload_(site, body) {
   var name = String(body.name || '').trim();
   var mime = String(body.mime || 'application/octet-stream').trim();
   var data = String(body.data || '');
-  if (!caseId || !docGet(site, 'case', caseId)) return { ok: false, error: 'اختار القضية الأول.' };
+  if (!caseId || !docGet(site, 'case', caseId)) return { ok: false, error: 'اختر القضية أولًا.' };
   if (!name) return { ok: false, error: 'اسم الملف مطلوب.' };
-  if (!data) return { ok: false, error: 'الملف فاضي أو مش مقروء.' };
+  if (!data) return { ok: false, error: 'الملف فارغ أو غير قابل للقراءة.' };
   var bytes;
-  try { bytes = Utilities.base64Decode(data); } catch (e) { return { ok: false, error: 'الملف مش مقروء.' }; }
+  try { bytes = Utilities.base64Decode(data); } catch (e) { return { ok: false, error: 'الملف غير قابل للقراءة.' }; }
   var size = bytes.length;
   if (size > 10 * 1024 * 1024) return { ok: false, error: 'أقصى حجم للملف 10 ميجا.' };
   var id = nextId_('F');
@@ -834,26 +849,26 @@ function docUpload_(site, body) {
   } catch (err) {
     return {
       ok: false, needsPerm: true,
-      error: 'رفع المستندات محتاج صلاحية درايف من جوجل. ' + String((err && err.message) || err)
+      error: 'رفع المستندات يحتاج صلاحية درايف من جوجل. ' + String((err && err.message) || err)
     };
   }
 }
 
 function docDownload_(site, body) {
   var rec = docGet(site, 'document', body.id);
-  if (!rec) return { ok: false, error: 'المستند مش موجود.' };
+  if (!rec) return { ok: false, error: 'المستند غير موجود.' };
   try {
     var file = DriveApp.getFileById(rec.driveId);
     var blob = file.getBlob();
     return { ok: true, name: rec.name, mime: rec.mime, data: Utilities.base64Encode(blob.getBytes()) };
   } catch (err) {
-    return { ok: false, needsPerm: true, error: 'تنزيل المستند محتاج صلاحية درايف من جوجل. ' + String((err && err.message) || err) };
+    return { ok: false, needsPerm: true, error: 'تنزيل المستند يحتاج صلاحية درايف من جوجل. ' + String((err && err.message) || err) };
   }
 }
 
 function docDelete_(site, body) {
   var rec = docGet(site, 'document', body.id);
-  if (!rec) return { ok: false, error: 'المستند مش موجود.' };
+  if (!rec) return { ok: false, error: 'المستند غير موجود.' };
   try { DriveApp.getFileById(rec.driveId).setTrashed(true); } catch (e) {}
   docDelete(site, 'document', body.id);
   return { ok: true };
@@ -881,8 +896,8 @@ function saveDeadline_(site, body) {
   };
   if (!doc.title) return { ok: false, error: 'اكتب عنوان الميعاد.' };
   if (!doc.date) return { ok: false, error: 'لازم تاريخ الميعاد.' };
-  if (doc.caseId && !docGet(site, 'case', doc.caseId)) return { ok: false, error: 'القضية مش موجودة.' };
-  if (doc.assignedTo && !staffById_(site, doc.assignedTo)) return { ok: false, error: 'الشخص ده مش موجود.' };
+  if (doc.caseId && !docGet(site, 'case', doc.caseId)) return { ok: false, error: 'القضية غير موجودة.' };
+  if (doc.assignedTo && !staffById_(site, doc.assignedTo)) return { ok: false, error: 'هذا الشخص غير موجود.' };
   if (doc.done) { if (!doc.doneAt) doc.doneAt = now_(); } else { doc.doneAt = ''; }
   docPut(site, 'deadline', doc);
   return { ok: true, deadline: doc };
@@ -1112,7 +1127,7 @@ function track_(site, number, phone) {
   var r = dbFind(site, number);
   var p = normPhone_(phone);
   if (!r || normPhone_(r.phone) !== p) {
-    return { ok: false, error: 'مفيش طلب بالرقم والموبايل دول.' };
+    return { ok: false, error: 'لا يوجد طلب بهذا الرقم والموبايل.' };
   }
   return { ok: true, request: r, hearings: hearingsForPhone_(site, p) };
 }
@@ -1139,7 +1154,7 @@ function hearingsForPhone_(site, phone) {
 function pay_(site, number, phone, ref) {
   var r = dbFind(site, number);
   if (!r || String(r.phone) !== String(phone == null ? '' : phone).trim()) {
-    return { ok: false, error: 'مفيش طلب بالرقم والموبايل دول.' };
+    return { ok: false, error: 'لا يوجد طلب بهذا الرقم والموبايل.' };
   }
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -1164,13 +1179,13 @@ function admin_(body) {
     /* بعد ما حساب المكتب يتعمل: الجلسة بس هي اللي تفتح */
     allowed = !!ownerSession_(site, body.token);
   } else {
-    /* قبل ما الحساب يتعمل، رمز الإعداد القديم بيفتح عشان المكتب يظبط نفسه */
+    /* قبل إنشاء الحساب، يعمل رمز الإعداد القديم ليضبط المكتب نفسه */
     var set = settings_(site);
     var expected = set.code || ADMIN_CODE;
     allowed = String(body.code == null ? '' : body.code) === expected;
   }
   if (!allowed) {
-    return { ok: false, error: owner ? 'الجلسة خلصت. ادخل تاني.' : 'رمز الدخول غلط.' };
+    return { ok: false, code: 'AUTH', error: owner ? 'انتهت الجلسة. سجّل الدخول مرة أخرى.' : 'رمز الدخول غير صحيح.' };
   }
   var op = String(body.op || '');
   if (op === 'list') return fullList_(site);
@@ -1281,7 +1296,7 @@ function admin_(body) {
   }
   if (op === 'deadlineDone') {
     var dl = docGet(site, 'deadline', body.id);
-    if (!dl) return { ok: false, error: 'الميعاد مش موجود.' };
+    if (!dl) return { ok: false, error: 'الميعاد غير موجود.' };
     dl.done = body.done == null ? !dl.done : !!body.done;
     dl.doneAt = dl.done ? now_() : '';
     dl.updatedAt = now_();
@@ -1318,7 +1333,7 @@ function admin_(body) {
   }
   if (op === 'notifyTest') {
     var testEvt = { id: 'test:' + new Date().getTime(), type: 'test', at: now_(), title: 'تنبيه تجربة من سجل المكتب',
-      lines: ['ده تنبيه تجربة عشان تتأكد إن القناة شغالة.', 'لو وصل، التنبيهات الحقيقية هتوصل بنفس الشكل.'] };
+      lines: ['هذا تنبيه تجربة للتأكد من أن القناة تعمل.', 'لو وصل، التنبيهات الحقيقية هتوصل بنفس الشكل.'] };
     var dres = notifyDeliver_(site, testEvt);
     var outT = fullList_(site);
     outT.delivery = dres;
@@ -1333,23 +1348,23 @@ function admin_(body) {
   if (op === 'assign') {
     var aKind = String(body.kind || '');
     var aTarget = String(body.staffId || '');
-    if (aTarget && !staffById_(site, aTarget)) return { ok: false, error: 'الشخص ده مش موجود.' };
+    if (aTarget && !staffById_(site, aTarget)) return { ok: false, error: 'هذا الشخص غير موجود.' };
     if (aKind === 'case') {
       var aCase = docGet(site, 'case', body.id);
-      if (!aCase) return { ok: false, error: 'القضية مش موجودة.' };
+      if (!aCase) return { ok: false, error: 'القضية غير موجودة.' };
       aCase.assignedTo = aTarget; aCase.updatedAt = now_();
       docPut(site, 'case', aCase);
       return fullList_(site);
     }
     if (aKind === 'hearing') {
       var aH = docGet(site, 'hearing', body.id);
-      if (!aH) return { ok: false, error: 'الجلسة مش موجودة.' };
+      if (!aH) return { ok: false, error: 'الجلسة غير موجودة.' };
       aH.assignedTo = aTarget; aH.updatedAt = now_();
       docPut(site, 'hearing', aH);
       return fullList_(site);
     }
     if (aKind === 'request') {
-      if (!dbFind(site, body.number)) return { ok: false, error: 'الطلب مش موجود.' };
+      if (!dbFind(site, body.number)) return { ok: false, error: 'الطلب غير موجود.' };
       setReqAssign_(site, body.number, aTarget);
       return fullList_(site);
     }
@@ -1357,7 +1372,7 @@ function admin_(body) {
   }
 
   var r = dbFind(site, body.number);
-  if (!r) return { ok: false, error: 'الطلب مش موجود.' };
+  if (!r) return { ok: false, error: 'الطلب غير موجود.' };
 
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -1430,10 +1445,10 @@ function staffSave_(site, body) {
   if (!name) return { ok: false, error: 'اسم المحامي أو المساعد مطلوب.' };
   if (!phone) return { ok: false, error: 'رقم الموبايل مطلوب.' };
   var existing = body.id ? staffById_(site, body.id) : null;
-  if (body.id && !existing) return { ok: false, error: 'المحامي أو المساعد مش موجود.' };
+  if (body.id && !existing) return { ok: false, error: 'المحامي أو المساعد غير موجود.' };
   var clash = staffByPhone_(site, phone);
   if (clash && (!existing || String(clash.id) !== String(existing.id))) {
-    return { ok: false, error: 'الرقم ده مستخدم لفرد تاني في المكتب.' };
+    return { ok: false, error: 'هذا الرقم مستخدم لفرد آخر في المكتب.' };
   }
   var doc = existing || { id: nextId_('S'), createdAt: now_() };
   doc.name = name;
@@ -1450,7 +1465,7 @@ function staffSave_(site, body) {
 function staffPassword_(site, body) {
   var s = staffById_(site, body.id);
   var pass = String(body.password == null ? '' : body.password);
-  if (!s) return { ok: false, error: 'المحامي أو المساعد مش موجود.' };
+  if (!s) return { ok: false, error: 'المحامي أو المساعد غير موجود.' };
   if (pass.length < 6) return { ok: false, error: 'كلمة السر لازم 6 حروف أو أرقام على الأقل.' };
   passSet_(s, pass);
   s.setAt = now_();
@@ -1460,7 +1475,7 @@ function staffPassword_(site, body) {
 
 function staffDelete_(site, body) {
   var s = staffById_(site, body.id);
-  if (!s) return { ok: false, error: 'المحامي أو المساعد مش موجود.' };
+  if (!s) return { ok: false, error: 'المحامي أو المساعد غير موجود.' };
   docDelete(site, 'staff', s.id);
   return { ok: true };
 }
@@ -1471,13 +1486,13 @@ function staffLogin_(site, phone, password) {
   var s = p ? staffByPhone_(site, p) : null;
   if (!s || s.active === false || !s.hash) {
     hash_(pass, 'unknown-staff-salt');   /* نفس التكلفة ونفس الرسالة */
-    return { ok: false, error: 'رقم الموبايل أو كلمة السر غلط.' };
+    return { ok: false, error: 'رقم الموبايل أو كلمة السر غير صحيح.' };
   }
   var vStaff = passVerify_(s, pass);
-  if (!vStaff.ok) return { ok: false, error: 'رقم الموبايل أو كلمة السر غلط.' };
+  if (!vStaff.ok) return { ok: false, error: 'رقم الموبايل أو كلمة السر غير صحيح.' };
   if (vStaff.needsUpgrade) { passSet_(s, pass); docPut(site, 'staff', s); }
   var token = newToken_();
-  docPut(site, 'staffsession', { id: token, staffId: s.id, exp: new Date().getTime() + SESSION_HOURS * 3600 * 1000 });
+  docPut(site, 'staffsession', { id: token, staffId: s.id, exp: new Date().getTime() + STAFF_SESSION_DAYS * DAY_MS });
   return { ok: true, token: token, name: s.name || '', role: s.role || 'assistant', canAssign: !!s.canAssign };
 }
 
@@ -1489,6 +1504,7 @@ function staffSession_(site, token) {
   if (Number(sess.exp) < new Date().getTime()) { docDelete(site, 'staffsession', t); return null; }
   var s = staffById_(site, sess.staffId);
   if (!s || s.active === false) return null;
+  renewSession_(site, 'staffsession', sess, STAFF_SESSION_DAYS);
   return s;
 }
 
@@ -1598,7 +1614,7 @@ function staffWork_(site, s) {
 
 function staffData_(site, token) {
   var s = staffSession_(site, token);
-  if (!s) return { ok: false, error: 'الجلسة خلصت. ادخل تاني.' };
+  if (!s) return { ok: false, code: 'AUTH', error: 'انتهت الجلسة. سجّل الدخول مرة أخرى.' };
   var work = staffWork_(site, s);
   return {
     ok: true,
@@ -1610,7 +1626,7 @@ function staffData_(site, token) {
 
 function staffAdd_(site, token, body) {
   var s = staffSession_(site, token);
-  if (!s) return { ok: false, error: 'الجلسة خلصت. ادخل تاني.' };
+  if (!s) return { ok: false, error: 'انتهت الجلسة. سجّل الدخول مرة أخرى.' };
   var me = String(s.id);
   var op = String(body.op || '');
   var lock = LockService.getScriptLock();
@@ -1618,10 +1634,10 @@ function staffAdd_(site, token, body) {
   try {
     if (op === 'note') {
       var c = docGet(site, 'case', body.caseId);
-      if (!c) return { ok: false, error: 'القضية مش موجودة.' };
-      if (String(c.assignedTo || '') !== me) return { ok: false, error: 'القضية دي مش مسندة لك.' };
+      if (!c) return { ok: false, error: 'القضية غير موجودة.' };
+      if (String(c.assignedTo || '') !== me) return { ok: false, error: 'هذه القضية غير مسندة إليك.' };
       var text = String(body.text || '').trim();
-      if (text.length < 2) return { ok: false, error: 'اكتب الملاحظة الأول.' };
+      if (text.length < 2) return { ok: false, error: 'اكتب الملاحظة أولًا.' };
       c.log = c.log || [];
       c.log.push({ at: now_(), by: s.name || me, staffId: me, text: text });
       c.updatedAt = now_();
@@ -1631,8 +1647,8 @@ function staffAdd_(site, token, body) {
     }
     if (op === 'hearing') {
       var c2 = docGet(site, 'case', body.caseId);
-      if (!c2) return { ok: false, error: 'القضية مش موجودة.' };
-      if (String(c2.assignedTo || '') !== me) return { ok: false, error: 'القضية دي مش مسندة لك.' };
+      if (!c2) return { ok: false, error: 'القضية غير موجودة.' };
+      if (String(c2.assignedTo || '') !== me) return { ok: false, error: 'هذه القضية غير مسندة إليك.' };
       var doc = {
         id: nextId_('H'), caseId: String(c2.id), date: String(body.date || '').trim(),
         time: String(body.time || '').trim(), court: String(body.court || c2.court || '').trim(),
@@ -1649,8 +1665,8 @@ function staffAdd_(site, token, body) {
     if (op === 'status') {
       var reqMap = reqAssignMap_(site);
       var num = String(body.number || '').toUpperCase();
-      if (String(reqMap[num] || '') !== me) return { ok: false, error: 'الطلب ده مش مسند لك.' };
-      if (!dbFind(site, num)) return { ok: false, error: 'الطلب مش موجود.' };
+      if (String(reqMap[num] || '') !== me) return { ok: false, error: 'هذا الطلب غير مسند إليك.' };
+      if (!dbFind(site, num)) return { ok: false, error: 'الطلب غير موجود.' };
       var newStatus = String(body.status || 'جديد');
       dbUpdate(site, num, { status: newStatus });
       staffLog_(site, s, 'status', 'غيّر حالة الطلب ' + num + ' إلى «' + newStatus + '»', num);
@@ -1658,19 +1674,19 @@ function staffAdd_(site, token, body) {
     }
     if (op === 'docDownload') {
       var drec = docGet(site, 'document', body.id);
-      if (!drec) return { ok: false, error: 'المستند مش موجود.' };
+      if (!drec) return { ok: false, error: 'المستند غير موجود.' };
       var dcase = docGet(site, 'case', drec.caseId);
-      if (!dcase || String(dcase.assignedTo || '') !== me) return { ok: false, error: 'المستند ده مش على قضية مسندة لك.' };
+      if (!dcase || String(dcase.assignedTo || '') !== me) return { ok: false, error: 'هذا المستند ليس على قضية مسندة إليك.' };
       var dres = docDownload_(site, { id: drec.id });
       if (dres.ok) staffLog_(site, s, 'document', 'نزّل المستند «' + String(drec.name || '') + '»', String(drec.id));
       return dres;
     }
     if (op === 'deadlineDone') {
       var dl = docGet(site, 'deadline', body.id);
-      if (!dl) return { ok: false, error: 'الميعاد مش موجود.' };
+      if (!dl) return { ok: false, error: 'الميعاد غير موجود.' };
       var dlCase = dl.caseId ? docGet(site, 'case', dl.caseId) : null;
       var dlOwner = String(dl.assignedTo || (dlCase ? dlCase.assignedTo : '') || '');
-      if (dlOwner !== me) return { ok: false, error: 'الميعاد ده مش مسند لك.' };
+      if (dlOwner !== me) return { ok: false, error: 'هذا الميعاد غير مسند إليك.' };
       var wantDone = body.done == null ? !dl.done : !!body.done;
       dl.done = wantDone;
       dl.doneAt = wantDone ? now_() : '';
@@ -1682,11 +1698,11 @@ function staffAdd_(site, token, body) {
     if (op === 'assign') {
       if (!s.canAssign) return { ok: false, error: 'الإسناد للمكتب بس.' };
       var target = String(body.staffId || '');
-      if (target && !staffById_(site, target)) return { ok: false, error: 'الشخص ده مش موجود.' };
+      if (target && !staffById_(site, target)) return { ok: false, error: 'هذا الشخص غير موجود.' };
       var kind = String(body.kind || '');
       if (kind === 'case') {
         var c3 = docGet(site, 'case', body.id);
-        if (!c3 || String(c3.assignedTo || '') !== me) return { ok: false, error: 'القضية دي مش مسندة لك.' };
+        if (!c3 || String(c3.assignedTo || '') !== me) return { ok: false, error: 'هذه القضية غير مسندة إليك.' };
         c3.assignedTo = target; c3.updatedAt = now_(); docPut(site, 'case', c3);
         var toName = target ? (staffById_(site, target) || {}).name || '' : 'المكتب';
         staffLog_(site, s, 'assign', 'أسند قضية «' + String(c3.title || '') + '» إلى ' + toName, String(c3.id));
@@ -1695,13 +1711,13 @@ function staffAdd_(site, token, body) {
       if (kind === 'hearing') {
         var h = docGet(site, 'hearing', body.id);
         var hc = h ? docGet(site, 'case', h.caseId) : null;
-        if (!h || effectiveHearingOwner_(h, hc) !== me) return { ok: false, error: 'الجلسة دي مش مسندة لك.' };
+        if (!h || effectiveHearingOwner_(h, hc) !== me) return { ok: false, error: 'هذه الجلسة غير مسندة إليك.' };
         h.assignedTo = target; h.updatedAt = now_(); docPut(site, 'hearing', h);
         return { ok: true };
       }
       if (kind === 'request') {
         var num2 = String(body.number || '').toUpperCase();
-        if (String(reqAssignMap_(site)[num2] || '') !== me) return { ok: false, error: 'الطلب ده مش مسند لك.' };
+        if (String(reqAssignMap_(site)[num2] || '') !== me) return { ok: false, error: 'هذا الطلب غير مسند إليك.' };
         setReqAssign_(site, num2, target);
         return { ok: true };
       }
@@ -1755,7 +1771,7 @@ function reminderSave_(site, body) {
   var email = String(body.email || '').trim();
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, error: 'اكتب إيميل صحيح.' };
   var want = !!body.enabled;
-  if (want && !email) return { ok: false, error: 'اكتب إيميل المكتب الأول.' };
+  if (want && !email) return { ok: false, error: 'اكتب إيميل المكتب أولًا.' };
   var doc = docGet(site, 'reminder', 'main') || { id: 'main' };
   doc.email = email;
   doc.enabled = want;
@@ -1781,7 +1797,7 @@ function ensureDigestTrigger_(hour) {
   try {
     all = ScriptApp.getProjectTriggers();
   } catch (err) {
-    return { ok: false, needsPerm: true, error: 'السجل محتاج صلاحية إضافية عشان يظبط التذكير اليومي: لازم اللصقة تتلصق تاني من صفحة التشغيل وانتِ موافقة على صلاحية الإيميل.' };
+    return { ok: false, needsPerm: true, error: 'يحتاج السجل صلاحية إضافية لضبط التذكير اليومي: يجب لصق الكود مرة أخرى من صفحة التشغيل مع الموافقة على صلاحية البريد.' };
   }
   try {
     /* مؤقت واحد بس: بنشيل القديم ونعمل واحد على الساعة المطلوبة */
@@ -1791,7 +1807,7 @@ function ensureDigestTrigger_(hour) {
     ScriptApp.newTrigger('doGet').timeBased().atHour(h).everyDays(1).create();
     return { ok: true, created: true, hour: h };
   } catch (err2) {
-    return { ok: false, needsPerm: true, error: 'مش قادرين نضبط التذكير اليومي: ' + String((err2 && err2.message) || err2) };
+    return { ok: false, needsPerm: true, error: 'تعذّر ضبط التذكير اليومي: ' + String((err2 && err2.message) || err2) };
   }
 }
 
@@ -1810,7 +1826,7 @@ function digestRows_(site) {
     var ownerId = String(h.assignedTo || c.assignedTo || '');
     var st = ownerId ? staffById_(site, ownerId) : null;
     return {
-      day: String(h.date) === today ? 'النهاردة' : 'بكرة',
+      day: String(h.date) === today ? 'النهاردة' : 'غدًا',
       date: String(h.date), time: h.time || '',
       court: h.court || c.court || '', caseNo: h.caseNo || c.caseNo || '',
       client: c.name || '', phone: c.phone || '', title: c.title || '',
@@ -1819,7 +1835,7 @@ function digestRows_(site) {
   });
 }
 
-/* المواعيد القانونية اللي بتحل النهاردة أو بكرة */
+/* المواعيد القانونية اللي بتحل النهاردة أو غدًا */
 function digestDeadlines_(site) {
   var today = today_();
   var tomorrow = addDays_(today, 1);
@@ -1835,7 +1851,7 @@ function digestDeadlines_(site) {
       var ownerId = String(d.assignedTo || c.assignedTo || '');
       var st = ownerId ? staffById_(site, ownerId) : null;
       return {
-        day: String(d.date) === today ? 'النهاردة' : 'بكرة',
+        day: String(d.date) === today ? 'النهاردة' : 'غدًا',
         date: String(d.date), time: d.time || '', title: d.title || '',
         kind: d.kind || 'ميعاد قانوني', client: c.name || '',
         caseNo: c.caseNo || '', staff: st ? st.name : '', note: d.note || ''
@@ -1845,26 +1861,26 @@ function digestDeadlines_(site) {
 
 function digestText_(rows, today, dls) {
   dls = dls || [];
-  if (!rows.length && !dls.length) return 'مفيش جلسات ولا مواعيد قانونية للنهاردة ولا بكرة (' + today + ').';
-  return 'جلسات النهاردة وبكرة (' + today + '):\n\n' + rows.map(function (r) {
+  if (!rows.length && !dls.length) return 'لا توجد جلسات أو مواعيد قانونية لليوم أو الغد (' + today + ').';
+  return 'جلسات اليوم والغد (' + today + '):\n\n' + rows.map(function (r) {
     return '- ' + r.day + ' ' + r.date + (r.time ? ' الساعة ' + r.time : '') +
       ' — ' + (r.client || 'بدون اسم') + (r.title ? ' — ' + r.title : '') +
       (r.court ? ' — ' + r.court : '') + (r.caseNo ? ' — قضية ' + r.caseNo : '') +
       (r.staff ? ' — المسؤول: ' + r.staff : '');
   }).join('\n') +
-    (dls.length ? '\n\nمواعيد قانونية النهاردة وبكرة:\n' + dls.map(function (d) {
+    (dls.length ? '\n\nمواعيد قانونية اليوم والغد:\n' + dls.map(function (d) {
       return '- ' + d.day + ' ' + d.date + (d.time ? ' الساعة ' + d.time : '') +
         ' — ' + d.title + (d.kind ? ' (' + d.kind + ')' : '') +
         (d.client ? ' — ' + d.client : '') + (d.caseNo ? ' — قضية ' + d.caseNo : '') +
         (d.staff ? ' — المسؤول: ' + d.staff : '');
     }).join('\n') : '') +
-    '\n\nده تذكير تلقائي من سجل المكتب، ومفيش رسالة اتبعتت لأي عميل.';
+    '\n\nهذا تذكير تلقائي من سجل المكتب، ولم تُرسل أي رسالة إلى أي عميل.';
 }
 
 function digestHtml_(rows, today, dls) {
   dls = dls || [];
   var head = '<div style="font-family:Tahoma,Arial,sans-serif;direction:rtl;text-align:right;color:#16202e">' +
-    '<h2 style="margin:0 0 4px">جلسات النهاردة وبكرة</h2>' +
+    '<h2 style="margin:0 0 4px">جلسات اليوم والغد</h2>' +
     '<p style="color:#666;margin:0 0 14px">' + today + '</p>';
   var dlHtml = '';
   if (dls.length) {
@@ -1879,7 +1895,7 @@ function digestHtml_(rows, today, dls) {
         }).join('') + '</tr>';
       }).join('') + '</table>';
   }
-  if (!rows.length) return head + '<p>مفيش جلسات مسجلة للنهاردة ولا بكرة.</p>' + dlHtml + '</div>';
+  if (!rows.length) return head + '<p>لا توجد جلسات مسجلة لليوم أو الغد.</p>' + dlHtml + '</div>';
   var cols = ['اليوم', 'التاريخ', 'الوقت', 'المحكمة', 'رقم القضية', 'الموكل', 'موضوع القضية', 'نوع الجلسة', 'المسؤول', 'ملاحظات'];
   var th = cols.map(function (h) { return '<th style="border:1px solid #bbb;padding:6px;background:#f0f0f0">' + h + '</th>'; }).join('');
   var tr = rows.map(function (r) {
@@ -1888,22 +1904,22 @@ function digestHtml_(rows, today, dls) {
     }).join('') + '</tr>';
   }).join('');
   return head + '<table style="border-collapse:collapse;font-size:13px">' + '<tr>' + th + '</tr>' + tr + '</table>' + dlHtml +
-    '<p style="color:#777;font-size:12px;margin-top:12px">تذكير تلقائي من سجل المكتب. مفيش رسالة اتبعتت لأي عميل.</p></div>';
+    '<p style="color:#777;font-size:12px;margin-top:12px">تذكير تلقائي من سجل المكتب. لم تُرسل أي رسالة إلى أي عميل.</p></div>';
 }
 
 function sendDigest_(site, opts) {
   opts = opts || {};
   var cfg = reminderCfg_(site);
   var to = String(opts.to || cfg.email || '').trim();
-  if (!to) return { ok: false, error: 'مفيش إيميل متسجل للمكتب.' };
+  if (!to) return { ok: false, error: 'لا يوجد إيميل مسجل للمكتب.' };
   var rows = digestRows_(site);
   var dls = digestDeadlines_(site);
-  if (!rows.length && !dls.length && !opts.force) return { ok: true, sent: false, count: 0, reason: 'مفيش جلسات ولا مواعيد قانونية النهاردة ولا بكرة.' };
+  if (!rows.length && !dls.length && !opts.force) return { ok: true, sent: false, count: 0, reason: 'لا توجد جلسات أو مواعيد قانونية اليوم أو غدًا.' };
   var today = today_();
   try {
     MailApp.sendEmail({
       to: to,
-      subject: 'أجندة المكتب: جلسات النهاردة وبكرة (' + today + ')',
+      subject: 'أجندة المكتب: جلسات اليوم والغد (' + today + ')',
       body: digestText_(rows, today, dls),
       htmlBody: digestHtml_(rows, today, dls),
       name: 'مكتب المحاماة'
@@ -1911,7 +1927,7 @@ function sendDigest_(site, opts) {
   } catch (err) {
     return {
       ok: false, needsPerm: true,
-      error: 'الإرسال محتاج صلاحية الإيميل من جوجل. ' + String((err && err.message) || err)
+      error: 'الإرسال يحتاج صلاحية البريد من جوجل. ' + String((err && err.message) || err)
     };
   }
   var doc = docGet(site, 'reminder', 'main') || { id: 'main' };
@@ -1939,8 +1955,8 @@ function sendDailyDigests_() {
 
 /* ---------- التنبيهات: أحداث بتتحسب مرة واحدة، وقناة توصيل منفصلة ----------
    الحدث بيتسجل في سجل أحداث قبل أي إرسال، ومفتاحه بيخلي الحدث ما يتكررش أبدًا
-   (طلب جديد، عميل جديد، جلسة بكرة، جلسة النهاردة).
-   التوصيل في دالة واحدة (notifyDeliver_) عشان تغيير القناة يبقى تعديل صغير.
+   (طلب جديد، عميل جديد، جلسة غدًا، جلسة النهاردة).
+   التوصيل في دالة واحدة (notifyDeliver_) ليكون تغيير القناة تعديلًا صغيرًا.
    القناة فاضية معناها: بنسجل الحدث وبنستنى، ومفيش أي ادعاء إنه اتوصل. */
 function notifyCfg_(site) {
   var d = docGet(site, 'notify', 'main') || {};
@@ -1969,7 +1985,7 @@ function notifySave_(site, body) {
   doc.telegramChat = String(body.telegramChat == null ? (doc.telegramChat || '') : body.telegramChat).trim();
   doc.updatedAt = now_();
   docPut(site, 'notify', doc);
-  /* لو في قناة متحددة، محتاجين التشغيل اليومي يشتغل عشان أحداث الجلسات */
+  /* إذا كانت هناك قناة محددة، نحتاج تشغيل المؤقت اليومي لأحداث الجلسات */
   if (doc.channel) {
     reminderSitesSave_(site, true);
     ensureDigestTrigger_(reminderCfg_(site).hour);
@@ -1989,16 +2005,16 @@ function notifyDeliver_(site, evt) {
   var text = eventText_(evt);
   if (ch === 'email') {
     var to = cfg.email || reminderCfg_(site).email;
-    if (!to) return { ok: false, delivered: false, error: 'مفيش إيميل للتنبيهات.' };
+    if (!to) return { ok: false, delivered: false, error: 'لا يوجد إيميل للتنبيهات.' };
     try {
       MailApp.sendEmail({ to: to, subject: evt.title, body: text, name: 'مكتب المحاماة' });
       return { ok: true, delivered: true, via: 'email', to: to };
     } catch (err) {
-      return { ok: false, delivered: false, needsPerm: true, error: 'الإرسال محتاج صلاحية الإيميل: ' + String((err && err.message) || err) };
+      return { ok: false, delivered: false, needsPerm: true, error: 'الإرسال يحتاج صلاحية البريد: ' + String((err && err.message) || err) };
     }
   }
   if (ch === 'telegram') {
-    if (!cfg.telegramToken || !cfg.telegramChat) return { ok: false, delivered: false, error: 'تيليجرام محتاج توكن البوت ومعرّف المحادثة.' };
+    if (!cfg.telegramToken || !cfg.telegramChat) return { ok: false, delivered: false, error: 'تيليجرام يحتاج توكن البوت ومعرّف المحادثة.' };
     try {
       var res = UrlFetchApp.fetch('https://api.telegram.org/bot' + cfg.telegramToken + '/sendMessage', {
         method: 'post', contentType: 'application/json', muteHttpExceptions: true,
@@ -2008,16 +2024,16 @@ function notifyDeliver_(site, evt) {
       if (code >= 200 && code < 300) return { ok: true, delivered: true, via: 'telegram' };
       return { ok: false, delivered: false, error: 'تيليجرام رجّع ' + code };
     } catch (err2) {
-      return { ok: false, delivered: false, error: 'تيليجرام مش متاح: ' + String((err2 && err2.message) || err2) };
+      return { ok: false, delivered: false, error: 'تيليجرام غير متاح: ' + String((err2 && err2.message) || err2) };
     }
   }
   if (ch === 'whatsapp') {
-    return { ok: false, delivered: false, error: 'واتساب التلقائي محتاج خدمة مدفوعة، فمش جزء من النسخة دي.' };
+    return { ok: false, delivered: false, error: 'واتساب التلقائي يحتاج خدمة مدفوعة، وليس جزءًا من هذه النسخة.' };
   }
   return { ok: false, delivered: false, error: 'قناة غير معروفة.' };
 }
 
-/* حدث واحد بس لكل مفتاح: لو موجود قبل كده مابنعملش حاجة */
+/* حدث واحد لكل مفتاح: إذا كان موجودًا سابقًا لا نفعل شيئًا */
 function emitEvent_(site, type, key, title, lines) {
   var id = type + ':' + String(key);
   var existing = docGet(site, 'event', id);
@@ -2060,7 +2076,7 @@ function emitHearingEvents_(site) {
     var c = byId[String(h.caseId)] || {};
     var isToday = String(h.date) === today;
     out.push(emitEvent_(site, isToday ? 'hearing.today' : 'hearing.tomorrow', String(h.id) + '@' + String(h.date),
-      isToday ? 'جلسة النهاردة' : 'جلسة بكرة',
+      isToday ? 'جلسة النهاردة' : 'جلسة غدًا',
       ['العميل: ' + (c.name || '—'), 'القضية: ' + (c.title || '—'),
        'المحكمة: ' + (h.court || c.court || '—'), 'رقم القضية: ' + (h.caseNo || c.caseNo || '—'),
        'الوقت: ' + (h.time || '—')]));
@@ -2086,7 +2102,7 @@ function emitDeadlineEvents_(site) {
     var c = byId[String(d.caseId)] || {};
     var isToday = String(d.date) === today;
     out.push(emitEvent_(site, isToday ? 'deadline.today' : 'deadline.tomorrow', String(d.id) + '@' + String(d.date),
-      (isToday ? 'ميعاد قانوني النهاردة: ' : 'ميعاد قانوني بكرة: ') + String(d.title || ''),
+      (isToday ? 'ميعاد قانوني النهاردة: ' : 'ميعاد قانوني غدًا: ') + String(d.title || ''),
       ['النوع: ' + (d.kind || 'ميعاد قانوني'), 'العميل: ' + (c.name || '—'),
        'القضية: ' + (c.title || '—'), 'رقم القضية: ' + (c.caseNo || '—'),
        'الوقت: ' + (d.time || '—')]));
@@ -2105,11 +2121,11 @@ function ownerPublic_(site) {
 }
 
 function ownerSetup_(site, body) {
-  if (ownerGet_(site)) return { ok: false, error: 'حساب المكتب معمول بالفعل. ادخل باسم الدخول وكلمة السر.' };
+  if (ownerGet_(site)) return { ok: false, error: 'حساب المكتب مُنشأ بالفعل. ادخل باسم الدخول وكلمة السر.' };
   var login = String(body.login || '').trim().toLowerCase();
   var pass = String(body.password == null ? '' : body.password);
   if (login.length < 3) return { ok: false, error: 'اسم الدخول لازم 3 حروف على الأقل.' };
-  if (!/^[a-z0-9._@-]+$/.test(login)) return { ok: false, error: 'اسم الدخول بحروف إنجليزي أو أرقام أو نقطة بس.' };
+  if (!/^[a-z0-9._@-]+$/.test(login)) return { ok: false, error: 'اسم الدخول بحروف إنجليزية أو أرقام أو نقطة فقط.' };
   if (pass.length < 8) return { ok: false, error: 'كلمة السر لازم 8 حروف أو أرقام على الأقل.' };
   var ownerDoc = { id: 'main', login: login, setAt: now_(), updatedAt: now_() };
   passSet_(ownerDoc, pass);
@@ -2121,18 +2137,18 @@ function ownerLogin_(site, login, password) {
   var o = ownerGet_(site);
   var l = String(login || '').trim().toLowerCase();
   var pass = String(password == null ? '' : password);
-  if (!o) return { ok: false, error: 'حساب المكتب لسه مش معمول.', needsSetup: true };
+  if (!o) return { ok: false, error: 'حساب المكتب لم يُنشأ بعد.', needsSetup: true };
   if (l !== String(o.login || '').toLowerCase()) {
     hash_(pass, 'unknown-owner-salt');
-    return { ok: false, error: 'اسم الدخول أو كلمة السر غلط.' };
+    return { ok: false, error: 'اسم الدخول أو كلمة السر غير صحيح.' };
   }
   var vOwner = passVerify_(o, pass);
   if (!vOwner.ok) {
-    return { ok: false, error: 'اسم الدخول أو كلمة السر غلط.' };
+    return { ok: false, error: 'اسم الدخول أو كلمة السر غير صحيح.' };
   }
   if (vOwner.needsUpgrade) { passSet_(o, pass); docPut(site, 'owner', o); }
   var token = newToken_();
-  docPut(site, 'ownersession', { id: token, exp: new Date().getTime() + SESSION_HOURS * 3600 * 1000 });
+  docPut(site, 'ownersession', { id: token, exp: new Date().getTime() + OWNER_SESSION_DAYS * DAY_MS });
   return { ok: true, token: token, login: o.login };
 }
 
@@ -2143,19 +2159,19 @@ function ownerSession_(site, token) {
   if (!sess) return null;
   if (Number(sess.exp) < new Date().getTime()) { docDelete(site, 'ownersession', t); return null; }
   if (!ownerGet_(site)) return null;
-  return sess;
+  return renewSession_(site, 'ownersession', sess, OWNER_SESSION_DAYS);
 }
 
 function ownerChange_(site, token, body) {
-  if (!ownerSession_(site, token)) return { ok: false, error: 'الجلسة خلصت. ادخل تاني.' };
+  if (!ownerSession_(site, token)) return { ok: false, error: 'انتهت الجلسة. سجّل الدخول مرة أخرى.' };
   var o = ownerGet_(site);
   var pass = String(body.password == null ? '' : body.password);
   var vCur = passVerify_(o, pass);
-  if (!vCur.ok) return { ok: false, error: 'كلمة السر الحالية غلط.' };
+  if (!vCur.ok) return { ok: false, error: 'كلمة السر الحالية غير صحيحة.' };
   var newPass = body.newPassword == null ? null : String(body.newPassword);
   var newLogin = body.newLogin == null ? null : String(body.newLogin).trim().toLowerCase();
   if (newLogin != null) {
-    if (newLogin.length < 3 || !/^[a-z0-9._@-]+$/.test(newLogin)) return { ok: false, error: 'اسم الدخول لازم 3 حروف إنجليزي أو أرقام.' };
+    if (newLogin.length < 3 || !/^[a-z0-9._@-]+$/.test(newLogin)) return { ok: false, error: 'اسم الدخول لا يقل عن 3 حروف إنجليزية أو أرقام.' };
     o.login = newLogin;
   }
   if (newPass != null) {
@@ -2223,7 +2239,7 @@ function doGet(e) {
       var site = site_(p.site);
       var own = ownerGet_(site);
       var okGet = own ? !!ownerSession_(site, p.token) : (String(p.code || '') === (settings_(site).code || ADMIN_CODE));
-      if (!okGet) return out_({ ok: false, error: 'الجلسة خلصت. ادخل تاني.' });
+      if (!okGet) return out_({ ok: false, error: 'انتهت الجلسة. سجّل الدخول مرة أخرى.' });
       return out_(fullList_(site));
     }
     return out_({ ok: false, error: 'action غير معروف' });

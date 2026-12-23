@@ -31,7 +31,7 @@
     if (isNaN(a.getTime())) return "";
     var n = Math.round((a.getTime() - b.getTime()) / 86400000);
     if (n === 0) return "النهاردة";
-    if (n === 1) return "بكرة";
+    if (n === 1) return "غدًا";
     if (n > 1) return "بعد " + n + " يوم";
     return "فاتت من " + Math.abs(n) + " يوم";
   }
@@ -81,7 +81,7 @@
 
     var html = "";
     if (!state.cases.length && !state.hearings.length && !state.requests.length && !(state.deadlines || []).length) {
-      html = '<div class="panel"><div class="empty" style="padding:26px">مفيش حاجة مسندة لك لسه. المكتب بيسند الملفات من لوحة المكتب.</div></div>';
+      html = '<div class="panel"><div class="empty" style="padding:26px">لا يوجد شيء مسند إليك بعد. المكتب يسند الملفات من لوحة المكتب.</div></div>';
     }
 
     if (state.cases.length) {
@@ -153,7 +153,7 @@
     if (btn) { btn.disabled = true; btn.textContent = "بينزّل…"; }
     Store.staffAdd({ token: state.token, op: "docDownload", id: id }).then(function (res) {
       if (btn) { btn.disabled = false; btn.textContent = "تنزيل"; }
-      if (!res || !res.ok) { toast((res && res.error) || "مش قادرين ننزّل الملف."); return; }
+      if (!res || !res.ok) { toast((res && res.error) || "تعذّر تنزيل الملف."); return; }
       try {
         var bin = atob(res.data);
         var bytes = new Uint8Array(bin.length);
@@ -164,7 +164,7 @@
         a.href = url; a.download = res.name || "document";
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
         setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-      } catch (e) { toast("الملف اتحمّل بس مش قادرين نجهزه للتنزيل."); }
+      } catch (e) { toast("تم تحميل الملف لكن تعذّر تجهيزه للتنزيل."); }
     });
   }
 
@@ -188,7 +188,7 @@
       '<div class="staff-card-head"><b>' + esc(c.title || "قضية") + '</b><span class="pill pill-review">' + esc(c.status || "") + "</span></div>" +
       '<p class="small muted">' + esc(c.name || "") + (c.phone ? " · " + esc(c.phone) : "") +
       (c.court ? " · " + esc(c.court) : "") + (c.caseNo ? " · قضية " + esc(c.caseNo) : "") + "</p>" +
-      (hearings ? '<div class="staff-hearings">' + hearings + "</div>" : '<p class="small muted">مفيش جلسات مسجلة.</p>') +
+      (hearings ? '<div class="staff-hearings">' + hearings + "</div>" : '<p class="small muted">لا توجد جلسات مسجلة.</p>') +
       (log ? '<ul class="log-list">' + log + "</ul>" : "") +
       docsBlock(c.id) +
       '<div class="note-form">' +
@@ -205,11 +205,11 @@
   function addNote(caseId, btn) {
     var box = document.querySelector('[data-note="' + caseId + '"]');
     var text = box ? box.value.trim() : "";
-    if (text.length < 2) { toast("اكتب الملاحظة الأول."); return; }
+    if (text.length < 2) { toast("اكتب الملاحظة أولًا."); return; }
     btn.disabled = true;
     Store.staffAdd({ token: state.token, op: "note", caseId: caseId, text: text }).then(function (res) {
       btn.disabled = false;
-      if (!res || !res.ok) { toast((res && res.error) || "مش قادرين نحفظ الملاحظة."); return; }
+      if (!res || !res.ok) { toast((res && res.error) || "تعذّر حفظ الملاحظة."); return; }
       toast("اتحفظت الملاحظة.");
       load();
     });
@@ -223,7 +223,7 @@
     btn.disabled = true;
     Store.staffAdd({ token: state.token, op: "hearing", caseId: caseId, date: date, time: t ? t.value : "", type: "جلسة" }).then(function (res) {
       btn.disabled = false;
-      if (!res || !res.ok) { toast((res && res.error) || "مش قادرين نضيف الجلسة."); return; }
+      if (!res || !res.ok) { toast((res && res.error) || "تعذّر إضافة الجلسة."); return; }
       toast("اتضافت الجلسة.");
       load();
     });
@@ -252,7 +252,7 @@
     var token = state.token;
     state.token = "";
     state.me = null;
-    try { sessionStorage.removeItem(KEY); } catch (e) {}
+    try { localStorage.removeItem(KEY); } catch (e) {}
     if (token) Store.staffLogout(token);
     $("dash").style.display = "none";
     $("gate").style.display = "grid";
@@ -275,7 +275,7 @@
         var dl = (state.deadlines || []).filter(function (x) { return String(x.id) === String(b.getAttribute("data-dl")); })[0] || {};
         b.disabled = true;
         Store.staffAdd({ token: state.token, op: "deadlineDone", id: dl.id, done: !dl.done }).then(function (res) {
-          if (!res || !res.ok) { b.disabled = false; toast((res && res.error) || "مش قادرين نحدّث الميعاد."); return; }
+          if (!res || !res.ok) { b.disabled = false; toast((res && res.error) || "تعذّر تحديث الميعاد."); return; }
           toast(dl.done ? "الميعاد رجع مفتوح." : "الميعاد اتقفل.");
           load();
         });
@@ -286,7 +286,7 @@
       if (!t || t.getAttribute("data-act") !== "status") return;
       var num = t.getAttribute("data-num");
       Store.staffAdd({ token: state.token, op: "status", number: num, status: t.value }).then(function (res) {
-        if (!res || !res.ok) { toast((res && res.error) || "مش قادرين نغيّر الحالة."); return; }
+        if (!res || !res.ok) { toast((res && res.error) || "تعذّر تغيير الحالة."); return; }
         toast("اتغيّرت الحالة.");
         load();
       });
@@ -297,38 +297,52 @@
   function applyNote() {
     var online = Store.online && Store.online();
     $("modeNote").innerHTML = online
-      ? "<strong>السجل المشترك شغال:</strong> اللي بتضيفه هنا بيتحفظ في ملف المكتب وبيظهر للمكتب على طول. الحسابات والفلوس مش بتظهر في الصفحة دي."
-      : "<strong>السجل المشترك مش متشغّل:</strong> صفحة المحامين والمساعدين بتشتغل لما يتشغّل السجل المشترك من لوحة المكتب.";
+      ? "<strong>السجل المشترك يعمل:</strong> ما تضيفه هنا يُحفظ في ملف المكتب ويظهر للمكتب فورًا. الحسابات والفلوس لا تظهر في هذه الصفحة."
+      : "<strong>السجل المشترك غير مُشغَّل:</strong> تعمل صفحة المحامين والمساعدين عند تشغيل السجل المشترك من لوحة المكتب.";
   }
 
   function start() {
     applyNote();
     if (Store.ready) Store.ready().then(applyNote);
     $("dash").style.display = "none";
-    $("gate").style.display = "grid";
-    $("gateForm").addEventListener("submit", function (e) {
-      e.preventDefault();
+    $("gate").style.display = "none";
+    function doStaffLogin() {
       var phone = ($("stPhoneLogin").value || "").trim();
       var pass = $("stPassLogin").value || "";
       if (!phone || !pass) { $("gateErr").textContent = "اكتب رقم الموبايل وكلمة السر."; return; }
       $("gateErr").textContent = "";
       Store.staffLogin(phone, pass).then(function (res) {
-        if (!res || !res.ok) { $("gateErr").textContent = (res && res.error) || "مش قادرين ندخّلك دلوقتي."; return; }
+        if (!res || !res.ok) { $("gateErr").textContent = (res && res.error) || "تعذّر تسجيل دخولك الآن."; return; }
         state.token = res.token;
-        try { sessionStorage.setItem(KEY, res.token); } catch (e2) {}
+        try { localStorage.setItem(KEY, res.token); } catch (e2) {}
         $("stPassLogin").value = "";
         showWork();
       });
+    }
+    var sform = $("gateForm");
+    if (sform) sform.addEventListener("submit", function (e) { e.preventDefault(); });
+    var sbtn = sform ? sform.querySelector("button[type=submit]") : null;
+    if (sbtn) sbtn.addEventListener("click", function (e) { e.preventDefault(); doStaffLogin(); });
+    ["stPhoneLogin", "stPassLogin"].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.keyCode === 13) { e.preventDefault(); doStaffLogin(); }
+      });
     });
     var saved = "";
-    try { saved = sessionStorage.getItem(KEY) || ""; } catch (e) {}
-    if (saved) {
-      state.token = saved;
-      Store.staffData(saved).then(function (res) {
-        if (res && res.ok) { showWork(); }
-        else { try { sessionStorage.removeItem(KEY); } catch (e3) {} state.token = ""; }
-      });
-    }
+    try { saved = localStorage.getItem(KEY) || ""; } catch (e) {}
+    if (!saved) { $("gate").style.display = "grid"; return; }
+    $("gate").style.display = "none";
+    state.token = saved;
+    Store.staffData(saved).then(function (res) {
+      if (res && res.ok) { showWork(); return; }
+      if (res && res.code === "AUTH") {
+        try { localStorage.removeItem(KEY); } catch (e3) {}
+        state.token = "";
+      }
+      $("gate").style.display = "grid";
+    }, function () { $("gate").style.display = "grid"; });
   }
 
   document.addEventListener("DOMContentLoaded", start);

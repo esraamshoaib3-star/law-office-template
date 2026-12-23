@@ -44,7 +44,7 @@
     <div class="range" id="stamp"></div>
   </div>
   <div id="sheetBody"></div>
-  <p class="note">الأجندة دي متولدة من سجل المكتب. أي تعديل بيتعمل من لوحة المكتب ← الأجندة القضائية.</p>
+  <p class="note">هذه الورقة مُولَّدة من سجل المكتب. أي تعديل يتم من لوحة المكتب ← الأجندة القضائية.</p>
 </div>
 <script src="system.js?v=5b2d8c704"></script>
 <script>
@@ -90,13 +90,13 @@
     $("stamp").textContent = "مطبوعة " + today;
 
     if (!hearings.length) {
-      $("sheetBody").innerHTML = '<div class="empty">مفيش جلسات مسجلة.</div>';
+      $("sheetBody").innerHTML = '<div class="empty">لا توجد جلسات مسجلة.</div>';
     } else {
       var rows = hearings.map(function (h) {
         var c = byId[String(h.caseId)] || {};
         var isNext = String(h.id) === String(next.id);
         return '<tr class="' + (isNext ? "next" : "") + '">' +
-          "<td>" + esc(h.date) + (isNext ? " (الجلسة الجاية)" : "") + "</td>" +
+          "<td>" + esc(h.date) + (isNext ? " (الجلسة التالية)" : "") + "</td>" +
           "<td>" + esc(dayName(h.date)) + "</td>" +
           "<td>" + esc(h.time || "—") + "</td>" +
           "<td>" + esc(h.court || c.court || "—") + "</td>" +
@@ -110,7 +110,7 @@
           return "<th>" + x + "</th>";
         }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table>";
     }
-    /* المواعيد القانونية المفتوحة: قسم تاني في نفس الورقة */
+    /* المواعيد القانونية المفتوحة: قسم آخر في الورقة نفسها */
     var deadlines = (res.deadlines || []).filter(function (d) { return !d.done; }).sort(function (a, b) {
       return String(a.date).localeCompare(String(b.date));
     });

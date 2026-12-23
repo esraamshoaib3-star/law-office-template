@@ -108,7 +108,7 @@ l = post(api, { action: 'admin', site: SITE, code: CODE, op: 'saveCase', id: cas
 let kept = (l.cases || []).filter(x => x.id === caseId0)[0] || {};
 check('تعديل القضية من غير خانة المسؤول بيحافظ على الإسناد', String(kept.assignedTo) === String(mona.id), kept.assignedTo);
 l = post(api, { action: 'admin', site: SITE, code: CODE, op: 'saveCase', id: caseId0, title: 'نزاع إيجار شقة المعادي', phone: '01011112222', name: 'أحمد سالم', assignedTo: 'S-NOPE' });
-check('مش بيقبل إسناد لشخص مش موجود', l.ok === false && /مش موجود/.test(l.error || ''), l);
+check('مش بيقبل إسناد لشخص مش موجود', l.ok === false && /غير موجود/.test(l.error || ''), l);
 l = post(api, { action: 'admin', site: SITE, code: CODE, op: 'list' });
 kept = (l.cases || []).filter(x => x.id === caseId0)[0] || {};
 check('الإسناد فضل زي ما هو بعد المحاولة المرفوضة', String(kept.assignedTo) === String(mona.id), kept.assignedTo);

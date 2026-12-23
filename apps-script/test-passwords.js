@@ -104,7 +104,7 @@ check('سجل بعدد تكرارات مختلف بيدخل', post(api, { action
 check('وسجل تالف مابيكسرش الدخول', (function () {
   probe.docPut(SITE, 'client', { id: '01088880000', phone: '01088880000', name: 'تالف', hash: 'xxx:yyy:zzz', salt: '' });
   const res = post(api, { action: 'clientLogin', site: SITE, phone: '01088880000', password: 'whatever' });
-  return res.ok === false && /غلط/.test(res.error || '');
+  return res.ok === false && /غير صحيح/.test(res.error || '');
 })(), 'broken record');
 
 // 7) نفس كلمة السر مابتطلعش نفس الهاش (ملح مختلف)
